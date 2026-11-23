@@ -1,5 +1,6 @@
 'use client';
 import { SupplierDraftTools } from '@/components/partner/draft-tools';
+import { PartnerPortalPreview } from '@/components/site/partner-portal-preview';
 import { CatalogPreview } from '@/components/partner/catalog-preview';
 import { trackInsight } from '@/components/partner/site-tools';
 import { SupplierVideoGuide } from '@/components/site/supplier-video-guide';
@@ -168,6 +169,7 @@ export default function BecomeSupplierPage() {
       />
 
       <Section className="border-t border-border">
+        <PartnerPortalPreview mode="supplier" />
         <SupplierVideoGuide />
         <SupplierDraftTools form={form} onRestore={value=>setForm(previous=>({...previous,...value}))} catalog={!!catalogFile} authorization={!!authorizationFile}/>
         <div className="ac-form-layout ac-supplier-form-layout"><aside className="ac-supplier-guide"><span className="ac-eyebrow">Supplier partnership</span><SupplierJourney current={1}/></aside>

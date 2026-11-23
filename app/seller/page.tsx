@@ -1,6 +1,7 @@
 'use client';
 
 import { SiteLayout } from '@/components/site/site-layout';
+import { PartnerPortalPreview } from '@/components/site/partner-portal-preview';
 import { PageHeader } from '@/components/site/page-header';
 import { Section } from '@/components/site/section';
 import { Reveal } from '@/components/site/reveal';
@@ -18,7 +19,8 @@ export default function SellerLandingPage() {
       />
 
       <Section className="border-t border-border">
-        <div className="grid lg:grid-cols-2 gap-12">
+        <PartnerPortalPreview mode="seller" />
+        <div className="mt-10 grid lg:grid-cols-2 gap-12">
           <Reveal>
             <Link href="/seller/apply">
               <div className="group ac-content-panel p-10 h-full hover:shadow-premium-lg transition-all">

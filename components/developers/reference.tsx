@@ -166,11 +166,13 @@ export function DeveloperReference({ compact = false }: { compact?: boolean }) {
             successful responses when asking support about a charge.
           </p>
           <p>
-            AIO modes route to Auronix’s configured upstream model provider. API
-            prompts are processed by that provider; don’t send passwords,
-            verification codes, or sensitive personal information. The usage
-            ledger stores metadata and token counts, not your prompts or
-            answers. Store your API key on your server.
+            AIO is built and operated as an Auronix API product; model inference
+            currently uses an external provider (Groq) and configured foundation
+            models. Prompts are transmitted to the inference service to generate
+            responses. Do not send passwords, verification codes, or sensitive
+            personal information. Auronix’s API usage ledger records metadata and
+            token counts rather than request or response text. No blanket
+            third-party zero-retention guarantee is made. Keep API keys on your server.
           </p>
         </div>
       )}

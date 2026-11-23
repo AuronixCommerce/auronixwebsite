@@ -27,8 +27,8 @@ export default function AioPage() {
           <br />A better next step.
         </h1>
         <p>
-          Your Auronix assistant, with a choice of modes, thoughtful
-          conversation context, and replies shaped around you.
+          AIO is the AI platform developed by Auronix Commerce: a unified chat
+          experience, Auronix knowledge tools, and a developer API for practical workflows.
         </p>
         <div>
           <Link href="/aio/chat" className="ax-btn">Open full-page chat <ArrowRight size={16}/></Link>
@@ -40,8 +40,9 @@ export default function AioPage() {
           </a>
         </div>
         <span className="aio-model-disclosure">
-          AIO 2 is Auronix’s assistant experience. Its modes route to the AI
-          models configured for this website.
+          Auronix develops the AIO application, model-routing layer, and integrations.
+          Underlying foundation-model inference currently uses third-party infrastructure;
+          AIO is not presented as a foundation model trained or hosted by Auronix.
         </span>
       </section>
       <section className="ax-wrap ax-section" id="aio-modes">
@@ -89,12 +90,13 @@ export default function AioPage() {
           </article>
         ))}
       </section>
+      <section className="ax-wrap ax-section"><div className="rounded-2xl border border-border bg-card p-7 sm:p-10"><span className="ax-kicker">OPEN TECHNICAL DOCUMENTATION</span><h2>Know what powers your AIO experience.</h2><p className="mt-4 max-w-2xl text-sm leading-7 text-foreground-muted">Review the API contracts, mode descriptions, supported limits, infrastructure disclosures, and benchmark validation plan. Measured performance figures are published only after reproducible testing.</p><Link href="/aio/developers#technical-specs" className="ax-text-link">Read the model cards <ArrowRight size={16}/></Link></div></section>
       <section className="ax-wrap aio-model-bottom">
         <h2>Start with a question.</h2>
         <p>
           AI replies can be incomplete or mistaken. Verify important details.
           Application approvals and account decisions remain with the team.
-          Model availability depends on the configured AI service.
+          Model availability and response times vary with deployment configuration.
         </p>
         <AioTryButton />
       </section>

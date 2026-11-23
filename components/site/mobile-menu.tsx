@@ -37,7 +37,7 @@ export function MobileMenu({
         <nav aria-label="Mobile navigation">
           <div className="aur-mobile-primary">
             <Link href="/" onClick={onClose}>Home <ArrowRight size={18} /></Link>
-            <Link href="/aio" onClick={onClose}>AIO 2 <ArrowRight size={18}/></Link>
+            <Link href="/aio/developers" onClick={onClose}>AIO Platform <ArrowRight size={18}/></Link>
             <Link href="/solutions" onClick={onClose}>Solutions <ArrowRight size={18} /></Link>
             <AmazonLink destination="page" compact onClick={onClose} />
             <Link href="/our-process" onClick={onClose}>Our process <ArrowRight size={18} /></Link>

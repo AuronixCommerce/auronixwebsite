@@ -12,6 +12,8 @@ import {
 import { AuronixMark } from "@/components/site/auronix-mark";
 import { DeveloperReference } from "@/components/developers/reference";
 import { DeveloperPricing } from "@/components/developers/pricing";
+import { AioModelTransparency } from "@/components/developers/model-transparency";
+import { PublicAioPlayground } from "@/components/developers/public-playground";
 import { buildSeo } from "@/lib/seo";
 export const metadata = buildSeo({
   title: "AIO API — Build with Auronix",
@@ -29,6 +31,8 @@ export default function Page() {
           </Link>
           <div>
             <a href="#models">Models &amp; pricing</a>
+            <a href="#technical-specs">Model cards</a>
+            <a href="#live-playground">Playground</a>
             <a href="#api-reference">API reference</a>
             <Link href="/aio/developers/terms">API Terms</Link>
             <Link href="/aio/developers/changelog">Changelog</Link>
@@ -48,8 +52,8 @@ export default function Page() {
               <span>Powered by AIO.</span>
             </h1>
             <p>
-              Bring AIO into your own product. One text-generation API, a choice
-              of models, and a clear view of every credit you use.
+              Build with the AIO platform developed by Auronix Commerce: a unified
+              API, selectable model modes, transparent usage, and commerce tools.
             </p>
             <div className="dev-actions">
               <Link className="dev-primary" href="/aio/developers/console">
@@ -124,6 +128,8 @@ export default function Page() {
           </div>
           <DeveloperPricing />
         </section>
+        <AioModelTransparency />
+        <PublicAioPlayground />
         <section className="dev-section">
           <span className="dev-kicker">FROM SIGNUP TO FIRST REQUEST</span>
           <h2>A straightforward start.</h2>
