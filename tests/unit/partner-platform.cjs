@@ -71,6 +71,7 @@ function setup(initial = {}) {
     };
   };
   h.mocks["@/lib/firebase-admin"].adminDb.ref = (p = "") => wrap(p);
+  h.mocks["@/lib/partner/call-plan"] = {mergePublishedCallPlan: value=>value || {},publishedCallSlot: ()=>null};
   h.callRoute = async (file, body, extra = {}) => {
     const request = new Request("https://auronix.example.test/api/test", {
       method: body ? "POST" : "GET",
@@ -555,4 +556,52 @@ test('call calendar export uses real UTC start/end times and cannot inject extra
  const startsAt=Date.UTC(2026,11,8,12,30),ics=callCalendarFile({id:'booking\r\nATTENDEE:private@example.test',startsAt,duration:30},startsAt);
  assert.match(ics,/DTSTART:20261208T123000Z\r\nDTEND:20261208T130000Z/);assert.equal(ics.split('BEGIN:VEVENT').length-1,1);assert.doesNotMatch(ics,/\r\nATTENDEE:/);
  assert.equal(callTimeZone('Wrong/Zone'),'UTC');assert.match(callDate(startsAt,'Asia/Riyadh'),/3:30/);
+});
+
+test('the owner-approved December schedule has real open times and team blocks, with no invented reservations',()=>{
+ const h=setup(),plan=h.load('lib/partner/call-plan.ts'),{publicCallSchedule}=h.load('lib/partner/booking.ts'),now=Date.UTC(2026,11,3);
+ const published=plan.mergePublishedCallPlan(null,now),schedule=publicCallSchedule(published,now);
+ assert.equal(schedule.length,32);assert.equal(schedule.filter(s=>s.status==='open').length,24);assert.equal(schedule.filter(s=>s.status==='blocked').length,8);assert.equal(schedule.filter(s=>s.status==='booked').length,0);
+ for(const s of schedule){const parts=new Intl.DateTimeFormat('en',{timeZone:'America/New_York',day:'2-digit',month:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(s.startsAt);const part=k=>parts.find(p=>p.type===k).value;assert.ok(['04','05'].includes(part('day')));assert.equal(part('month'),'12');assert.ok(Number(part('hour'))>=9&&Number(part('hour'))<17);assert.equal(s.duration,30);}
+ assert.equal(published['call-20261204-0900'].startsAt,Date.UTC(2026,11,4,14));
+ assert.deepEqual(plan.mergePublishedCallPlan(null,Date.UTC(2026,11,6)),{});
+ assert.ok(!Object.values(published).some(s=>s.email||s.bookingId));
+});
+
+test('published times can be booked once, while team blocks and unknown times cannot create appointments',async t=>{
+ t.mock.method(Date,'now',()=>Date.UTC(2026,11,3));
+ const h=setup();delete h.mocks['@/lib/partner/call-plan'];
+ const before=await h.callRoute(bookings);assert.equal(before.body.slots.length,24);assert.equal(before.body.schedule.length,32);assert.equal(h.data.partnershipBookings,undefined);assert.equal(h.data.partnershipSlots,undefined);
+ h.login('owner@example.test');const body={action:'book',name:'Owner',topic:'Wholesale partnership',confirmed:true};
+ assert.equal((await h.callRoute(bookings,{...body,slotId:'call-20261204-1200'})).status,409);
+ assert.equal((await h.callRoute(bookings,{...body,slotId:'not-published'})).status,409);
+ assert.equal(h.data.partnershipBookings,undefined);
+ assert.equal((await h.callRoute(bookings,{...body,slotId:'call-20261204-0900'})).status,200);
+ const after=await h.callRoute(bookings);assert.equal(after.body.slots.length,23);assert.equal(after.body.schedule.find(s=>s.id==='call-20261204-0900').status,'booked');assert.equal(Object.keys(h.data.partnershipBookings).length,1);assert.doesNotMatch(JSON.stringify(after.body),/owner@example|bookingId|meetingUrl/);
+});
+
+test('administrators can block, reopen and cancel planned times without overwriting customer reservations',async t=>{
+ t.mock.method(Date,'now',()=>Date.UTC(2026,11,3));
+ const h=setup();delete h.mocks['@/lib/partner/call-plan'];
+ const id='call-20261204-0900';
+ assert.equal((await h.callRoute(operations,{action:'set-slot-availability',slotId:id,status:'blocked',blockedReason:'Private team note'})).status,200);
+ let listed=await h.callRoute(bookings);assert.equal(listed.body.schedule.find(s=>s.id===id).status,'blocked');assert.doesNotMatch(JSON.stringify(listed.body),/Private team note|blockedReason/);
+ assert.equal((await h.callRoute(operations,{action:'set-slot-availability',slotId:id,status:'open'})).status,200);
+ h.login('owner@example.test');assert.equal((await h.callRoute(bookings,{action:'book',slotId:id,name:'Owner',topic:'Wholesale partnership',confirmed:true})).status,200);
+ assert.equal((await h.callRoute(operations,{action:'set-slot-availability',slotId:id,status:'open'})).status,409);
+ assert.equal(h.data.partnershipSlots[id].status,'booked');
+ const cancelled='call-20261205-0900';assert.equal((await h.callRoute(operations,{action:'cancel-slot',slotId:cancelled})).status,200);
+ listed=await h.callRoute(bookings);assert.ok(!listed.body.schedule.some(s=>s.id===cancelled));assert.equal(h.data.partnershipSlots[cancelled].status,'cancelled');
+});
+
+test('admin slot publication cannot manufacture customer bookings and availability changes require admin access',async()=>{
+ const h=setup();assert.equal((await h.callRoute(operations,{action:'create-slot',startsAt:Date.now()+86400000,duration:30,status:'booked'})).status,400);
+ assert.equal(h.data.partnershipBookings,undefined);h.setAdmin(false);assert.equal((await h.callRoute(operations,{action:'set-slot-availability',slotId:'slot',status:'blocked'})).status,401);
+});
+
+test('real reservation status survives the public projection and customer-side validation',()=>{
+ const h=setup(),{publicCallSchedule,normalizeCallSchedule}=h.load('lib/partner/booking.ts');
+ const raw={real:{startsAt:Date.now()+86400000,duration:30,status:'booked',bookingId:'real-booking',email:'owner@example.test'},legacy:{startsAt:Date.now()+86400000,duration:30,status:'booked'}};
+ const projected=publicCallSchedule(raw),client=normalizeCallSchedule(Object.fromEntries(projected.map(s=>[s.id,s])));
+ assert.equal(projected.find(s=>s.id==='real').status,'booked');assert.equal(client.find(s=>s.id==='real').status,'booked');assert.equal(client.find(s=>s.id==='legacy').status,'blocked');assert.doesNotMatch(JSON.stringify(client),/owner@example|real-booking/);
 });

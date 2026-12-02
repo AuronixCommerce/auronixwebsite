@@ -8,7 +8,8 @@ import {
   notify,
 } from "@/lib/partner/server";
 import { text, validId } from "@/lib/partner/model";
-import { publicCallSlots, missingCallIndex, callTimeZone, callDate } from "@/lib/partner/booking";
+import { publicCallSlots, publicCallSchedule, missingCallIndex, callTimeZone, callDate } from "@/lib/partner/booking";
+import { mergePublishedCallPlan, publishedCallSlot } from "@/lib/partner/call-plan";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -26,8 +27,8 @@ export async function GET() {
       console.warn('[Partnership calls] startsAt index unavailable; using bounded availability read.');
       snapshot=await ref.limitToLast(1000).get();
     }
-    const slots = publicCallSlots(snapshot.val());
-    return response({ slots });
+    const merged=mergePublishedCallPlan(snapshot.val());
+    return response({ slots:publicCallSlots(merged),schedule:publicCallSchedule(merged) });
   } catch (error) {
     return failure(error);
   }
@@ -81,8 +82,9 @@ export async function POST(request: Request) {
         "Enter your name and what you would like to discuss.",
       );
     const id = `${body.slotId}-${user.key}`;
-    const result = await ref.transaction((s) =>
-      !s || !publicCallSlots({slot:s},now).length
+    const result = await ref.transaction((stored) => {
+      const s=stored || publishedCallSlot(body.slotId,now);
+      return !s || !publicCallSlots({slot:s},now).length
         ? undefined
         : {
             ...s,
@@ -90,7 +92,8 @@ export async function POST(request: Request) {
             email: user.email,
             bookingId: id,
             bookedAt: now,
-          },
+          };
+    }
     );
     if (!result.committed) {
       const existingSlot=result.snapshot.val();

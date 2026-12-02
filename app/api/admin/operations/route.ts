@@ -11,6 +11,7 @@ import {
 } from "@/lib/partner/server";
 import { text, validId, DEFAULT_TEMPLATES } from "@/lib/partner/model";
 import { validDocumentType } from "@/lib/document-upload";
+import { mergePublishedCallPlan, publishedCallSlot } from "@/lib/partner/call-plan";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const values = (v: any) =>
@@ -57,7 +58,7 @@ export async function GET(request: Request) {
       suppliers: values(suppliers.val()).sort(
         (a, b) => b.createdAt - a.createdAt,
       ),
-      slots: values(slots.val()).sort((a, b) => a.startsAt - b.startsAt),
+      slots: values(mergePublishedCallPlan(slots.val())).sort((a, b) => a.startsAt - b.startsAt),
       bookings: values(bookings.val()),
       feedback: values(feedback.val()).sort(
         (a, b) => b.createdAt - a.createdAt,
@@ -205,6 +206,7 @@ export async function POST(request: Request) {
         throw new PortalError("Complete each template.");
       await adminDb.ref("settings/replyTemplates").set(templates);
     } else if (action === "create-slot") {
+      if(body.status!=null&&!['open','blocked'].includes(body.status))throw new PortalError('Choose an available time or a team-unavailable block.');
       const startsAt = Number(body.startsAt),
         duration = Number(body.duration),
         timeZone = text(body.timeZone, 100) || "UTC";
@@ -229,13 +231,14 @@ export async function POST(request: Request) {
         duration,
         timeZone,
         meetingUrl,
-        status: "open",
+        status: body.status==='blocked'?'blocked':'open',
+        blockedReason: body.status==='blocked'?text(body.blockedReason,240):'',
         createdAt: now,
       };
       const created = await adminDb
         .ref("partnershipSlots")
         .transaction((all) => {
-          const slots = values(all);
+          const slots = values(mergePublishedCallPlan(all));
           if (
             slots.some(
               (s) =>
@@ -252,16 +255,26 @@ export async function POST(request: Request) {
           "This time overlaps another published slot.",
           409,
         );
+    } else if (action === "set-slot-availability") {
+      if(!validId(body.slotId)||!['open','blocked'].includes(body.status))throw new PortalError('Choose a time and its availability.');
+      const ref=adminDb.ref(`partnershipSlots/${body.slotId}`);
+      const changed=await ref.transaction(stored=>{
+        const slot=stored || publishedCallSlot(body.slotId,now);
+        if(!slot||!['open','blocked'].includes(slot.status)||slot.startsAt<=now||slot.email||slot.bookingId)return;
+        return {...slot,status:body.status,blockedReason:body.status==='blocked'?text(body.blockedReason,240):'',updatedAt:now};
+      });
+      if(!changed.committed)throw new PortalError('This time cannot be changed. Existing customer reservations must be managed as bookings.',409);
     } else if (action === "cancel-slot") {
       if (!validId(body.slotId)) throw new PortalError("Choose a slot.");
       const ref = adminDb.ref(`partnershipSlots/${body.slotId}`),
-        prior = (await ref.get()).val();
+        prior = (await ref.get()).val() || publishedCallSlot(body.slotId,now);
       if (!prior) throw new PortalError("Slot not found.");
-      const changed = await ref.transaction((s) =>
-        s && s.status !== "cancelled"
+      const changed = await ref.transaction((stored) => {
+        const s=stored || publishedCallSlot(body.slotId,now);
+        return s && s.status !== "cancelled"
           ? { ...s, status: "cancelled", updatedAt: now }
-          : undefined,
-      );
+          : undefined;
+      });
       if (!changed.committed) throw new PortalError("Slot already cancelled.");
       const slot = changed.snapshot.val();
       if (slot.email && slot.bookingId) {

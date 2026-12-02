@@ -467,13 +467,15 @@ export function AdminOperations() {
                       timeZone:
                         Intl.DateTimeFormat().resolvedOptions().timeZone,
                       meetingUrl: f.get("meetingUrl"),
+                      status: f.get("availability"),
+                      blockedReason: f.get("blockedReason"),
                     });
                   }}
                 >
                   <h2>Publish call availability.</h2>
                   <p>
                     Times are entered in your device’s time zone. Only
-                    published, unbooked times appear to customers.
+                    published times appear to customers. Team-unavailable blocks are shown separately from real customer bookings.
                   </p>
                   <label>
                     Start time
@@ -489,6 +491,11 @@ export function AdminOperations() {
                       ))}
                     </select>
                   </label>
+                  <label>
+                    Availability
+                    <select name="availability"><option value="open">Available for booking</option><option value="blocked">Unavailable — team block</option></select>
+                  </label>
+                  <label>Internal block note (optional)<input name="blockedReason" maxLength={240} placeholder="Visible to administrators only"/></label>
                   <label>
                     Meeting link (optional)
                     <input
@@ -513,6 +520,8 @@ export function AdminOperations() {
                         {s.duration} minutes · {s.timeZone}
                       </p>
                       {s.email && <p>{s.email}</p>}
+                      {s.blockedReason && <p>Internal note: {s.blockedReason}</p>}
+                      {['open','blocked'].includes(s.status) && s.startsAt>Date.now() && <button className="op-secondary" disabled={busy} onClick={()=>void act({action:'set-slot-availability',slotId:s.id,status:s.status==='open'?'blocked':'open'})}>{s.status==='open'?'Mark unavailable':'Open for booking'}</button>}
                       {s.status !== "cancelled" && (
                         <button
                           className="op-link"
