@@ -27,6 +27,7 @@ type Release = {
   fixes?: string[];
   improvements?: string[];
   published?: boolean;
+  audience?: string;
 };
 
 const EMPTY_FORM = {
@@ -37,6 +38,7 @@ const EMPTY_FORM = {
   features: '',
   fixes: '',
   improvements: '',
+  audience: 'public',
   published: true,
 };
 
@@ -157,6 +159,7 @@ export default function AdminChangelogPage() {
                   splitLines(
                     form.improvements
                   ),
+                audience: form.audience,
                 published:
                   form.published,
               }),
@@ -406,6 +409,13 @@ export default function AdminChangelogPage() {
                 }
               />
 
+              <label className="grid gap-2 text-sm font-medium">Audience
+                <select value={form.audience} onChange={event=>setForm({...form,audience:event.target.value})} className="min-h-12 rounded-xl border border-border px-3">
+                  <option value="public">Public website — customer-facing updates</option>
+                  <option value="internal">Internal only — hidden from the public website</option>
+                </select>
+                <span className="text-xs text-foreground-muted">Publish only customer-facing information to the website. Older notes without an audience remain internal.</span>
+              </label>
               <label className="flex items-center gap-3 text-sm">
                 <input
                   type="checkbox"
@@ -421,7 +431,7 @@ export default function AdminChangelogPage() {
                   }
                 />
 
-                Publish immediately
+                Publish this release
               </label>
 
               <div>

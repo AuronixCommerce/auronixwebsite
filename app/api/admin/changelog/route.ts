@@ -151,6 +151,7 @@ export async function POST(
         : [];
 
     const data = {
+      audience: body.audience === 'public' ? 'public' : 'internal',
       version,
       title,
       summary,

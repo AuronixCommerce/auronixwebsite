@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+import { AnnouncementCard } from '@/components/site/announcement-card';
 import { auth } from '@/lib/firebase';
 import { AdminLayout } from '@/components/admin/admin-layout';
 import { notifyAction } from '@/components/ui/confirm-action';
@@ -532,47 +533,7 @@ export default function AdminPopupPage() {
               </h2>
             </div>
 
-            <div className="mt-5 overflow-hidden rounded-[26px] border border-border bg-background p-5 shadow-xl">
-              <div className="relative overflow-hidden rounded-[22px] border border-white/10 bg-background p-6 shadow-2xl">
-                <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-accent/20 blur-3xl" />
-
-                <div className="relative flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary">
-                    <Sparkles className="h-4 w-4 text-accent" />
-                  </div>
-
-                  <div>
-                    <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-accent">
-                      {data.eyebrow ||
-                        'AURONIX'}
-                    </div>
-
-                    <div className="mt-1 text-lg font-semibold">
-                      {data.title ||
-                        'Popup Title'}
-                    </div>
-                  </div>
-                </div>
-
-                <p className="relative mt-5 whitespace-pre-line text-sm leading-6 text-foreground-muted">
-                  {data.message ||
-                    'Your popup message will appear here.'}
-                </p>
-
-                <div className="relative mt-6 flex flex-wrap gap-2">
-                  {data.buttonText && (
-                    <div className="rounded-full bg-primary px-4 py-2 text-xs font-medium text-primary-foreground">
-                      {data.buttonText}
-                    </div>
-                  )}
-
-                  <div className="rounded-full border border-border px-4 py-2 text-xs font-medium">
-                    {data.secondaryText ||
-                      'Close'}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <div className="mt-5"><AnnouncementCard data={data} onClose={()=>{}} preview/></div>
 
             <div className="mt-5 flex items-start gap-3 rounded-xl bg-secondary p-4">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />

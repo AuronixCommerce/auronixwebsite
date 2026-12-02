@@ -6,6 +6,7 @@ import {
 } from 'react';
 
 import Link from 'next/link';
+import { AnnouncementDialog } from './announcement-card';
 
 import {
   AlertTriangle,
@@ -575,67 +576,7 @@ export function PageControlOverlay({
         </div>
       )}
 
-      {/* PAGE POPUP */}
-      {!maintenance &&
-        popupOpen &&
-        page.popupEnabled && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/35 px-5 backdrop-blur-sm">
-
-            <div className="ac-content-panel relative w-full max-w-lg p-7 shadow-2xl sm:p-9">
-
-              <button
-                type="button"
-                onClick={() =>
-                  setPopupOpen(
-                    false
-                  )
-                }
-                className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background hover:bg-secondary"
-                aria-label="Close popup"
-              >
-                <X className="h-4 w-4" />
-              </button>
-
-              <div className="pr-8">
-
-                <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
-                  IMPORTANT UPDATE
-                </div>
-
-                <h2 className="mt-3 text-2xl font-semibold tracking-tight">
-                  {page.popupTitle ||
-                    'Important update'}
-                </h2>
-
-                <p className="mt-4 text-sm leading-7 text-foreground-muted">
-                  {page.popupMessage}
-                </p>
-
-                {page.popupButtonUrl && (
-                  <Link
-                    href={
-                      page.popupButtonUrl
-                    }
-                    onClick={() =>
-                      setPopupOpen(
-                        false
-                      )
-                    }
-                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-                  >
-                    {page.popupButtonText ||
-                      'Learn More'}
-
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                )}
-
-              </div>
-
-            </div>
-
-          </div>
-        )}
+      {!maintenance && page.popupEnabled && <AnnouncementDialog page open={popupOpen} onOpenChange={setPopupOpen} data={{eyebrow:'AURONIX UPDATE',title:page.popupTitle || 'A new possibility.',message:page.popupMessage,buttonText:page.popupButtonText || 'Learn more',buttonHref:page.popupButtonUrl}}/>}
 
       {/* Used by other public components if they need current route. */}
       <span className="sr-only">

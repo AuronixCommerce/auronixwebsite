@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, CircleHelp } from 'lucide-react';
+import { AuronixMark } from '@/components/site/auronix-mark';
 import { toast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -99,10 +100,11 @@ export function ConfirmActionHost() {
     <AlertDialog open={Boolean(request)} onOpenChange={(open) => {
       if (!open) settle(false);
     }}>
-      <AlertDialogContent className="max-w-[min(92vw,440px)] rounded-[26px] border-border bg-background p-6 shadow-[0_28px_100px_rgba(0,0,0,0.36)]">
+      <AlertDialogContent data-destructive={request?.destructive || undefined} className="ac-action-dialog max-w-[min(92vw,460px)]">
+        <div className="ac-action-brand"><AuronixMark/><span>AURONIX<small>COMMERCE LLC</small></span></div>
         <AlertDialogHeader className="text-left">
           <div className={`mb-3 flex h-12 w-12 items-center justify-center rounded-2xl ${request?.destructive ? 'bg-red-500/10 text-red-600 dark:text-red-300' : 'bg-accent/10 text-accent'}`}>
-            <AlertTriangle className="h-5 w-5" />
+            {request?.destructive ? <AlertTriangle className="h-5 w-5"/> : <CircleHelp className="h-5 w-5"/>}
           </div>
           <AlertDialogTitle className="font-sans text-xl font-bold tracking-tight">
             {request?.title || 'Please confirm'}
@@ -161,10 +163,11 @@ export function PromptActionHost() {
     <AlertDialog open={Boolean(request)} onOpenChange={(open) => {
       if (!open) settle(null);
     }}>
-      <AlertDialogContent className="max-w-[min(92vw,480px)] rounded-[26px] border-border bg-background p-6 shadow-[0_28px_100px_rgba(0,0,0,0.36)]">
+      <AlertDialogContent data-destructive={request?.destructive || undefined} className="ac-action-dialog max-w-[min(92vw,500px)]">
+        <div className="ac-action-brand"><AuronixMark/><span>AURONIX<small>COMMERCE LLC</small></span></div>
         <AlertDialogHeader className="text-left">
           <div className={`mb-3 flex h-12 w-12 items-center justify-center rounded-2xl ${request?.destructive ? 'bg-red-500/10 text-red-600 dark:text-red-300' : 'bg-accent/10 text-accent'}`}>
-            <AlertTriangle className="h-5 w-5" />
+            {request?.destructive ? <AlertTriangle className="h-5 w-5"/> : <CircleHelp className="h-5 w-5"/>}
           </div>
           <AlertDialogTitle className="font-sans text-xl font-bold tracking-tight">
             {request?.title}
