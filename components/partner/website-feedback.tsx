@@ -19,7 +19,7 @@ export function WebsiteFeedback(){
  const pages=Array.from(new Map([...PUBLIC_PAGES,{path:pathname,title:'Current page'}].map(p=>[p.path,p])).values()).sort((a,b)=>a.title.localeCompare(b.title));
  useEffect(()=>{setOpen(false);setPicking(false);pickingRef.current=false;setPreview(false);setRect(null);setPath(pathname);setSpot(null);setArea('');setDone('');setError('');},[pathname]);
  useEffect(()=>{
-  const show=()=>{setPath(pathname);setOpen(true);setDone('');setError('');};
+  const show=()=>{setPicking(false);setPreview(false);setRect(null);pickingRef.current=false;setOpen(true);setDone('');setError('');};
   window.addEventListener('auronix:feedback',show);return()=>window.removeEventListener('auronix:feedback',show);
  },[pathname]);
  useEffect(()=>{
@@ -35,7 +35,7 @@ export function WebsiteFeedback(){
  useEffect(()=>{
   if(!picking&&!preview)return;
   const update=()=>{const r=target.current?.getBoundingClientRect();if(r)setRect({left:r.left,top:r.top,width:r.width,height:r.height});};
-  const candidate=(element:EventTarget|null)=>element instanceof Element&&!element.closest('[data-feedback-ui]')&&!['HTML','BODY','SCRIPT','STYLE'].includes(element.tagName)?element:null;
+  const candidate=(element:EventTarget|null)=>{if(!(element instanceof Element)||element.closest('[data-feedback-ui]')||['HTML','BODY','SCRIPT','STYLE'].includes(element.tagName))return null;return element.closest('button,a,input,select,textarea,label,video') || element.closest('svg') || element;};
   const move=(e:PointerEvent)=>{const item=candidate(e.target);if(item){target.current=item;update();}};
   const finish=(item:Element)=>{const found=describeFeedbackElement(item);setSpot(found);setArea(found.area);setPath(pathname);setPicking(false);setRect(null);setOpen(true);};
   const click=(e:MouseEvent)=>{const item=candidate(e.target);if(!item)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();finish(item);};
@@ -56,10 +56,10 @@ export function WebsiteFeedback(){
  }
  if(/^\/(admin|auth|api)(\/|$)/.test(pathname))return null;
  return <>
-  <button data-feedback-ui ref={trigger} type="button" className="op-feedback-trigger" aria-label="Give website feedback" onClick={()=>{setOpen(true);setDone('');setError('');}}><MessageSquare size={16}/><span>Feedback</span></button>
+  <button data-feedback-ui ref={trigger} type="button" className="op-feedback-trigger" aria-label="Give website feedback" onClick={()=>{setPicking(false);setPreview(false);setRect(null);pickingRef.current=false;setOpen(true);setDone('');setError('');}}><MessageSquare size={16}/><span>Feedback</span></button>
   {(picking||preview)&&<div data-feedback-ui className="feedback-picker-tools" role="status"><MousePointer2 size={20}/><div><strong>{picking?'Point to the issue':'Reported location'}</strong><span>{picking?'Tap a block or control. Use Tab + Enter with a keyboard.':'The outlined element was selected in the feedback report.'}</span></div><button type="button" onClick={()=>{setPicking(false);setPreview(false);setRect(null);if(picking)setOpen(true);}}>{picking?'Cancel':'Close'}<X size={16}/></button></div>}
   {rect&&(picking||preview)&&<div data-feedback-ui className="feedback-target-outline" style={{left:Math.max(0,rect.left),top:Math.max(0,rect.top),width:Math.max(0,Math.min(rect.left+rect.width,window.innerWidth)-Math.max(0,rect.left)),height:Math.max(0,Math.min(rect.top+rect.height,window.innerHeight)-Math.max(0,rect.top))}}/>}
-  <Dialog.Root open={open} onOpenChange={v=>{if(!busy)setOpen(v);}}><Dialog.Portal><Dialog.Overlay className="feedback-dialog-overlay"/><Dialog.Content data-feedback-ui className="feedback-dialog" onCloseAutoFocus={e=>{if(pickingRef.current){e.preventDefault();return;}e.preventDefault();trigger.current?.focus();}} onOpenAutoFocus={()=>{pickingRef.current=false;}}>
+  <Dialog.Root open={open} onOpenChange={v=>{if(!busy)setOpen(v);}}><Dialog.Portal><Dialog.Overlay data-feedback-ui className="feedback-dialog-overlay"/><Dialog.Content data-feedback-ui className="feedback-dialog" onCloseAutoFocus={e=>{if(pickingRef.current){e.preventDefault();return;}e.preventDefault();trigger.current?.focus();}} onOpenAutoFocus={()=>{pickingRef.current=false;}}>
    <header className="feedback-brand"><AuronixMark/><span>AURONIX <small>MAKE IT BETTER, TOGETHER</small></span><Dialog.Close aria-label="Close feedback" disabled={busy}><X size={20}/></Dialog.Close></header>
    {done?<div className="feedback-success"><CheckCircle2 size={38}/><Dialog.Title>Right to the right place.</Dialog.Title><Dialog.Description>Your feedback and page location are saved for the team.</Dialog.Description><p>Reference <strong>{done}</strong></p><button className="op-primary" type="button" onClick={()=>setOpen(false)}>Back to the website</button></div>:<form onSubmit={submit}>
     <Dialog.Title>Show us what needs fixing.</Dialog.Title><Dialog.Description>A missing button? A confusing step? Help us find the exact spot.</Dialog.Description>
