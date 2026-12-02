@@ -1,3 +1,4 @@
+import { AioNextPreview } from "@/components/site/aio-next";
 import { SdkDownloads } from "@/components/developers/sdk-downloads";
 import { DeveloperVideoGuide } from "@/components/developers/video-guide";
 import Link from "next/link";
@@ -41,6 +42,7 @@ export default function Page() {
             </Link>
           </div>
         </nav>
+        <AioNextPreview compact />
         <section className="dev-hero">
           <div>
             <span className="dev-kicker">

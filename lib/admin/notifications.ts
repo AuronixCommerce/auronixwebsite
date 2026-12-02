@@ -21,7 +21,7 @@ export async function adminNotifications(uid: string) {
     if (!v || typeof v !== 'object') continue;
     const createdAt = Number(v.createdAt || v.submittedAt || 0);
     const person = text(v.companyName || v.businessName || v.name || v.fullName || v.contactName || v.subject || v.email || "New activity",100);
-    const title = path === "aioDeveloperInvoiceQueue" ? `Credit request · ${Number(v.credits)||0} credits` : path === "emailAlerts" ? "Email delivery needs attention" : path === "tickets" ? `Support request · ${text(v.subject,100)}` : `${category} · ${person}`;
+    const title = path === "websiteFeedback" ? `Website feedback · ${text(v.kind,80)}` : path === "aioDeveloperInvoiceQueue" ? `Credit request · ${Number(v.credits)||0} credits` : path === "emailAlerts" ? "Email delivery needs attention" : path === "tickets" ? `Support request · ${text(v.subject,100)}` : `${category} · ${person}`;
     const base = new URL(href,"https://auronixcommerce.com");
     base.searchParams.set("item",key);
     if (path === "aioDeveloperAccounts") base.searchParams.set("uid", key);
@@ -32,7 +32,7 @@ export async function adminNotifications(uid: string) {
       const id=noticeId(path,key,event,at), task=state[id] || {};
       items.push({id,category,title:eventTitle,summary:text(summary,240),reference:key,href:base.pathname+base.search,createdAt:at,readAt:Number(task.readAt)||0,doneAt:Number(task.doneAt)||0});
     };
-    add("created",createdAt,title,`${text(v.status || "received",40).replace(/_/g," ")} · ${text(v.subject || v.category || v.useCase || v.message || "Ready to review",180)}`);
+    add("created",createdAt,title,path === "websiteFeedback" ? `${text(v.path,100)} · ${text(v.location?.area || v.locationDetail || v.message,130)}` : `${text(v.status || "received",40).replace(/_/g," ")} · ${text(v.subject || v.category || v.useCase || v.message || "Ready to review",180)}`);
     const updatedAt=Number(v.updatedAt || v.submission?.submittedAt || 0);
     if(path === "aioDeveloperInvoiceQueue" && v.status === "payment_submitted" && updatedAt>createdAt) add(`payment:${Number(v.version)||0}`,updatedAt,"Payment submitted for verification",`Review the transfer reference for ${Number(v.credits)||0} credits. Confirm the actual received payment before approval.`);
     if(path === "partnershipBookings" && updatedAt>createdAt) add("booking-update",updatedAt,"Partnership booking updated",text(v.status || "Booking details changed"));

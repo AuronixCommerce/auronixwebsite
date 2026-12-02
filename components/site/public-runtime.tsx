@@ -4,6 +4,7 @@ import {
   usePathname,
 } from 'next/navigation';
 
+import { WebsiteFeedback } from '@/components/partner/website-feedback';
 import { AIChatLauncher } from '@/components/site/ai-chat-launcher';
 import { SelectionActions } from '@/components/site/selection-actions';
 
@@ -55,6 +56,7 @@ export function PublicRuntime({
     return (
       <>
         {children}
+        {pathname === '/aio/chat' && <WebsiteFeedback />}
       </>
     );
   }
@@ -66,6 +68,7 @@ export function PublicRuntime({
       </PublicSiteChrome>
 
       <SiteAnnouncementPopup />
+      {pathname === '/support/chat' && <WebsiteFeedback />}
 
       {pathname !== '/support/chat' && !pathname.startsWith('/seller/') && (
         <>

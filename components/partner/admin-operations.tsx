@@ -4,6 +4,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { auth } from "@/lib/firebase";
+import { feedbackSpotHref } from "@/lib/feedback-location";
 import { AdminLayout } from "@/components/admin/admin-layout";
 import {
   RefreshCw,
@@ -635,8 +636,15 @@ export function AdminOperations() {
                       <h3>{f.kind}</h3>
                       <span className="op-badge">{f.status}</span>
                     </div>
-                    <p>{f.path}</p>
-                    <p>{f.message}</p>
+                    <div className="feedback-admin-location">
+                      <strong>{f.location?.area || 'Page feedback'}</strong>
+                      <p>{f.path}{f.location?.label ? ` · ${f.location.label}` : ''}</p>
+                      {f.locationDetail && <p>{f.locationDetail}</p>}
+                      {f.location?.viewport?.width > 0 && <small>Screen {f.location.viewport.width} × {f.location.viewport.height} px{f.location.pageWidth > f.location.viewport.width ? ' · Page extends beyond screen' : ''}</small>}
+                      {feedbackSpotHref(f.path,f.location) && <a href={feedbackSpotHref(f.path,f.location)} target="_blank" rel="noopener noreferrer" className="op-secondary">{f.location?.selector ? 'Open exact spot' : 'Open reported page'} ↗</a>}
+                      {f.location?.selector && <details><summary>Element reference</summary><code>{f.location.selector}</code></details>}
+                    </div>
+                    <p className="whitespace-pre-wrap">{f.message}</p>
                     {f.email && <p>Reply email (consent given): {f.email}</p>}
                     <time>{new Date(f.createdAt).toLocaleString()}</time>
                     <label>

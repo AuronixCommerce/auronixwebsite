@@ -32,6 +32,7 @@ export const NAV_GROUPS = [
       "/notifications",
       "/guide",
       "/aio",
+      "/aio/3",
       "/aio/developers",
       "/aio/developers/terms",
       "/aio/developers/changelog",
@@ -52,6 +53,7 @@ export const NAV_GROUPS = [
   },
 ];
 export const PUBLIC_PAGES = [
+  {id:"aio-3",path:"/aio/3",title:"AIO 3 — Coming soon & limited early access",category:"Resources"},
   {id:"amazon-store",path:"/amazon-store",title:"AuronixDirect Amazon Store",category:"Commerce"},
   {id:"aio-api-changelog",path:"/aio/developers/changelog",title:"AIO API Changelog",category:"Resources"},
   {id:"aio-api-terms",path:"/aio/developers/terms",title:"AIO API Terms & Manual Payments",category:"Resources"},
@@ -72,7 +74,7 @@ export const PUBLIC_PAGES = [
     title: "Chat with AIO",
     category: "Resources",
   },
-  { id: "aio", path: "/aio", title: "AIO 2", category: "Resources" },
+  { id: "aio", path: "/aio", title: "AIO Assistant", category: "Resources" },
   {
     id: "support-chat",
     path: "/support/chat",

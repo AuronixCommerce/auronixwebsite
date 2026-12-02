@@ -1,3 +1,4 @@
+import { AioNextPreview } from "@/components/site/aio-next";
 import Link from "next/link";
 import { AuronixMark } from "@/components/site/auronix-mark";
 import { AioTryButton } from "@/components/site/aio-try-button";
@@ -45,6 +46,7 @@ export default function AioPage() {
           AIO is not presented as a foundation model trained or hosted by Auronix.
         </span>
       </section>
+      <div className="ax-wrap"><AioNextPreview /></div>
       <section className="ax-wrap ax-section" id="aio-modes">
         <div className="ax-section-heading">
           <div>
