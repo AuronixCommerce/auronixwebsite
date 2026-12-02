@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { inboundConfiguration, syncInboundMailbox } from "@/lib/email/mailbox";
-import { processOfflineSupport } from "@/lib/support/offline";
+import { autoReplyToTicket, processOfflineSupport } from "@/lib/support/offline";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { requireAdmin } from "@/lib/server-auth";
@@ -107,7 +107,10 @@ export async function POST(request: Request) {
     if (body.action === "sync-inbound") {
       const result=await syncInboundMailbox();
       if (result.busy) return NextResponse.json({error:"Incoming mail sync is already running. Refresh shortly."},{status:409});
-      after(async()=>{await Promise.allSettled([processOfflineSupport(),processEmailQueue()]);});
+      after(async()=>{
+        await Promise.allSettled(Array.from(new Set(result.ticketIds)).map(id=>autoReplyToTicket(id)));
+        await processEmailQueue().catch(()=>undefined);
+      });
       await writeAuditLog({actorUid:admin.uid,action:"INBOUND_EMAIL_SYNC",targetType:"emailService",summary:`Synced ${result.synced} customer email replies.`,request});
       return NextResponse.json({success:true,processed:result.processed,synced:result.synced,more:result.more});
     }

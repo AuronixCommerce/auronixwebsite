@@ -113,3 +113,23 @@ test('mailbox worker reads full messages without changing Seen flags and resumes
   assert.equal(h.data.workerHealth.inboundEmailLease.until,0);
  }finally{if(oldUser===undefined)delete process.env.IMAP_USER;else process.env.IMAP_USER=oldUser;if(oldPassword===undefined)delete process.env.IMAP_PASSWORD;else process.env.IMAP_PASSWORD=oldPassword;}
 });
+
+test('attachment-only customer replies stay visible in the ticket and require human review',async()=>{
+ const h=harness({tickets:{original:ticket}});
+ const result=await h.load('lib/email/inbound.ts').ingestSupportEmail(incoming({text:'',attachmentNames:['catalog.xlsx'],subject:'Re: [AX:original] Supplier next steps'}),[]);
+ assert.equal(result.status,'synced');assert.equal(result.autoReplyAllowed,false);
+ const message=Object.values(h.data.tickets.original.messages)[0];
+ assert.deepEqual(message.attachmentNames,['catalog.xlsx']);assert.match(message.content,/Review the files in the mailbox/);
+});
+
+test('a webhook prioritizes the received reply rather than an unrelated old ticket backlog',async()=>{
+ const old=process.env.INBOUND_EMAIL_WEBHOOK_SECRET;process.env.INBOUND_EMAIL_WEBHOOK_SECRET='test-secret';
+ const h=harness(),replies=[];
+ h.mocks['@/lib/email/mailbox']={syncInboundMailbox:async()=>({processed:1,synced:1,ticketIds:['new-customer-ticket']})};
+ h.mocks['@/lib/support/offline']={autoReplyToTicket:async id=>replies.push(id),processOfflineSupport:async()=>{throw Error('Should not route through unrelated backlog');}};
+ h.mocks['@/lib/server-mail'].processEmailQueue=async()=>({});
+ try{
+  const response=await h.load('app/api/webhooks/email-inbound/route.ts').POST(new Request('https://auronixcommerce.com/api/webhooks/email-inbound',{method:'POST',headers:{Authorization:'Bearer test-secret'}}));
+  assert.equal(response.status,200);assert.deepEqual(replies,[]);await h.flushBackground();assert.deepEqual(replies,['new-customer-ticket']);
+ }finally{if(old===undefined)delete process.env.INBOUND_EMAIL_WEBHOOK_SECRET;else process.env.INBOUND_EMAIL_WEBHOOK_SECRET=old;}
+});

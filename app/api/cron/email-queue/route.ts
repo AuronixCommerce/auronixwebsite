@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { inboundConfiguration, syncInboundMailbox } from "@/lib/email/mailbox";
-import { processOfflineSupport } from "@/lib/support/offline";
+import { autoReplyToTicket, processOfflineSupport } from "@/lib/support/offline";
 import { NextResponse } from "next/server";
 import { processEmailQueue } from "@/lib/server-mail";
 export const runtime = "nodejs";
@@ -11,6 +11,10 @@ export async function GET(request: Request) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`)
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   const incoming=inboundConfiguration().mailboxConfigured ? await syncInboundMailbox() : {configured:false};
-  after(async()=>{await Promise.allSettled([processOfflineSupport(),processEmailQueue()]);});
+  after(async()=>{
+    const ids="ticketIds" in incoming ? incoming.ticketIds : [];
+    await Promise.allSettled(Array.from(new Set(ids)).map(id=>autoReplyToTicket(id)));
+    await Promise.allSettled([processOfflineSupport(),processEmailQueue()]);
+  });
   return NextResponse.json({success:true,incoming});
 }

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import { after, NextResponse } from "next/server";
 import { syncInboundMailbox } from "@/lib/email/mailbox";
-import { processOfflineSupport } from "@/lib/support/offline";
+import { autoReplyToTicket, processOfflineSupport } from "@/lib/support/offline";
 import { processEmailQueue } from "@/lib/server-mail";
 export const runtime="nodejs";
 export const maxDuration=60;
@@ -15,7 +15,10 @@ export async function POST(request:Request) {
   try {
     const result=await syncInboundMailbox();
     if (result.busy) return NextResponse.json({error:"Mailbox sync is busy. Retry delivery."},{status:503});
-    after(async()=>{await Promise.allSettled([processOfflineSupport(),processEmailQueue()]);});
+    after(async()=>{
+      await Promise.allSettled(Array.from(new Set(result.ticketIds)).map(id=>autoReplyToTicket(id)));
+      await processEmailQueue().catch(()=>undefined);
+    });
     return NextResponse.json({success:true,processed:result.processed,synced:result.synced},{status:result.more?503:200});
   } catch { return NextResponse.json({error:"Mailbox sync failed; retry delivery."},{status:503}); }
 }

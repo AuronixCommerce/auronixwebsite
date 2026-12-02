@@ -22,8 +22,11 @@ export function emailShouldBeIgnored(mail:IncomingMail, ownAddresses:string[]) {
 export async function ingestSupportEmail(mail:IncomingMail, ownAddresses:string[]) {
   const sender=mail.from.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender) || emailShouldBeIgnored(mail,ownAddresses)) return {status:"ignored" as const};
-  const content=newReplyText(mail.text);
+  const reply=newReplyText(mail.text);
+  const attachmentOnly=!reply && !!mail.attachmentNames?.length;
+  const content=reply || (attachmentOnly ? "Customer sent attachments without a text message. Review the files in the mailbox." : "");
   if (!content) return {status:"empty" as const};
+  const autoReplyAllowed=mail.authenticated === true && !attachmentOnly;
   let ticketId="";
   const references=[mail.inReplyTo,...(mail.references || [])].filter((s):s is string=>typeof s === "string").slice(-25).reverse();
   for (const id of references) {
@@ -56,9 +59,9 @@ export async function ingestSupportEmail(mail:IncomingMail, ownAddresses:string[
     if (ticket.messages?.[key]) return;
     const receivedAt=Math.max(now,Number(ticket.updatedAt || 0)+1);
     const attachments=(mail.attachmentNames || []).slice(0,20).map(s=>s.slice(0,200));
-    return {...ticket,messages:{...(ticket.messages || {}),[key]:{role:"customer",content,createdAt:receivedAt,source:"email",messageId:mail.messageId.slice(0,500),autoReplyAllowed:mail.authenticated === true,attachmentNames:attachments}},status:"open",lastCustomerReplyAt:receivedAt,updatedAt:receivedAt,lastInboundMessageId:mail.messageId.slice(0,500),lastInboundEmailAt:receivedAt};
+    return {...ticket,messages:{...(ticket.messages || {}),[key]:{role:"customer",content,createdAt:receivedAt,source:"email",messageId:mail.messageId.slice(0,500),autoReplyAllowed,attachmentNames:attachments}},status:"open",lastCustomerReplyAt:receivedAt,updatedAt:receivedAt,lastInboundMessageId:mail.messageId.slice(0,500),lastInboundEmailAt:receivedAt};
   });
   if (!result.committed) return {status:reason as "duplicate"|"sender-mismatch"};
-  await adminDb.ref(`emailInboundEvents/${eventId}`).set({status:mail.authenticated ? "synced" : "review-required",ticketId,sender,subject:mail.subject.slice(0,200),createdAt:now});
-  return {status:"synced" as const,ticketId,autoReplyAllowed:mail.authenticated === true};
+  await adminDb.ref(`emailInboundEvents/${eventId}`).set({status:autoReplyAllowed ? "synced" : "review-required",ticketId,sender,subject:mail.subject.slice(0,200),createdAt:now});
+  return {status:"synced" as const,ticketId,autoReplyAllowed};
 }
