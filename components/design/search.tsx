@@ -1,241 +1,29 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowUpRight, CornerDownLeft } from "lucide-react";
-import {
-  Command,
-  CommandInput,
-  CommandList,
-  CommandItem,
-  CommandEmpty,
-  CommandGroup,
-} from "@/components/ui/command";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { PUBLIC_PAGES } from "@/lib/design/navigation";
-import { SOLUTIONS } from "@/lib/constants";
-import { DEFAULT_FAQS, TROUBLESHOOTING_ARTICLES } from "@/lib/help-content";
-import { getList } from "@/lib/firebase-db";
-import type { FAQ } from "@/lib/types";
-import { SegmentedControl } from "./primitives";
-import pageContent from "@/lib/design/public-search.json";
-import { AuronixMark } from "@/components/site/auronix-mark";
-import { fuzzyScore } from "@/lib/design/search-score";
-import { openAio } from "@/lib/aio-selection";
-type Result = {
-  id: string;
-  title: string;
-  description: string;
-  href: string;
-  category: string;
-};
-const initial: Result[] = [
-  {id:"affiliate-shop",title:"Affiliate Shop",description:"Browse products, brands and recommendations on the Auronix Amazon affiliate website. Auronix may earn a commission from qualifying purchases.",href:"https://shop.auronixcommerce.com/",category:"Pages"},
-  ...TROUBLESHOOTING_ARTICLES.map((a) => ({
-    id: `help-${a.slug}`,
-    title: a.title,
-    description:
-      a.summary +
-      " " +
-      a.sections.map((s) => Object.values(s).flat().join(" ")).join(" "),
-    href: `/help/${a.slug}`,
-    category: "Answers",
-  })),
-  ...PUBLIC_PAGES.map((p) => ({
-    id: p.path,
-    title: p.title,
-    description: (pageContent as Record<string, string>)[p.path] || p.category,
-    href: p.path,
-    category: p.category === "Legal" ? "Policies" : "Pages",
-  })),
-  ...SOLUTIONS.map((s, i) => ({
-    id: `service-${i}`,
-    title: s.title,
-    description: s.description,
-    href: `/solutions#solution-${i}`,
-    category: "Services",
-  })),
-  ...DEFAULT_FAQS.map((f) => ({
-    id: `faq-${f.id}`,
-    title: f.question,
-    description: f.answer,
-    href: `/faq#faq-${f.id}`,
-    category: "Answers",
-  })),
-];
-export function CommandPalette({ initialQuery = "" }: { initialQuery?: string }) {
-  const [open, setOpen] = useState(true);
-  const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState("All");
-  const [managed, setManaged] = useState<Result[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const router = useRouter();
-  useEffect(() => {
-    const show = (event: Event) => {
-      setQuery((event as CustomEvent<{ query?: string }>).detail?.query || "");
-      setCategory("All");
-      setOpen(true);
-    };
-    const key = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((o) => !o);
-      }
-    };
-    window.addEventListener("auronix:search", show);
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("auronix:search", show);
-      window.removeEventListener("keydown", key);
-    };
-  }, []);
-  useEffect(() => {
-    if (!open || loaded) return;
-    let live = true;
-    getList<FAQ>("faqs")
-      .then((data) => {
-        if (live) {
-          setManaged(
-            data
-              .filter((f) => f.active !== false)
-              .sort((a, b) => Number(a.order || 0) - Number(b.order || 0))
-              .map((f) => ({
-                id: `managed-${f.id}`,
-                title: f.question,
-                description: f.answer,
-                href: `/faq#faq-${f.id}`,
-                category: "Answers",
-              })),
-          );
-          setLoaded(true);
-        }
-      })
-      .catch(() => {
-        if (live) setLoaded(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [open, loaded]);
-  useEffect(() => {
-    if (open) document.documentElement.dataset.acSearchOpen = 'true';
-    else delete document.documentElement.dataset.acSearchOpen;
-    return () => { delete document.documentElement.dataset.acSearchOpen; };
-  }, [open]);
-  const results = useMemo(
-    () =>
-      [...initial, ...managed]
-        .filter((r) => category === "All" || r.category === category)
-        .map((r) => ({
-          r,
-          score:
-            fuzzyScore(r.title, query) +
-            (query &&
-            query
-              .toLowerCase()
-              .split(/\s+/)
-              .every((term) => r.description.toLowerCase().includes(term))
-              ? 1
-              : 0) +
-            (query && r.title.toLowerCase().includes(query.toLowerCase())
-              ? 4
-              : 0),
-        }))
-        .filter((r) => r.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 40)
-        .map((x) => x.r),
-    [query, category, managed],
-  );
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        setOpen(v);
-        if (!v) {
-          setQuery("");
-          setCategory("All");
-        }
-      }}
-    >
-      <DialogContent
-        className="ac-command"
-        aria-describedby="command-description"
-      >
-        <DialogTitle className="sr-only">Auronix Command Center</DialogTitle>
-        <DialogDescription id="command-description" className="sr-only">
-          Search pages, services, answers and policies. Use arrow keys to choose
-          a result and Enter to open it.
-        </DialogDescription>
-        <Command shouldFilter={false} loop>
-          <CommandInput
-            placeholder="Where would you like to go?"
-            value={query}
-            onValueChange={setQuery}
-          />
-          <SegmentedControl
-            label="Search category"
-            options={["All", "Pages", "Services", "Answers", "Policies"]}
-            value={category}
-            onChange={setCategory}
-          />
-          <CommandList>
-            <CommandEmpty>No results. Try a shorter search.</CommandEmpty>
-            <CommandGroup
-              heading={query ? "Search results" : "Explore Auronix"}
-            >
-              {results.map((r) => (
-                <CommandItem
-                  key={r.id}
-                  value={r.id}
-                  onSelect={() => {
-                    setOpen(false);
-                    setQuery("");
-                    if(r.href.startsWith("https://")) window.location.assign(r.href); else router.push(r.href);
-                  }}
-                >
-                  <div>
-                    <span className="ac-result-meta">{r.category}</span>
-                    <strong>{r.title}</strong>
-                    <p>
-                      {r.description.slice(0, 180)}
-                      {r.description.length > 180 ? "…" : ""}
-                    </p>
-                  </div>
-                  <ArrowUpRight size={18} />
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-          <button
-            type="button"
-            className="ac-command-aio"
-            onClick={() => {
-              setOpen(false);
-              openAio(
-                query.trim()
-                  ? `Help me with this request and use relevant Auronix Commerce information: ${query.trim()}`
-                  : 'Help me find the right Auronix Commerce page, service, or support option.'
-              );
-            }}
-          >
-            <AuronixMark className="aio-inline-mark" />
-            <span>{query.trim() ? `Ask AIO about “${query.trim().slice(0, 54)}${query.trim().length > 54 ? '…' : ''}”` : 'Ask Auronix Intelligence One'}</span>
-            <ArrowUpRight size={16} />
-          </button>
-          <div className="ac-command-footer">
-            <span>↑ ↓ Navigate</span>
-            <span>
-              <CornerDownLeft size={13} /> Open
-            </span>
-            <span>Esc Close</span>
-          </div>
-        </Command>
-      </DialogContent>
-    </Dialog>
-  );
+import {useEffect,useId,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {useRouter} from 'next/navigation';
+import {BookOpen,Check,Code2,FileText,Search,X,ExternalLink} from 'lucide-react';
+import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogClose} from '@/components/ui/dialog';
+import {AuronixMark} from '@/components/site/auronix-mark';
+import {searchSite,type SiteSearchItem} from '@/lib/design/site-search';
+import {openAio} from '@/lib/aio-selection';
+const categories=['All','Pages','Services','Answers','Policies'];
+export function CommandPalette({initialQuery='',onClose}:{initialQuery?:string;onClose?:()=>void}){
+ const [open,setOpen]=useState(true),[query,setQuery]=useState(initialQuery),[category,setCategory]=useState('All'),[managed,setManaged]=useState<SiteSearchItem[]>([]),[selected,setSelected]=useState(0),[viewport,setViewport]=useState<{height:number;top:number}|null>(null);
+ const router=useRouter(),listId=useId(),panel=useRef<HTMLDivElement>(null);
+ const results=useMemo(()=>searchSite(query,category,managed),[query,category,managed]);
+ function close(){setOpen(false);onClose?.();}
+ function choose(item:SiteSearchItem){close();if(item.href.startsWith('https://'))window.location.assign(item.href);else router.push(item.href);}
+ useEffect(()=>{const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),6000);fetch('/api/site-search',{signal:abort.signal}).then(r=>r.ok?r.json():null).then(data=>{if(!abort.signal.aborted&&Array.isArray(data?.items))setManaged(data.items.filter((r:any)=>r&&typeof r.title==='string'&&typeof r.description==='string'&&typeof r.href==='string'&&r.href.startsWith('/faq#faq-')&&r.category==='Answers'));}).catch(()=>undefined).finally(()=>clearTimeout(timeout));return()=>{abort.abort();clearTimeout(timeout);};},[]);
+ useEffect(()=>{setSelected(0);},[query,category]);
+ useEffect(()=>{panel.current?.querySelector<HTMLElement>(`[data-search-index="${selected}"]`)?.scrollIntoView({block:'nearest'});},[selected]);
+ useEffect(()=>{if(!open)return;document.documentElement.dataset.acSearchOpen='true';const visual=window.visualViewport;function update(){setViewport({height:visual?.height||window.innerHeight,top:visual?.offsetTop||0});}update();visual?.addEventListener('resize',update);visual?.addEventListener('scroll',update);return()=>{delete document.documentElement.dataset.acSearchOpen;visual?.removeEventListener('resize',update);visual?.removeEventListener('scroll',update);};},[open]);
+ const style=viewport?{'--search-vh':`${viewport.height}px`,'--search-top':`${viewport.top}px`} as CSSProperties:undefined;
+ return <Dialog open={open} onOpenChange={value=>{if(!value)close();}}><DialogContent ref={panel} className="ax-search-dialog" style={style} aria-describedby={`${listId}-description`}>
+  <header className="ax-search-heading"><AuronixMark/><div><DialogTitle>Find your next step.</DialogTitle><DialogDescription id={`${listId}-description`}>Search Auronix pages, guides and answers.</DialogDescription></div><DialogClose asChild><button type="button" aria-label="Close search"><X size={20}/></button></DialogClose></header>
+  <div className="ax-search-input-wrap"><Search size={21}/><input autoFocus type="search" role="combobox" aria-label="Search Auronix website" aria-autocomplete="list" aria-expanded={true} aria-controls={listId} aria-activedescendant={results[selected]?`${listId}-${selected}`:undefined} placeholder="What are you looking for?" value={query} maxLength={200} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setSelected(n=>results.length?(n+(e.key==='ArrowDown'?1:-1)+results.length)%results.length:0);}else if(e.key==='Enter'&&results[selected]){e.preventDefault();choose(results[selected]);}}}/>{query&&<button type="button" aria-label="Clear search" onClick={()=>{setQuery('');panel.current?.querySelector('input')?.focus();}}><X size={17}/></button>}</div>
+  <div className="ax-search-filters" role="group" aria-label="Search category">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+  <div className="ax-search-results-head"><span>{query?'Search results':category==='All'?'Popular destinations':category}</span><span role="status" aria-live="polite">{results.length} {results.length===1?'result':'results'}</span></div>
+  <div id={listId} role="listbox" aria-label="Search results" className="ax-search-results">{results.map((item,index)=>{const Icon=item.category==='Answers'?BookOpen:item.category==='Policies'?FileText:item.href.startsWith('/aio')?Code2:Search;return <button type="button" role="option" aria-selected={selected===index} id={`${listId}-${index}`} data-search-index={index} key={item.href} tabIndex={-1} onMouseEnter={()=>setSelected(index)} onClick={()=>choose(item)}><span className="ax-search-result-icon"><Icon size={18}/></span><span className="ax-search-result-copy"><span className="ax-search-result-category">{item.category}</span><strong>{item.title}</strong><span className="ax-search-excerpt">{item.description}</span></span>{item.href.startsWith('https://')?<ExternalLink size={15}/>:selected===index?<Check size={15}/>:null}</button>;})}{!results.length&&<div className="ax-search-empty"><Search size={28}/><strong>No matching pages yet</strong><p>Try “supplier”, “API”, “tracking” or a shorter phrase.</p><button type="button" onClick={()=>{setQuery('');setCategory('All');}}>Explore popular pages</button></div>}</div>
+  <footer className="ax-search-footer"><button type="button" onClick={()=>{const prompt=query.trim();close();requestAnimationFrame(()=>openAio(prompt?`Help me find Auronix information about: ${prompt}`:'Help me find the right Auronix page.'));}}><AuronixMark/><span>Need a hand?<strong>Ask AIO</strong></span></button><span>↑ ↓ to browse · Enter to open</span></footer>
+ </DialogContent></Dialog>;
 }

@@ -159,6 +159,7 @@ function harness(initial = {}) {
     const mod = { exports: {} };
     const local = (id) => {
       if (mocks[id]) return mocks[id];
+      if (id.endsWith('.json')) return { __esModule:true, default:JSON.parse(fs.readFileSync(path.resolve(root, id.startsWith('@/') ? id.slice(2) : path.join(path.dirname(file), id)), 'utf8')) };
       if (id.startsWith("@/") || id.startsWith("."))
         return load(
           (id.startsWith("@/")

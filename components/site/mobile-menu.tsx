@@ -16,18 +16,18 @@ const groupIcons = [Building2, Handshake, Handshake, BookOpen];
 export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState<string | null>(null);
-  const handingOff = useRef(false);
+  const pendingAction = useRef<(() => void) | null>(null);
   function launch(action: () => void) {
-    handingOff.current = true;
+    pendingAction.current = action;
     onClose();
-    // Let the menu release its modal focus trap before opening the next surface.
-    requestAnimationFrame(action);
   }
   return <Dialog open={open} onOpenChange={value => { if (!value) onClose(); }}>
     <DialogContent id="auronix-mobile-navigation" className="ac-mobile-nav ac-mobile-menu-v2" onCloseAutoFocus={event => {
       event.preventDefault();
-      if (!handingOff.current) document.querySelector<HTMLButtonElement>('.ax-mobile-toggle')?.focus();
-      handingOff.current = false;
+      const action = pendingAction.current;
+      pendingAction.current = null;
+      if (action) requestAnimationFrame(action);
+      else document.querySelector<HTMLButtonElement>('.ax-mobile-toggle')?.focus();
     }}>
       <div className="mobile-menu-heading">
         <Link href="/" onClick={onClose} aria-label="Auronix Commerce home"><AuronixMark /><span>AURONIX<small>COMMERCE LLC</small></span></Link>
