@@ -76,6 +76,7 @@ async function sendCode(
       {
         to: flow.email,
         subject: "Verify your Auronix chat action",
+        deferDelivery: true,
         body: `Your Auronix verification code is ${code}.\n\nAction: ${CUSTOMER_ACTIONS[flow.kind as CustomerActionKind].title}\nThis code expires in 10 minutes. Enter it only in the verification box inside Auronix chat. Do not send it as a chat message or share it with support.\n\nIf you did not request this action, ignore this email.`,
         expiresAt: flow.otpExpiresAt,
         idempotencyKey: `aio-action-otp-${flow.id}-${flow.sendCount}`,

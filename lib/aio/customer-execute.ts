@@ -1,3 +1,4 @@
+import { scheduleOfflineSupport } from "@/lib/support/dispatch";
 import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/firebase-admin";
 import { sendProfessionalEmail, SUPPORT_EMAIL } from "@/lib/server-mail";
@@ -292,8 +293,10 @@ export async function executeCustomerAction(
           updatedAt: now,
         },
     );
+    scheduleOfflineSupport(ticketId);
     const delivery: any = await sendProfessionalEmail(
       {
+        deferDelivery: true,
         to: SUPPORT_EMAIL,
         subject: `Customer support request: ${input.subject}`,
         body: `Reference: ${ticketId}\nFrom: ${input.name}\nReply email: ${email}\nCategory: ${input.category}\n\n${input.message}${workflow.context?.handoff ? `\n\nCustomer-shared issue summary (unverified):\n${workflow.context.handoff.summary}\n\nCustomer-shared conversation:\n${workflow.context.handoff.messages.map((m:any)=>m.role+": "+m.content).join("\n\n")}` : ""}`,
@@ -414,7 +417,8 @@ export async function executeCustomerAction(
         "This ticket is unavailable or changed during review. Reopen the action.",
         409,
       );
-    // The offline worker processes the new customer turn independently after this request completes.
+    scheduleOfflineSupport(input.ticketId);
+    // The offline worker remains the retry path if immediate processing fails.
     return {
       summary:
         kind === "support_reply"

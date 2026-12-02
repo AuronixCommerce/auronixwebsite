@@ -1,4 +1,5 @@
 "use client";
+import { userFacingError } from "@/lib/user-facing-error";
 import { safeConversation } from '@/lib/partner/model';
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -101,7 +102,7 @@ export function CustomerActionPanel({
         signal: abort.signal,
         cache: "no-store",
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => { throw Error("Auronix returned an incomplete response. Your details are still here; please try again."); });
       if (!response.ok)
         throw Error(data.error || "We could not complete this action.");
       return data;
@@ -238,7 +239,7 @@ export function CustomerActionPanel({
     } catch (e) {
       if (alive.current)
         setError(
-          e instanceof Error ? e.message : "Unable to complete this action.",
+          userFacingError(e, "Unable to complete this action. Your details are still here; please retry."),
         );
     } finally {
       if (alive.current) setBusy(false);

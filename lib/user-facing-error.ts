@@ -3,6 +3,8 @@ export function userFacingError(error: unknown, fallback = 'We could not complet
   const value = error as { code?: unknown; message?: unknown } | null;
   const message = typeof error === 'string' ? error : typeof value?.message === 'string' ? value.message : '';
   const code = String(value?.code || message.match(/auth\/[\w-]+/)?.[0] || '');
+  if (/load failed|failed to fetch|fetch failed|networkerror|network request failed|network-request-failed|network connection was lost|the internet connection appears to be offline/i.test(message + code)) return 'We could not connect to Auronix. Your entered details are still here. Check your connection and try again.';
+  if (/AbortError|TimeoutError|timed out/i.test(code + message)) return 'This request took too long. Your details are still here. Please try again.';
   if (/invalid-credential|invalid-login-credentials|wrong-password|user-not-found/.test(code)) return 'Auronix Auth: The email or password is incorrect. Please try again.';
   if (/invalid-email/.test(code)) return 'Auronix Auth: Enter a valid email address.';
   if (/too-many-requests/.test(code)) return 'Auronix Auth: Too many attempts. Please wait a few minutes and try again.';

@@ -1,4 +1,5 @@
 "use client";
+import { supportRequestSchema } from "@/lib/support/request";
 import { userFacingError } from "@/lib/user-facing-error";
 import { useEffect, useState } from "react";
 import { readApplicationPrefill } from "@/lib/application-prefill";
@@ -45,17 +46,31 @@ export function TeamConversation() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [messages, setMessages] = useState<
-    { role: "You" | "Auronix AI"; content: string }[]
+    { role: "You" | "Auronix AI" | "Auronix team"; content: string }[]
   >([]);
   const update = (key: keyof typeof form, value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
+  useEffect(() => {
+    if (!ticketId || !replyToken || messages[messages.length - 1]?.role !== "You") return;
+    const abort = new AbortController();
+    async function readReplies() {
+      try {
+        const response = await fetch('/api/support/reply', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'read',ticketId,replyToken}),signal:abort.signal,cache:'no-store'});
+        const data = await response.json();
+        if(response.ok && !abort.signal.aborted && data.messages?.length && data.messages[data.messages.length - 1].role !== 'customer') setMessages([{role:'You',content:form.message}, ...data.messages.map((m: any) => ({role:m.role==='customer'?'You':m.role==='ai'?'Auronix AI':'Auronix team',content:m.content}))]);
+      } catch {} // Keep the saved receipt and retry on the next read.
+    }
+    void readReplies();
+    const timer=setInterval(readReplies,8000);
+    return ()=>{abort.abort();clearInterval(timer);};
+  }, [ticketId,replyToken,messages,form.message]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     setError("");
-    if (!ticketId && (!form.category || !form.message.trim())) {
-      setError("Choose a category and describe what you need help with.");
-      return;
+    if (!ticketId) {
+      const validation=supportRequestSchema.safeParse({...form,confirmed:true});
+      if(!validation.success){setError(validation.error.issues[0]?.message || 'Review your request.');return;}
     }
     setBusy(true);
     try {
@@ -203,6 +218,7 @@ export function TeamConversation() {
                 value={form.name}
                 onChange={(e) => update("name", e.target.value)}
                 required
+                minLength={2}
                 autoComplete="name"
               />
             </FormField>
@@ -238,6 +254,7 @@ export function TeamConversation() {
               value={form.subject}
               onChange={(e) => update("subject", e.target.value)}
               required
+              minLength={3}
               maxLength={150}
             />
           </FormField>

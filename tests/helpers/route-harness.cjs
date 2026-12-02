@@ -74,7 +74,9 @@ function harness(initial = {}) {
       }),
     };
   }
+  const backgroundTasks = [];
   const mocks = {
+    "next/server": { ...require("next/server"), after: task => backgroundTasks.push(task) },
     "@/lib/documents/server": {
       serverPdf: async () => Buffer.from("%PDF-test"),
     },
@@ -184,6 +186,8 @@ function harness(initial = {}) {
   };
   return {
     data,
+    backgroundTasks,
+    flushBackground: async () => { while(backgroundTasks.length) await backgroundTasks.shift()(); },
     accesses,
     mails,
     ref,

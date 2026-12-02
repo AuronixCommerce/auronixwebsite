@@ -1,94 +1,57 @@
 "use client";
-import { AuronixMark } from "@/components/site/auronix-mark";
 import Link from "next/link";
-import { AmazonLink } from "./amazon-link";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import { Building2, ChevronDown, Code2, Handshake, House, LifeBuoy, Search, X, BookOpen } from "lucide-react";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { NAV_GROUPS, pageFor } from "@/lib/design/navigation";
-import { ThemeToggle } from "./theme-toggle";
-import { ArrowRight, Search, X } from "lucide-react";
 import { openSearch } from "@/components/design/search-trigger";
 import { openAio } from "@/lib/aio-selection";
-export function MobileMenu({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        if (!v) onClose();
-      }}
-    >
-      <DialogContent className="ac-mobile-nav">
-        <div className="ac-sheet-handle" />
-        <div className="ac-mobile-nav-head">
-          <div><DialogTitle>Auronix Commerce</DialogTitle><DialogDescription>Explore. Connect. Build together.</DialogDescription></div>
-          <DialogClose asChild><button type="button" className="ac-mobile-nav-close" aria-label="Close navigation"><X size={18} /><span>Close</span></button></DialogClose>
+import { AuronixMark } from "./auronix-mark";
+import { AmazonLink } from "./amazon-link";
+import { ThemeToggle } from "./theme-toggle";
+import { DeveloperLogo } from "@/components/developers/brand";
+
+const groupIcons = [Building2, Handshake, Handshake, BookOpen];
+export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const pathname = usePathname();
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const handingOff = useRef(false);
+  function launch(action: () => void) {
+    handingOff.current = true;
+    onClose();
+    // Let the menu release its modal focus trap before opening the next surface.
+    requestAnimationFrame(action);
+  }
+  return <Dialog open={open} onOpenChange={value => { if (!value) onClose(); }}>
+    <DialogContent id="auronix-mobile-navigation" className="ac-mobile-nav ac-mobile-menu-v2" onCloseAutoFocus={event => {
+      event.preventDefault();
+      if (!handingOff.current) document.querySelector<HTMLButtonElement>('.ax-mobile-toggle')?.focus();
+      handingOff.current = false;
+    }}>
+      <div className="mobile-menu-heading">
+        <Link href="/" onClick={onClose} aria-label="Auronix Commerce home"><AuronixMark /><span>AURONIX<small>COMMERCE LLC</small></span></Link>
+        <DialogClose asChild><button type="button" className="mobile-menu-close" aria-label="Close navigation"><X size={20} /></button></DialogClose>
+      </div>
+      <div className="mobile-menu-intro"><DialogTitle>Where to next?</DialogTitle><DialogDescription>Your connections, all in one place.</DialogDescription></div>
+      <button className="mobile-menu-search" type="button" aria-label="Search Auronix" onClick={() => launch(openSearch)}><Search size={19} /><span>Search Auronix</span><span>Search</span></button>
+      <nav className="mobile-menu-scroll" aria-label="Mobile navigation">
+        <div className="mobile-menu-shortcuts">
+          {[{href:"/",label:"Home",Icon:House},{href:"/solutions",label:"Solutions",Icon:Handshake},{href:"/support",label:"Support",Icon:LifeBuoy}].map(({href,label,Icon}) => <Link key={href} href={href} onClick={onClose} aria-current={pathname===href?"page":undefined}><Icon size={21}/><span>{label}</span></Link>)}
         </div>
-        <nav aria-label="Mobile navigation">
-          <div className="aur-mobile-primary">
-            <Link href="/" onClick={onClose}>Home <ArrowRight size={18} /></Link>
-            <Link href="/aio/developers" onClick={onClose}>AIO Platform <ArrowRight size={18}/></Link>
-            <Link href="/solutions" onClick={onClose}>Solutions <ArrowRight size={18} /></Link>
-            <AmazonLink destination="page" compact onClick={onClose} />
-            <Link href="/our-process" onClick={onClose}>Our process <ArrowRight size={18} /></Link>
-            <Link href="/contact" onClick={onClose}>Contact <ArrowRight size={18} /></Link>
-          </div>
-          {NAV_GROUPS.map((group) => (
-            <details key={group.title}>
-              <summary>
-                {group.title}
-                <span>+</span>
-              </summary>
-              <div>
-                {group.paths.map((path) => {
-                  const p = pageFor(path);
-                  return (
-                    p && (
-                      <Link href={path} key={path} onClick={onClose}>
-                        {p.title}
-                        <ArrowRight size={16} />
-                      </Link>
-                    )
-                  );
-                })}
-              </div>
-            </details>
-          ))}
-        </nav>
-        <div className="ac-mobile-bottom">
-          <div className="ac-mobile-utilities">
-            <button type="button" onClick={() => { onClose(); openSearch(); }}>
-              <Search size={17} /> Search
-            </button>
-            <button type="button" onClick={() => { onClose(); openAio('How can Auronix Commerce help me?'); }}>
-              <AuronixMark className="aio-inline-mark" /> Ask AIO
-            </button>
-          </div>
-          <ThemeToggle showLabel />
-          <Link href="/supplier" onClick={onClose} className="ac-button">
-            Become a Supplier <ArrowRight size={16} />
-          </Link>
-          <Link
-            href="/partner-portal"
-            onClick={onClose}
-            className="ac-button ac-button-secondary"
-          >
-            Partner Portal
-          </Link>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
+        <Link href="/aio/developers" className="mobile-menu-developer" onClick={onClose} aria-current={pathname?.startsWith('/aio/developers')?"page":undefined}><DeveloperLogo/><span><Code2 size={15}/> Explore the developer platform</span></Link>
+        <div className="mobile-menu-groups">{NAV_GROUPS.map((group,index) => {const Icon=groupIcons[index] || BookOpen;const active=expanded===group.title;return <section key={group.title}>
+          <button type="button" aria-expanded={active} aria-controls={`mobile-group-${index}`} onClick={()=>setExpanded(active?null:group.title)}><Icon size={18}/><span>{group.title}</span><ChevronDown size={17}/></button>
+          <div id={`mobile-group-${index}`} hidden={!active}>{group.paths.map(path=>{const page=pageFor(path);return page?<Link key={path} href={path} onClick={onClose} aria-current={pathname===path?"page":undefined}>{page.title}</Link>:null;})}</div>
+        </section>;})}</div>
+        <AmazonLink destination="page" compact onClick={onClose} className="mobile-menu-amazon"/>
+      </nav>
+      <div className="mobile-menu-footer">
+        <div className="mobile-menu-utilities"><button type="button" onClick={()=>launch(()=>openAio('How can Auronix Commerce help me?'))}><AuronixMark/>Ask AIO</button><ThemeToggle showLabel/></div>
+        <div className="mobile-menu-account"><Link href="/supplier" onClick={onClose}>Become a supplier</Link><Link href="/partner-portal" onClick={onClose}>Sign in</Link></div>
+      </div>
+    </DialogContent>
+  </Dialog>;
 }
 export const MobileNav = MobileMenu;
 export default MobileMenu;

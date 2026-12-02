@@ -7,7 +7,8 @@ import { generateGroqResponse } from "@/lib/server-groq";
 import { sendTicketResponseEmail } from "@/lib/server-mail";
 
 import { verifyIdToken } from "@/lib/server-auth";
-import { autoReplyToTicket } from "@/lib/support/offline";
+import { scheduleOfflineSupport } from "@/lib/support/dispatch";
+export const maxDuration = 60;
 import { protectPublicRequest } from "@/lib/server-protection";
 export async function POST(request: Request) {
   let user;
@@ -18,13 +19,13 @@ export async function POST(request: Request) {
   }
   try {
     const body = await request.json();
-    await protectPublicRequest(request, "support-reply", body, {
-      limit: 20,
-      windowMs: 60 * 60_000,
+    await protectPublicRequest(request, body.action === "read" ? "support-read" : "support-reply", body, {
+      limit: body.action === "read" ? 120 : 20,
+      windowMs: body.action === "read" ? 15 * 60_000 : 60 * 60_000,
     });
     const id = String(body.ticketId || ""),
       message = String(body.message || "").trim();
-    if (!/^[\w-]{1,160}$/.test(id) || !message || message.length > 5000)
+    if (!/^[\w-]{1,160}$/.test(id))
       return NextResponse.json(
         { error: "Review the ticket and message." },
         { status: 400 },
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
         createHash("sha256").update(token).digest("hex");
     if (!ticket || (!owned && !tokenValid))
       return NextResponse.json({ error: "Ticket not found." }, { status: 404 });
+    if (body.action === "read") return NextResponse.json({success:true,status:ticket.status,messages:Object.values(ticket.messages || {}).map((m: any)=>({role:m.role,content:m.content,createdAt:m.createdAt})).sort((a:any,b:any)=>Number(a.createdAt)-Number(b.createdAt))},{headers:{'Cache-Control':'private, no-store'}});
+    if (!message || message.length > 5000) return NextResponse.json({error:'Enter a message up to 5000 characters.'},{status:400});
     await ref
       .child("messages")
       .push()
@@ -49,10 +52,8 @@ export async function POST(request: Request) {
       updatedAt: Date.now(),
       lastCustomerReplyAt: Date.now(),
     });
-    const automated = await autoReplyToTicket(id).catch(() => ({
-      automated: false,
-    }));
-    return NextResponse.json({ success: true, ...automated });
+    scheduleOfflineSupport(id);
+    return NextResponse.json({ success: true, automated: false, replyPending: true });
   } catch {
     return NextResponse.json(
       { error: "Unable to save this reply." },

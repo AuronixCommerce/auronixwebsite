@@ -1,3 +1,5 @@
+import { scheduleOfflineSupport } from "@/lib/support/dispatch";
+export const maxDuration = 60;
 import { activityEmail } from "@/lib/email/activity";
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
@@ -62,6 +64,7 @@ export async function POST(request: Request) {
       };
       const ref = adminDb.ref('tickets').push();
       await ref.set(ticket);
+      scheduleOfflineSupport(String(ref.key));
       await activityEmail({to:profile.email,event:"support-created",title:"Your Auronix support request was received",body:"Your support ticket was saved for the team. You can follow progress and reply from your seller workspace.",reference:String(ref.key),href:"/seller/support"});
       return NextResponse.json({ success: true, ticket: { id: ref.key, ...ticket, messages: [] } }, { status: 201 });
     }
@@ -77,6 +80,7 @@ export async function POST(request: Request) {
       const messageRef = owned.ref.child('messages').push();
       await messageRef.set({ role: 'customer', content: message, createdAt: now });
       await owned.ref.update({ updatedAt: now, lastCustomerReplyAt: now, status: owned.value.status === 'closed' ? 'open' : owned.value.status || 'open' });
+      scheduleOfflineSupport(id);
       await activityEmail({to:profile.email,event:'support-reply-saved',title:'Your support reply was saved',body:'Your message was added to the support conversation.',reference:String(messageRef.key),href:'/seller/support'});
       return NextResponse.json({ success: true, message: { id: messageRef.key, role: 'customer', content: message, createdAt: now } });
     }

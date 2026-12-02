@@ -13,7 +13,8 @@ import {
 } from "react";
 import { ArrowUpRight, Check, Copy, UploadCloud } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SelectTrigger as FieldSelectTrigger } from "@/components/ui/select";
+import { fieldValidationMessage } from "@/lib/form-field-validation";
+import { Select as FieldSelect, SelectTrigger as FieldSelectTrigger } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -267,17 +268,17 @@ export function FormField({
   const errorId = `${id}-error`;
   const [localError, setLocalError] = useState("");
   const message = error || localError;
-  const attach = (node: ReactNode): ReactNode =>
+  const attach = (node: ReactNode, selectValue?: string): ReactNode =>
     Children.map(node, (child) => {
       if (!isValidElement(child)) return child;
       const props = child.props as any;
       const type = child.type as any;
       const name = type.displayName || type.name || type;
-      if (name === "Select")
+      if (type === FieldSelect || name === "Select")
         return cloneElement(
           child as ReactElement<any>,
-          {},
-          attach(props.children),
+          { onValueChange: (value: string) => { setLocalError(""); props.onValueChange?.(value); } },
+          attach(props.children, String(props.value ?? props.defaultValue ?? "")),
         );
       if (
         type === FieldSelectTrigger ||
@@ -293,17 +294,9 @@ export function FormField({
           "aria-required": required || undefined,
           onBlur: (e: any) => {
             props.onBlur?.(e);
-            const value = e.target.value;
+            const value = type === FieldSelectTrigger || name === "SelectTrigger" ? selectValue : e.target.value;
             if (typeof value !== "string") return;
-            setLocalError(
-              required && !value.trim()
-                ? `${label} is required.`
-                : props.type === "email" &&
-                    value &&
-                    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-                  ? "Please enter a valid email."
-                  : "",
-            );
+            setLocalError(fieldValidationMessage(label, value, { required, type: props.type, minLength: props.minLength, maxLength: props.maxLength }));
           },
           onChange: (e: any) => {
             setLocalError("");
@@ -311,7 +304,7 @@ export function FormField({
           },
         });
       return props.children
-        ? cloneElement(child as ReactElement<any>, {}, attach(props.children))
+        ? cloneElement(child as ReactElement<any>, {}, attach(props.children, selectValue))
         : child;
     });
   return (

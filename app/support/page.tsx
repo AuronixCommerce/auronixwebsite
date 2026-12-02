@@ -56,13 +56,13 @@ export default function SupportPage() {
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!form.name.trim()) e.name = "Name is required.";
+    if (form.name.trim().length < 2) e.name = "Name needs at least 2 characters.";
     if (!form.email.trim()) e.email = "Email is required.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
       e.email = "Please enter a valid email.";
     if (!form.category) e.category = "Please select a category.";
-    if (!form.subject.trim()) e.subject = "Subject is required.";
-    if (!form.message.trim()) e.message = "Message is required.";
+    if (form.subject.trim().length < 3) e.subject = "Subject needs at least 3 characters.";
+    if (form.message.trim().length < 10) e.message = "Message needs at least 10 characters.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };

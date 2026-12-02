@@ -1,7 +1,9 @@
 import { activityEmail } from "@/lib/email/activity";
 import { randomBytes, createHash } from "crypto";
 import { NextResponse } from "next/server";
-import { z } from "zod";
+import { supportRequestSchema } from "@/lib/support/request";
+import { scheduleOfflineSupport } from "@/lib/support/dispatch";
+export const maxDuration = 60;
 import { adminDb } from "@/lib/firebase-admin";
 import {
   protectPublicRequest,
@@ -12,14 +14,7 @@ import { TICKET_CATEGORIES } from "@/lib/constants";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const schema = z.object({
-  name: z.string().trim().min(2).max(120),
-  email: z.string().trim().email().max(320),
-  category: z.string().trim().min(2).max(100),
-  subject: z.string().trim().min(3).max(150),
-  message: z.string().trim().min(10).max(5000),
-  confirmed: z.literal(true),
-});
+const schema = supportRequestSchema;
 
 export async function POST(request: Request) {
   try {
@@ -34,7 +29,8 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: "Please review the support-ticket details and try again.",
+          error: parsed.error.issues[0]?.message || "Review the support request.",
+          fields: Object.fromEntries(parsed.error.issues.map(issue => [String(issue.path[0]), issue.message])),
         },
         { status: 400 },
       );
@@ -68,6 +64,7 @@ export async function POST(request: Request) {
       updatedAt: now,
     });
 
+    scheduleOfflineSupport(String(ref.key));
     await activityEmail({to:parsed.data.email,event:"support-created",title:"Your Auronix support request was received",body:"A support request was recorded using this email address. The team will reply to your request. If you did not contact us, you can ignore this confirmation.",reference:String(ref.key),href:"/support/contact"});
     return NextResponse.json(
       {
