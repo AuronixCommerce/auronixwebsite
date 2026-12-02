@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "partnershipSlots": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": ["startsAt"]
+    },
+    "partnershipBookings": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": ["email"]
+    }
+  }
+}

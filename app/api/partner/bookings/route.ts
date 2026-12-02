@@ -8,25 +8,25 @@ import {
   notify,
 } from "@/lib/partner/server";
 import { text, validId } from "@/lib/partner/model";
+import { publicCallSlots, missingCallIndex, callTimeZone, callDate } from "@/lib/partner/booking";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
-    const snapshot = await adminDb
-      .ref("partnershipSlots")
+    const ref = adminDb.ref("partnershipSlots");
+    let snapshot;
+    try { snapshot = await ref
       .orderByChild("startsAt")
       .startAt(Date.now())
-      .limitToFirst(100)
-      .get();
-    const slots = Object.entries(snapshot.val() || {})
-      .map(([id, s]: any) => ({
-        id,
-        startsAt: s.startsAt,
-        duration: s.duration,
-        timeZone: s.timeZone,
-        status: s.status,
-      }))
-      .filter((s) => s.status === "open");
+      .limitToFirst(1000)
+      .get(); } catch(error) {
+      // Older installations may not have the recommended startsAt index yet.
+      // A bounded key-ordered read still supplies real availability; other failures remain errors.
+      if(!missingCallIndex(error))throw error;
+      console.warn('[Partnership calls] startsAt index unavailable; using bounded availability read.');
+      snapshot=await ref.limitToLast(1000).get();
+    }
+    const slots = publicCallSlots(snapshot.val());
     return response({ slots });
   } catch (error) {
     return failure(error);
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       );
     const id = `${body.slotId}-${user.key}`;
     const result = await ref.transaction((s) =>
-      !s || s.status !== "open" || s.startsAt <= now
+      !s || !publicCallSlots({slot:s},now).length
         ? undefined
         : {
             ...s,
@@ -92,11 +92,17 @@ export async function POST(request: Request) {
             bookedAt: now,
           },
     );
-    if (!result.committed)
+    if (!result.committed) {
+      const existingSlot=result.snapshot.val();
+      if(existingSlot?.status==='booked'&&existingSlot.email===user.email&&existingSlot.bookingId===id){
+        const existing=(await adminDb.ref(`partnershipBookings/${id}`).get()).val();
+        if(existing?.status==='confirmed'&&existing.email===user.email)return response({success:true,booking:{id:existing.id,slotId:existing.slotId,email:existing.email,name:existing.name,topic:existing.topic,startsAt:Number(existing.startsAt),duration:Number(existing.duration),timeZone:callTimeZone(existing.timeZone),displayTimeZone:callTimeZone(existing.displayTimeZone,callTimeZone(existing.timeZone)),meetingUrl:existing.meetingUrl||'',status:existing.status,createdAt:existing.createdAt},emailStatus:'existing',replayed:true});
+      }
       throw new PortalError(
         "That time was just booked. Refresh and choose another.",
         409,
       );
+    }
     const slot = result.snapshot.val();
     const booking = {
       id,
@@ -104,9 +110,10 @@ export async function POST(request: Request) {
       email: user.email,
       name,
       topic,
-      startsAt: slot.startsAt,
-      duration: slot.duration,
-      timeZone: slot.timeZone || "UTC",
+      startsAt: Number(slot.startsAt),
+      duration: Number(slot.duration),
+      timeZone: callTimeZone(slot.timeZone),
+      displayTimeZone: callTimeZone(body.timeZone,callTimeZone(slot.timeZone)),
       meetingUrl: slot.meetingUrl || "",
       status: "confirmed",
       createdAt: now,
@@ -127,13 +134,17 @@ export async function POST(request: Request) {
       );
       throw error;
     }
-    const emailStatus = await notify(
+    let emailStatus='failed';
+    try { emailStatus = await notify(
       user.email,
       "Your Auronix partnership call is booked",
-      `Your call is confirmed for ${new Date(slot.startsAt).toISOString()} (${slot.duration} minutes). ${slot.meetingUrl ? "Join: " + slot.meetingUrl : "The team will send connection details before your call."}`,
+      `Your call is confirmed for ${callDate(Number(slot.startsAt),booking.displayTimeZone)} (${booking.displayTimeZone}, ${slot.duration} minutes). ${slot.meetingUrl ? "Join: " + slot.meetingUrl : "The team will send connection details before your call."}`,
       "booking",
       id,
-    );
+    ); } catch {
+      // The appointment is already committed. A notification failure must not invite a second booking.
+      console.error('[Partnership calls] Booking saved; confirmation notification needs attention.');
+    }
     return response({ success: true, booking, emailStatus });
   } catch (error) {
     return failure(error);

@@ -493,3 +493,66 @@ test("XLSX catalogs load real workbook data and missing fields remain detectable
   assert.equal(model.catalogIssues(rows[0], rows[1]).length, 0);
   assert.equal(model.catalogIssues(rows[0], rows[2]).length, 2);
 });
+
+test('call availability recovers from a missing index without leaking private booking fields', async()=>{
+ const now=Date.now(),h=setup({partnershipSlots:{
+  later:{startsAt:now+7200000,duration:30,status:'open',timeZone:'Invalid/Zone',meetingUrl:'https://private.test/meeting',email:'private@example.test'},
+  earlier:{startsAt:now+3600000,duration:15,status:'open',timeZone:'Asia/Riyadh'},
+  bad:{startsAt:now+3600000,duration:0,status:'open'},
+  past:{startsAt:now-1000,duration:30,status:'open'},
+  booked:{startsAt:now+3600000,duration:30,status:'booked'}
+ }});
+ const original=h.mocks['@/lib/firebase-admin'].adminDb.ref;let bounded=0;
+ h.mocks['@/lib/firebase-admin'].adminDb.ref=path=>{
+  const r=original(path);if(path!=='partnershipSlots')return r;
+  return {...r,orderByChild:()=>({startAt:()=>({limitToFirst:()=>({get:async()=>{throw Error('Index not defined, add .indexOn at /partnershipSlots');}})})}),limitToLast:count=>{bounded=count;return r.limitToLast(count);}};
+ };
+ const result=await h.callRoute(bookings);assert.equal(result.status,200);assert.equal(bounded,1000);
+ assert.deepEqual(result.body.slots.map(s=>s.id),['earlier','later']);assert.equal(result.body.slots[1].timeZone,'UTC');
+ assert.doesNotMatch(JSON.stringify(result.body),/private|meetingUrl|email/);
+});
+
+test('availability does not mask database outages as no available appointments', async()=>{
+ const h=setup(),original=h.mocks['@/lib/firebase-admin'].adminDb.ref;let fallback=false;
+ h.mocks['@/lib/firebase-admin'].adminDb.ref=path=>{
+  const r=original(path);if(path!=='partnershipSlots')return r;
+  return {...r,orderByChild:()=>({startAt:()=>({limitToFirst:()=>({get:async()=>{throw Error('Database connection unavailable');}})})}),limitToLast:count=>{fallback=true;return r.limitToLast(count);}};
+ };
+ const result=await h.callRoute(bookings);assert.equal(result.status,503);assert.equal(fallback,false);assert.equal(result.body.slots,undefined);
+});
+
+test('open call times after the first hundred booked times remain visible',async()=>{
+ const now=Date.now(),records=Object.fromEntries(Array.from({length:120},(_,i)=>['booked-'+i,{startsAt:now+3600000+i*60000,duration:15,status:'booked'}]));
+ records.available={startsAt:now+86400000,duration:30,status:'open'};
+ const h=setup({partnershipSlots:records}),result=await h.callRoute(bookings);assert.equal(result.status,200);assert.equal(result.body.slots.length,1);assert.equal(result.body.slots[0].id,'available');
+});
+
+test('booking retry returns the same confirmed appointment and does not send another confirmation',async()=>{
+ const h=setup({partnershipSlots:{slot:{startsAt:Date.now()+86400000,duration:30,status:'open',timeZone:'America/New_York'}}});h.login('owner@example.test');
+ const body={action:'book',slotId:'slot',name:'Owner',topic:'Wholesale products',confirmed:true,timeZone:'Asia/Riyadh'};
+ const first=await h.callRoute(bookings,body);h.data.partnershipBookings[first.body.booking.id].internalNote='Private staff note';const second=await h.callRoute(bookings,body);assert.equal(second.body.booking.internalNote,undefined);
+ assert.equal(first.status,200);assert.equal(second.status,200);assert.equal(second.body.replayed,true);assert.equal(second.body.booking.id,first.body.booking.id);assert.equal(second.body.emailStatus,'existing');
+ assert.equal(Object.keys(h.data.partnershipBookings).length,1);assert.equal(h.mails.length,1);assert.match(h.mails[0].body,/Asia\/Riyadh/);
+});
+
+test('notification failure never turns a committed appointment into a booking error',async()=>{
+ const h=setup({partnershipSlots:{slot:{startsAt:Date.now()+86400000,duration:30,status:'open'}}});h.login('owner@example.test');
+ const original=h.mocks['@/lib/firebase-admin'].adminDb.ref;
+ h.mocks['@/lib/firebase-admin'].adminDb.ref=path=>{const r=original(path);return path.startsWith('partnerNotifications/')?{...r,push:()=>({...r.push(),set:async()=>{throw Error('Notification unavailable');}})}:r;};
+ const body={action:'book',slotId:'slot',name:'Owner',topic:'Wholesale products',confirmed:true};
+ const result=await h.callRoute(bookings,body);assert.equal(result.status,200);assert.equal(result.body.emailStatus,'failed');assert.equal(h.data.partnershipSlots.slot.status,'booked');
+ const retry=await h.callRoute(bookings,body);assert.equal(retry.status,200);assert.equal(retry.body.replayed,true);assert.equal(Object.keys(h.data.partnershipBookings).length,1);
+});
+
+test('booking session check is scoped to verified email and does not load the whole workspace',async()=>{
+ const h=setup();assert.equal((await h.callRoute(access)).status,401);h.login('owner@example.test');
+ const result=await h.callRoute(access);assert.equal(result.status,200);assert.deepEqual(result.body,{email:'owner@example.test'});
+ assert.ok(!h.accesses.some(p=>/^(suppliers|partnershipBookings|tickets)(\/|$)/.test(p)));
+});
+
+test('call calendar export uses real UTC start/end times and cannot inject extra events',()=>{
+ const {callCalendarFile,callDate,callTimeZone}=setup().load('lib/partner/booking.ts');
+ const startsAt=Date.UTC(2026,11,8,12,30),ics=callCalendarFile({id:'booking\r\nATTENDEE:private@example.test',startsAt,duration:30},startsAt);
+ assert.match(ics,/DTSTART:20261208T123000Z\r\nDTEND:20261208T130000Z/);assert.equal(ics.split('BEGIN:VEVENT').length-1,1);assert.doesNotMatch(ics,/\r\nATTENDEE:/);
+ assert.equal(callTimeZone('Wrong/Zone'),'UTC');assert.match(callDate(startsAt,'Asia/Riyadh'),/3:30/);
+});

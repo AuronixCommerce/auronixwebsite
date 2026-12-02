@@ -25,6 +25,10 @@ export function TeamConversation() {
     message: "",
   });
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("from") === "appointment") {
+      setForm(prev => ({...prev, category:"Partnership", subject:"Request a partnership call time", message:"I’d like to arrange a partnership call.\n\nMy preferred dates and times:\nMy time zone:\nWhat I’d like to discuss:"}));
+      return;
+    }
     if (new URLSearchParams(window.location.search).get("from") === "aio3") {
       setForm(prev => ({...prev, category:"Technical", subject:"AIO 3 limited early-access request", message:"I’d like to be considered for AIO 3 early access.\n\nMy intended use case:\n\nWhat I’d like to explore:"}));
       return;

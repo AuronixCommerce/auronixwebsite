@@ -19,6 +19,7 @@ import './announcements.css';
 import './feedback-experience.css';
 import './aio-next.css';
 import './footer-experience.css';
+import './booking-experience.css';
 import { MotionRuntime } from '@/components/site/motion-runtime';
 
 

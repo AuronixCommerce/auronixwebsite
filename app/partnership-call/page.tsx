@@ -12,7 +12,7 @@ export default function Page() {
       <PageHeader
         eyebrow="LET’S TALK"
         title={<>Make your next connection.</>}
-        description="Choose a time published by our team. Tell us about your business, products, or partnership question."
+        description="Choose an available time, share a few details, and verify your email. If no times are open, ask our team to arrange a call."
       />
       <Section>
         <PartnershipBooking />

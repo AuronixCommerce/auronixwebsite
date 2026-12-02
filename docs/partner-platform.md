@@ -20,6 +20,10 @@ Reuses the existing Firebase Admin, mail retry queue, R2 private storage, admini
 
 New database roots accessed only by server routes: `partnerChallenges`, `partnerSessions`, `partnerEmailLimits`, `partnerRateLimits`, `partnerNotifications`, `supplierDrafts`, `partnershipSlots`, `partnershipBookings`, `websiteFeedback`, and `siteInsights`. Keep these roots denied to browser clients in the deployed Firebase rules; do not enable public root reads/writes. Existing `suppliers` and `tickets` continue to use the established admin permissions. Recommended query indexes: `suppliers.email`, `tickets.email`, `partnershipBookings.email`, `partnershipSlots.startsAt`.
 
+The appointment availability route can fall back to a bounded, server-only read of the latest 1,000 slot records when an older installation lacks the `startsAt` index. It filters invalid, past and unavailable slots, orders real availability by date, returns at most 100 times, and omits meeting links and customer data. Other database failures remain errors. Merge the appointment index fragment in `docs/firebase/partnership-bookings-rules.fragment.json` into the existing rules for long-term operation; do not replace unrelated deployed rules. Verified booking-session checks use `GET /api/partner/access` and do not depend on loading the whole supplier workspace.
+
+The booking page keeps names, topics and selected times across email verification, requires a final review, and offers a support request for another time if availability is empty or unavailable. It does not invent or auto-publish staff availability. Repeated confirmation requests return the same owner-scoped booking; a notification failure after saving is reported separately from the appointment status. Calendar exports use UTC timestamps while the page and confirmation display the chosen time zone.
+
 AIO handoff is an opt-in part of the existing email-verified support action. Its bounded user/assistant transcript and deterministic issue summary are saved only with consent, shown during review, and available in the admin ticket. Chat messages are labeled unverified customer-shared text.
 
 ## Analytics and catalogs
