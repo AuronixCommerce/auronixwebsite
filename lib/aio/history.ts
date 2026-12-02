@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import { adminDb } from "@/lib/firebase-admin";
+import {generateConversationTitle,cleanConversationTitle} from './conversation-title';
 
 const SAFE_ID = /^[a-zA-Z0-9_-]{8,128}$/;
 
@@ -12,9 +13,10 @@ export function normalizeConversationId(value: string | undefined) {
   return SAFE_ID.test(candidate) ? candidate : null;
 }
 
-function titleFromMessage(value: string) {
-  const title = clean(value, 64);
-  return title || "Auronix conversation";
+export function conversationTitleSource(value:any):'ai'|'manual'|'pending' {
+  if(value?.titleSource==='ai'||value?.titleSource==='manual')return value.titleSource;
+  const first=Object.values<any>(value?.messages || {}).filter(m=>m.role==='user').sort((a,b)=>Number(a.createdAt)-Number(b.createdAt))[0]?.content || '';
+  return !value?.title||['New conversation','Auronix conversation'].includes(value.title)||value.title===clean(first,64)?'pending':'manual';
 }
 
 export async function saveAuthenticatedAioTurn(input: {
@@ -26,6 +28,7 @@ export async function saveAuthenticatedAioTurn(input: {
   model?: string;
   requestId?: string;
   sources?: unknown[];
+  title?:string|null;
 }) {
   const conversationId = normalizeConversationId(input.conversationId);
   if (!conversationId) return;
@@ -35,9 +38,13 @@ export async function saveAuthenticatedAioTurn(input: {
   const turnId = createHash("sha256")
     .update(input.requestId || `${now}-${Math.random()}`)
     .digest("hex");
-  await base.transaction((current) => ({
+  const title=cleanConversationTitle(input.title);
+  const result=await base.transaction((current) => ({
     ...(current || {}),
-    title: current?.title || titleFromMessage(input.userContent),
+    title: conversationTitleSource(current)==='manual'?current.title:title || current?.title || 'New conversation',
+    titleSource: conversationTitleSource(current)==='manual'?'manual':title?'ai':conversationTitleSource(current),
+    titleStatus: title?'ready':current?.titleStatus || 'pending',
+    ...(title?{titleTurns:Object.values<any>(current?.messages || {}).filter(m=>m.role==='user').length+(current?.messages?.[`${turnId}-user`]?0:1)}:{}),
     createdAt: current?.createdAt || now,
     updatedAt: now,
     lastMessageAt: now,
@@ -60,6 +67,7 @@ export async function saveAuthenticatedAioTurn(input: {
       },
     },
   }));
+  const saved=result.snapshot.val();return saved?{title:saved.title,source:conversationTitleSource(saved),turns:Number(saved.titleTurns)||0}:undefined;
 }
 
 export async function listAuthenticatedAioConversations(
@@ -75,6 +83,9 @@ export async function listAuthenticatedAioConversations(
     .map(([id, value]) => ({
       id,
       title: String(value.title || "Auronix conversation").slice(0, 100),
+      titleSource: conversationTitleSource(value),
+      titleStatus:value.titleStatus || (conversationTitleSource(value)==='pending'?'pending':'ready'),
+      titleTurns:Number(value.titleTurns)||0,
       createdAt: Number(value.createdAt || 0),
       updatedAt: Number(value.updatedAt || 0),
       lastMessageAt: Number(value.lastMessageAt || 0),
@@ -129,6 +140,8 @@ export async function getAuthenticatedAioConversation(uid: string, id: string) {
   return {
     id: conversationId,
     title: String(value.title || "Auronix conversation").slice(0, 100),
+    titleSource:conversationTitleSource(value),
+    titleTurns:Number(value.titleTurns)||0,
     createdAt: Number(value.createdAt || 0),
     updatedAt: Number(value.updatedAt || 0),
     messages,
@@ -160,6 +173,8 @@ export async function updateAuthenticatedAioConversation(
       return {
         ...value,
         title: change.title.trim().slice(0, 100),
+        titleSource:'manual',
+        titleStatus:'ready',
         updatedAt: Date.now(),
       };
     const key = Object.keys(value.messages || {}).find(
@@ -178,4 +193,14 @@ export async function updateAuthenticatedAioConversation(
     };
   });
   return result.committed && result.snapshot.exists();
+}
+
+export async function nameLegacyAioConversation(uid:string,id:string){
+  const safe=normalizeConversationId(id);if(!safe)return;
+  const ref=adminDb.ref(`aioConversations/${uid}/${safe}`),now=Date.now(),lease=createHash('sha256').update(`${now}-${Math.random()}`).digest('hex');
+  const claimed=await ref.transaction(v=>!v||conversationTitleSource(v)!=='pending'||Number(v.titleLeaseUntil)>now||Number(v.titleAttemptAt)>now-60000?undefined:{...v,titleLease:lease,titleLeaseUntil:now+30000,titleAttemptAt:now,titleStatus:'pending'});
+  if(!claimed.committed)return;
+  const v=claimed.snapshot.val(),messages=Object.values<any>(v.messages||{}).sort((a,b)=>Number(a.createdAt)-Number(b.createdAt)).filter(m=>['user','assistant'].includes(m.role)).map(m=>({role:m.role as 'user'|'assistant',content:String(m.content||'')}));
+  const title=await generateConversationTitle(messages);
+  await ref.transaction(current=>!current||current.titleLease!==lease||conversationTitleSource(current)!=='pending'?undefined:{...current,...(title?{title,titleSource:'ai',titleTurns:messages.filter(m=>m.role==='user').length}:{}),titleStatus:title?'ready':'failed',titleLeaseUntil:0});
 }

@@ -21,6 +21,7 @@ import {
 } from "@/lib/server-protection";
 
 import { buildAioActions } from "@/lib/aio/actions";
+import { generateConversationTitle } from "@/lib/aio/conversation-title";
 import { saveAuthenticatedAioTurn } from "@/lib/aio/history";
 import { writeAioLog } from "@/lib/aio/observability";
 import {
@@ -40,6 +41,7 @@ import { routeAioQuery } from "@/lib/aio/router";
 import { buildAioSystemPrompt } from "@/lib/aio/system-prompt";
 import type {
   AioChatMessage,
+  AioSource,
   AioKnowledgeRecord,
   AioStreamEvent,
 } from "@/lib/aio/types";
@@ -63,6 +65,8 @@ const requestSchema = z.object({
       replyLength: z.enum(["adaptive", "brief", "detailed"]).optional(),
       tone: z.enum(["professional", "friendly", "direct"]).optional(),
       saveHistory: z.boolean().optional(),
+      generateTitle: z.boolean().optional(),
+      titleOnly: z.boolean().optional(),
     })
     .optional(),
   context: z
@@ -361,6 +365,23 @@ export async function POST(request: Request) {
     });
   }
 
+  const saveHistory = parsed.data.preferences?.saveHistory !== false;
+  const titlePromise = saveHistory && parsed.data.preferences?.generateTitle === true
+    ? generateConversationTitle(messages,request.signal).catch(()=>null) : Promise.resolve(null);
+  if(parsed.data.preferences?.titleOnly){
+    if(!saveHistory || parsed.data.preferences.generateTitle!==true)return NextResponse.json({error:'Invalid title request.'},{status:400});
+    return NextResponse.json({title:await titlePromise},{headers:{'Cache-Control':'private, no-store'}});
+  }
+  const finishHistory = async(send:(event:AioStreamEvent)=>void,answer:string,model:string,turnSources:AioSource[]=[])=>{
+    const generated=await titlePromise;
+    let named:{title:string;source:'ai'|'manual';turns:number}|undefined=generated?{title:generated,source:'ai',turns:messages.filter(m=>m.role==='user').length}:undefined;
+    if(identity && saveHistory){
+      const saved=await saveAuthenticatedAioTurn({uid:identity.uid,conversationId:parsed.data.conversationId,requestId,userContent:latestUserMessage,assistantContent:answer,sourceIds:turnSources.map(source=>source.id),sources:turnSources,model,title:generated}).catch(error=>{console.error('[AIO history] Save failed:',error);return undefined;});
+      if(saved&&(saved.source==='ai'||saved.source==='manual'))named={title:saved.title,source:saved.source,turns:saved.turns};
+    }
+    if(named)send({type:'conversation_title',...named});
+  };
+
   const customerKind = parsed.data.context?.supportPersona ? null : suggestCustomerAction(latestUserMessage);
   const customerEnabled = settings.customerActionsEnabled !== false && customerKind &&
     (!customerKind.startsWith('newsletter_') || settings.customerNewsletterEnabled !== false) &&
@@ -377,8 +398,8 @@ export async function POST(request: Request) {
     return streamResponse(async(send)=>{
       send({type:'message_start',requestId});send({type:'token',token:reply});
       send({type:'customer_action',kind:customerKind,seed});
+      await finishHistory(send,reply,'customer-action-router');
       send({type:'message_complete',requestId,answerSource:'auronix'});
-      if(identity && parsed.data.preferences?.saveHistory !== false) await saveAuthenticatedAioTurn({uid:identity.uid,conversationId:parsed.data.conversationId,requestId,userContent:latestUserMessage,assistantContent:reply,sourceIds:[],model:'customer-action-router'}).catch(()=>undefined);
     });
   }
 
@@ -393,7 +414,6 @@ export async function POST(request: Request) {
     (["professional", "friendly", "direct"].includes(String(settings.aioTone))
       ? (settings.aioTone as "professional" | "friendly" | "direct")
       : "professional");
-  const saveHistory = preferences?.saveHistory !== false;
   const decision = routeAioQuery(latestUserMessage, messages, pathname);
   const maxResponseTokens = safeNumber(
     settings.aioMaxResponseTokens,
@@ -445,6 +465,7 @@ export async function POST(request: Request) {
       for (const token of chunks(memoryMatch.answer)) {
         send({ type: "token", token });
       }
+      await finishHistory(send,memoryMatch.answer,'deterministic',sources);
       send({
         type: "message_complete",
         requestId,
@@ -464,18 +485,7 @@ export async function POST(request: Request) {
         createdAt: Date.now(),
       });
 
-      if (identity && saveHistory) {
-        await saveAuthenticatedAioTurn({
-          uid: identity.uid,
-          requestId,
-          sources,
-          conversationId: parsed.data.conversationId,
-          userContent: latestUserMessage,
-          assistantContent: memoryMatch.answer,
-          sourceIds: sources.map((source) => source.id),
-          model: "deterministic",
-        }).catch((error) => console.error("[AIO history] Save failed:", error));
-      }
+
     });
   }
 
@@ -586,6 +596,7 @@ export async function POST(request: Request) {
         );
       }
 
+      await finishHistory(send,fullText,providerModel,sources);
       send({
         type: "message_complete",
         requestId,
@@ -596,18 +607,7 @@ export async function POST(request: Request) {
         truncated,
       });
 
-      if (identity && saveHistory) {
-        await saveAuthenticatedAioTurn({
-          uid: identity.uid,
-          requestId,
-          sources,
-          conversationId: parsed.data.conversationId,
-          userContent: latestUserMessage,
-          assistantContent: fullText,
-          sourceIds: sources.map((source) => source.id),
-          model: providerModel,
-        }).catch((error) => console.error("[AIO history] Save failed:", error));
-      }
+
     } catch (error) {
       const safe = safeProviderError(error);
       errorCode = safe.code;

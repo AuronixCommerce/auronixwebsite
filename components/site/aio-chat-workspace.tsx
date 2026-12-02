@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeft, BookOpen, Code2, LifeBuoy, Plus, Search, Store, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Code2, History, LifeBuoy, Plus, Search, Store, X } from "lucide-react";
 import { AIChat } from "./ai-chat";
-import { SavedChatList } from "./saved-chat-list";
+import { SavedChatList,type SavedConversationSelection } from "./saved-chat-list";
 import { AuronixMark } from "./auronix-mark";
 import { ThemeToggle } from "./theme-toggle";
 import { SelectionActions } from "./selection-actions";
 import { openSearch, SearchField, SearchHost } from "@/components/design/search-trigger";
 import { AIO_SELECTION_EVENT, type AioSelectionRequest } from "@/lib/aio-selection";
 
-type SavedConversation = { id: string; messages: any[] };
+type SavedConversation = SavedConversationSelection;
 
 export function AioChatWorkspace() {
   const pendingSearch = useRef(false);
@@ -52,7 +52,8 @@ export function AioChatWorkspace() {
       window.dispatchEvent(new Event("aio-workspace-start"));
       setHistoryOpen(false);
     }}><Plus size={18}/>New conversation</button>
-    <SavedChatList onOpen={openConversation}/>
+    {!mobile&&<button type="button" className="aio-workspace-history-button" aria-expanded={historyOpen} onClick={()=>setHistoryOpen(value=>!value)}><History size={18}/>History</button>}
+    {(mobile||historyOpen)&&<SavedChatList onOpen={openConversation}/>}
     <div className="aio-workspace-explore">
       <span>EXPLORE AURONIX</span>
       {mobile ? <button className="ac-search-field" type="button" onClick={() => {

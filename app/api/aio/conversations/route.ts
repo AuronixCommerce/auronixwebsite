@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { verifyIdToken } from "@/lib/server-auth";
 import {
   updateAuthenticatedAioConversation,
   deleteAuthenticatedAioConversation,
   getAuthenticatedAioConversation,
   listAuthenticatedAioConversations,
+  nameLegacyAioConversation,
 } from "@/lib/aio/history";
 
 export const runtime = "nodejs";
@@ -33,6 +34,8 @@ export async function GET(request: Request) {
       user.uid,
       new URL(request.url).searchParams.get("q") || "",
     );
+    const pending=conversations.filter(c=>c.titleSource==='pending').slice(0,3);
+    if(pending.length)after(async()=>{await Promise.allSettled(pending.map(c=>nameLegacyAioConversation(user.uid,c.id)));});
     return NextResponse.json(
       { conversations },
       { headers: { "Cache-Control": "no-store" } },

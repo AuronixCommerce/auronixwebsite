@@ -1,4 +1,8 @@
 "use client";
+import {onAuthStateChanged} from 'firebase/auth';
+import {ChatHistoryDialog} from './chat-history-dialog';
+import type {SavedConversationSelection} from './saved-chat-list';
+import {BROWSER_HISTORY_EVENT,LEGACY_CHAT_STORAGE_KEY,activeBrowserConversation,freshBrowserConversation,rememberBrowserConversation,forgetBrowserConversation,clearBrowserConversations,migrateLegacyBrowserConversations} from '@/lib/aio/browser-history';
 import { VerificationCode } from "@/components/ui/verification-code";
 import { CustomerActionSecurity } from "./customer-action-security";
 import { CustomerActionPanel,type CustomerActionSelection } from './customer-action-panel';
@@ -21,7 +25,7 @@ import { readAioStream } from "@/lib/aio/stream";
 import { userFacingError } from "@/lib/user-facing-error";
 import { Spinner } from "@/components/design/primitives";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   ArrowRight,
@@ -116,8 +120,7 @@ const EMPTY_TICKET: TicketDraft = {
 const TICKET_INTENT =
   /\b(create|open|submit|raise|make)\b.{0,24}\b(ticket|support request)\b/i;
 
-const CHAT_STORAGE_KEY = "auronix-ai-local-memory-v1";
-const MAX_LOCAL_MESSAGES = 60;
+const CHAT_STORAGE_KEY = LEGACY_CHAT_STORAGE_KEY;
 
 const QUICK_QUESTIONS = [
   "What does Auronix Commerce do?",
@@ -149,7 +152,7 @@ export function AIChat({
   initiallyOpen?: boolean;
   presentation?: "popup" | "page";
   selectionRequest?: AioSelectionRequest | null;
-  savedConversation?: { id: string; messages: any[] } | null;
+  savedConversation?: SavedConversationSelection | null;
   onOpenHistory?: () => void;
 } = {}) {
   const router = useRouter();
@@ -277,7 +280,15 @@ export function AIChat({
   const currentSourcesRef = useRef<AioSource[]>([]);
   const currentActionsRef = useRef<AioAction[]>([]);
   const currentRequestIdRef = useRef("");
-  const conversationIdRef = useRef(makeId());
+  const conversationIdRef = useRef('');
+  const historyOwnerRef=useRef<string|null>(null);
+  const [historyOwner,setHistoryOwner]=useState<string|null>(null);
+  const renderedConversationId=conversationIdRef.current;
+  const conversationTitleRef=useRef('New conversation');
+  const titleSourceRef=useRef<'ai'|'manual'|'pending'>('pending');
+  const titleTurnsRef=useRef(0);
+  const conversationCreatedAtRef=useRef(Date.now());
+  const [browserHistoryOpen,setBrowserHistoryOpen]=useState(false);
 
   const pathname = usePathname() || "/";
 
@@ -330,81 +341,37 @@ export function AIChat({
   }, [pathname]);
 
   useEffect(() => {
-    try {
-      const savedPreferences = normalizeChatPreferences(
-        JSON.parse(window.localStorage.getItem(CHAT_PREFERENCES_KEY) || "null"),
-      );
-      setPreferences(savedPreferences);
-      if (!savedPreferences.rememberHistory) return;
-      const stored = window.localStorage.getItem(CHAT_STORAGE_KEY);
-      const parsed = stored ? JSON.parse(stored) : [];
-      if (Array.isArray(parsed)) {
-        const restored = parsed
-          .filter(
-            (message: any) =>
-              message &&
-              (message.role === "user" || message.role === "assistant") &&
-              typeof message.content === "string",
-          )
-          .slice(-MAX_LOCAL_MESSAGES) as ChatMessage[];
-        if (restored.some((message) => message.content.trim())) {
-          const navigation = performance.getEntriesByType("navigation")[0] as
-            | PerformanceNavigationTiming
-            | undefined;
-          const isReload = navigation?.type === "reload";
-          const lastBoundaryIndex = restored.reduce(
-            (lastIndex, message, index) =>
-              message.sessionBoundary ? index : lastIndex,
-            -1,
-          );
-          const hasConversationSinceBoundary = restored
-            .slice(lastBoundaryIndex + 1)
-            .some(
-              (message) => !message.sessionBoundary && message.content.trim(),
-            );
-
-          setMessages(
-            isReload && hasConversationSinceBoundary
-              ? [
-                  ...restored,
-                  {
-                    id: makeId(),
-                    role: "assistant",
-                    content: "",
-                    sessionBoundary: true,
-                    endedAt: Date.now(),
-                  },
-                ]
-              : restored,
-          );
-        }
-      }
-    } catch {
-      // Local memory is optional; the chat remains fully usable if storage is unavailable.
-    } finally {
-      setLocalMemoryReady(true);
-    }
+    const initialize=(user:{uid:string}|null)=>{
+      const owner=user?.uid || 'guest';
+      if(historyOwnerRef.current===owner){setLocalMemoryReady(true);return;}
+      const changed=historyOwnerRef.current!==null;
+      if(changed){requestVersion.current++;abortRef.current?.abort();abortRef.current=null;setLoading(false);setVisibleAnswer('');currentAnswerRef.current='';setInput('');setError('');setCustomerAction(null);setActiveSources([]);setSelectedContext('');setTicketStep('idle');setTicketDraft(EMPTY_TICKET);setTranscriptOpen(false);setTranscriptEmail('');setTranscriptChallenge('');setTranscriptCode('');}
+      historyOwnerRef.current=owner;setHistoryOwner(owner);
+      let settings=DEFAULT_CHAT_PREFERENCES;
+      try{settings=normalizeChatPreferences(JSON.parse(window.localStorage.getItem(CHAT_PREFERENCES_KEY)||'null'));if(settings.rememberHistory&&!changed)migrateLegacyBrowserConversations(window.localStorage,owner);}catch{}
+      setPreferences(settings);
+      const current=changed?freshBrowserConversation(owner):activeBrowserConversation(owner);
+      conversationIdRef.current=current.id;conversationTitleRef.current=current.title;titleSourceRef.current=current.titleSource;titleTurnsRef.current=current.titleTurns;conversationCreatedAtRef.current=current.createdAt;
+      setMessages(current.messages as ChatMessage[]);setLocalMemoryReady(true);
+    };
+    try{return onAuthStateChanged(auth,initialize);}catch{initialize(null);}
   }, []);
 
   useEffect(() => {
-    if (!localMemoryReady) return;
+    if (!localMemoryReady || !historyOwner || historyOwner!==historyOwnerRef.current || renderedConversationId!==conversationIdRef.current) return;
+    const owner=historyOwner;
     try {
-      window.localStorage.setItem(
-        CHAT_PREFERENCES_KEY,
-        JSON.stringify(preferences),
-      );
-      if (!preferences.rememberHistory) {
-        window.localStorage.removeItem(CHAT_STORAGE_KEY);
-        return;
-      }
-      window.localStorage.setItem(
-        CHAT_STORAGE_KEY,
-        JSON.stringify(messages.slice(-MAX_LOCAL_MESSAGES)),
-      );
-    } catch {
-      // Ignore browser quota or privacy-mode storage failures.
-    }
-  }, [messages, localMemoryReady, preferences]);
+      window.localStorage.setItem(CHAT_PREFERENCES_KEY,JSON.stringify(preferences));
+      if(!preferences.rememberHistory){clearBrowserConversations(window.localStorage,owner);window.localStorage.removeItem(CHAT_STORAGE_KEY);}
+      rememberBrowserConversation(window.localStorage,owner,{id:conversationIdRef.current,title:conversationTitleRef.current,titleSource:titleSourceRef.current,titleTurns:titleTurnsRef.current,createdAt:conversationCreatedAtRef.current,updatedAt:Date.now(),lastMessageAt:Date.now(),messages},preferences.rememberHistory);
+      window.dispatchEvent(new Event(BROWSER_HISTORY_EVENT));
+    } catch {}
+  }, [messages, localMemoryReady, preferences, historyOwner, renderedConversationId]);
+
+  useEffect(()=>{
+    const renamed=()=>{const owner=historyOwnerRef.current;if(!owner)return;const current=activeBrowserConversation(owner);if(current.id===conversationIdRef.current&&current.titleSource==='manual'){conversationTitleRef.current=current.title;titleSourceRef.current='manual';}};
+    window.addEventListener(BROWSER_HISTORY_EVENT,renamed);return()=>window.removeEventListener(BROWSER_HISTORY_EVENT,renamed);
+  },[]);
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -464,14 +431,16 @@ export function AIChat({
     setLoading(false);
   };
 
-  useEffect(() => {
-    if (!savedConversation) return;
+  const selectSavedConversation=useCallback((chat:SavedConversationSelection)=>{
     setCustomerAction(null);
     requestVersion.current += 1;
     abortRef.current?.abort();
-    conversationIdRef.current = savedConversation.id;
+    abortRef.current=null;
+    conversationIdRef.current = chat.id;
+    conversationTitleRef.current=chat.title || 'New conversation';titleSourceRef.current=chat.titleSource || 'pending';titleTurnsRef.current=chat.titleTurns || 0;conversationCreatedAtRef.current=Date.now();
+    setBrowserHistoryOpen(false);
     setMessages(
-      savedConversation.messages.map((m) => ({
+      chat.messages.map((m) => ({
         ...m,
         role: m.role === "assistant" ? "assistant" : "user",
       })),
@@ -487,7 +456,8 @@ export function AIChat({
     currentAnswerRef.current = "";
     currentSourcesRef.current = [];
     currentActionsRef.current = [];
-  }, [savedConversation]);
+  },[]);
+  useEffect(()=>{if(localMemoryReady&&savedConversation)selectSavedConversation(savedConversation);},[savedConversation,localMemoryReady,selectSavedConversation]);
   const togglePinnedAnswer = async (message: ChatMessage) => {
     if (!auth.currentUser) {
       setError("Sign in to pin answers to your account.");
@@ -533,7 +503,8 @@ export function AIChat({
     currentSourcesRef.current = [];
     currentActionsRef.current = [];
     currentRequestIdRef.current = "";
-    conversationIdRef.current = makeId();
+    if(historyOwnerRef.current){forgetBrowserConversation(window.localStorage,historyOwnerRef.current,conversationIdRef.current);const current=freshBrowserConversation(historyOwnerRef.current);conversationIdRef.current=current.id;conversationCreatedAtRef.current=current.createdAt;}
+    conversationTitleRef.current='New conversation';titleSourceRef.current='pending';titleTurnsRef.current=0;
     setSelectedContext("");
     setRetryMessages(null);
     setMessages([]);
@@ -727,7 +698,7 @@ export function AIChat({
   ) => {
     event?.preventDefault();
     const text = (directText ?? input).trim();
-    if (!text || loading || abortRef.current) return;
+    if (!localMemoryReady || !text || loading || abortRef.current) return;
     const history = historyOverride ?? messages;
     const nextMessages = [
       ...history,
@@ -798,6 +769,7 @@ export function AIChat({
               ? undefined
               : preferences.tone,
             saveHistory: preferences.rememberHistory,
+            generateTitle:preferences.rememberHistory && titleSourceRef.current!=='manual' && (titleSourceRef.current==='pending' || titleTurnsRef.current<1 || (nextMessages.filter(m=>m.role==='user').length>=4 && titleTurnsRef.current<4)),
           },
           context: {
             selectedText: selectedContext || undefined,
@@ -873,6 +845,9 @@ export function AIChat({
           return;
         }
 
+        if(event.type==='conversation_title'){
+          conversationTitleRef.current=event.title;titleSourceRef.current=event.source || 'ai';titleTurnsRef.current=Math.max(event.turns || 0,nextMessages.filter(m=>m.role==='user').length);return;
+        }
         if(event.type==='customer_action') {
           streamedCustomerAction=event.kind;
           setCustomerAction({kind:event.kind,seed:event.seed,key:makeId()});
@@ -974,7 +949,9 @@ export function AIChat({
   const startNewChat = () => {
     setCustomerAction(null);
     if (loading) return;
+    requestVersion.current++;
     abortRef.current?.abort();
+    abortRef.current=null;
     conversationIdRef.current = makeId();
     setSelectedContext("");
     setRetryMessages(null);
@@ -987,33 +964,10 @@ export function AIChat({
     setTicketStep("idle");
     setTicketDraft(EMPTY_TICKET);
     setInput("");
-    if (presentation === "page") {
-      setMessages([]);
-      window.dispatchEvent(new Event("aio-workspace-new"));
-      return;
-    }
-    setMessages((existing) => {
-      const boundary = existing.reduce(
-        (last, message, index) => (message.sessionBoundary ? index : last),
-        -1,
-      );
-      const hasConversation = existing
-        .slice(boundary + 1)
-        .some((message) => !message.sessionBoundary && message.content.trim());
-
-      return hasConversation
-        ? [
-            ...existing,
-            {
-              id: makeId(),
-              role: "assistant",
-              content: "",
-              sessionBoundary: true,
-              endedAt: Date.now(),
-            },
-          ]
-        : existing;
-    });
+    const owner=historyOwnerRef.current;
+    if(owner){const current=freshBrowserConversation(owner);conversationIdRef.current=current.id;conversationCreatedAtRef.current=current.createdAt;}
+    conversationTitleRef.current='New conversation';titleSourceRef.current='pending';titleTurnsRef.current=0;
+    setMessages([]);window.dispatchEvent(new Event('aio-workspace-new'));
     window.requestAnimationFrame(() => inputRef.current?.focus());
   };
 
@@ -1200,8 +1154,8 @@ export function AIChat({
             className={`auronix-ai-window aio-window ${presentation === "page" ? "aio-page-window" : expanded ? "aio-expanded" : ""}`}
           >
             <header className="aio-header">
-              {presentation === "page" && onOpenHistory && (
-                <button type="button" className="aio-history-toggle" onClick={onOpenHistory} aria-label="Open chat history">
+              {presentation==='page' && (
+                <button type="button" className="aio-history-toggle" onClick={()=>onOpenHistory?onOpenHistory():setBrowserHistoryOpen(true)} aria-label="Open chat history">
                   <History size={20} />
                 </button>
               )}
@@ -1286,6 +1240,7 @@ export function AIChat({
               </div>
             </header>
             <div className="aio-toolbar">
+              {presentation!=='page'&&<button type="button" onClick={()=>setBrowserHistoryOpen(true)} aria-label="Open chat history"><History size={14}/><span>History</span></button>}
               <button type="button" onClick={()=>{setCustomerAction({kind:null,key:makeId()});setSettingsOpen(false);setTranscriptOpen(false);}} aria-label="Open customer actions"><ShieldCheck size={14}/><span>Actions</span></button>
               <button
                 type="button"
@@ -1533,8 +1488,8 @@ export function AIChat({
                     },
                     {
                       key: "rememberHistory",
-                      title: "Remember this chat",
-                      text: "Save locally in this browser. Signed-in turns may also be saved to your account.",
+                      title: "Save conversation history",
+                      text: "Save conversations in History. Refresh starts a fresh chat. Signed-in conversations also sync to your account.",
                     },
                   ] as const
                 ).map(({ key, title, text }) => (
@@ -1968,7 +1923,7 @@ export function AIChat({
                     ) : (
                       <button
                         type="submit"
-                        disabled={!input.trim()}
+                        disabled={!localMemoryReady || !input.trim()}
                         aria-label="Send message"
                       >
                         <Send size={17} />
@@ -1994,6 +1949,7 @@ export function AIChat({
           </motion.div>
         )}
       </AnimatePresence>
+      <ChatHistoryDialog open={browserHistoryOpen} onOpenChange={setBrowserHistoryOpen} onOpen={selectSavedConversation}/>
       <AlertDialog
         open={clearDialogOpen}
         onOpenChange={(nextOpen) => {

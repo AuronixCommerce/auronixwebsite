@@ -90,6 +90,7 @@ export type AioProviderInfo = {
 };
 
 export type AioStreamEvent =
+  | {type:'conversation_title';title:string;source?:'ai'|'manual';turns?:number}
   | {type:"customer_action";kind:CustomerActionKind;seed?:Record<string,string>}
   | { type: "message_start"; requestId: string }
   | { type: "status"; label: string }

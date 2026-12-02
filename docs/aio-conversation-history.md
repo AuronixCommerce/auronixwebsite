@@ -1,0 +1,11 @@
+# AIO conversation lifecycle
+
+The popup and full-page workspace use one active conversation ID for the current browser document. Follow-ups update the same conversation. Client navigation, reopening the popup, model changes and auth token refresh do not create another history entry. A full browser refresh starts a new blank conversation; an explicit History selection resumes an older one. Account changes start a separate conversation and never load another account’s local archive.
+
+History is stored only when the existing save-history preference is enabled. Guest conversations are browser-local; signed-in conversations are also saved under the authenticated account. The local archive is scoped to guest/account identity and bounded to 30 conversations, 100 messages per conversation and approximately 1.8 million serialized characters. The previous local transcript is migrated once by existing session boundaries. Empty chats are not archived. Turning history off clears the current identity’s browser archive and stops future account saves; existing account conversations remain available.
+
+AIO generates a short topic title on the first exchange and can refine it after several follow-ups. Title generation runs beside the normal reply and is sent in a `conversation_title` frame before `message_complete`. For authenticated requests, the complete turn is persisted before that terminal frame; cancelling the client stream reader after completion cannot skip the save. Title generation failure leaves a neutral name and never prevents the answer from being saved.
+
+Opening History can backfill legacy account names, three at a time, using a leased background task. Browser-only legacy names can be summarized via a bounded `titleOnly` request through the existing protected chat endpoint; this creates no reply or account turn. Rate limits and public chat availability still apply. Manual names are preserved, and an in-flight naming job cannot overwrite a manual or newer AI title or recreate a deleted conversation. Email addresses, long identifiers, URLs and similar identifying strings are excluded from generated titles.
+
+The existing model provider and server key are reused. `AIO_TITLE_MODEL` optionally changes the title model; the default is the existing fast GPT-OSS model. No new service, key or developer-credit charge is introduced.
