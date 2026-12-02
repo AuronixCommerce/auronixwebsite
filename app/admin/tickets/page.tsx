@@ -33,6 +33,9 @@ type TicketMessage = {
   createdAt: number;
   automated?: boolean;
   createdBy?: string;
+  source?: string;
+  autoReplyAllowed?: boolean;
+  attachmentNames?: string[];
 };
 
 type TicketRecord = SupportTicket & {
@@ -719,6 +722,8 @@ function ConversationMessage({ message }: { message: TicketMessage }) {
             )}
           </div>
 
+          {message.source === "email" && <span className="text-xs rounded-full border border-border px-2 py-1">Email reply</span>}
+          {message.source === "email" && message.autoReplyAllowed === false && <span className="text-xs text-amber-600">Sender check needs review</span>}
           {isAI && message.automated && (
             <span className="ml-2 text-[10px] rounded-full bg-yellow-500/10 text-yellow-700 px-2 py-1">
               Automated
@@ -729,6 +734,7 @@ function ConversationMessage({ message }: { message: TicketMessage }) {
         <p className="text-sm leading-relaxed whitespace-pre-wrap">
           {message.content}
         </p>
+        {!!message.attachmentNames?.length && <p className="text-xs text-foreground-muted mt-3">Attachments remain in the mailbox: {message.attachmentNames.join(", ")}. AIO has not reviewed these files.</p>}
       </div>
     </div>
   );

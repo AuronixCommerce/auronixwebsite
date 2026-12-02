@@ -294,6 +294,7 @@ export async function executeCustomerAction(
         },
     );
     scheduleOfflineSupport(ticketId);
+    await sendProfessionalEmail({to:email,subject:"Your Auronix support request was received",body:"Your support request was saved. Reply to this email to continue the conversation.",replyThread:{ticketId},idempotencyKey:`aio-support-receipt-${id}`,deferDelivery:true},"notification").catch(()=>undefined);
     const delivery: any = await sendProfessionalEmail(
       {
         deferDelivery: true,

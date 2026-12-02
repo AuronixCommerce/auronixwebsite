@@ -190,6 +190,7 @@ export async function POST(request: Request) {
         await sendProfessionalEmail(
           {
             to: profile.email,
+            replyThread:{kind:"developer",reference:b.uid},
             subject: `AIO developer access: ${b.status}`,
             text: `Your AIO API application is now ${b.status}.\n\n${note}\n\nOpen your console: https://auronixcommerce.com/aio/developers/console`,
           },

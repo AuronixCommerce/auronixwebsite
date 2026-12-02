@@ -1,0 +1,27 @@
+# Customer email reply loop
+
+Customer replies previously stopped at the email inbox: outgoing SMTP was configured, but the app had no incoming-mail endpoint and the connected Hostinger mailbox had no incoming webhook. Email delivery events are separate from incoming customer mail.
+
+The implemented flow is: application/contact/support message → linked ticket and indexed outgoing Message-ID → customer replies → authenticated Hostinger webhook → read-only IMAP sync → sender/thread matching → customer turn in the same admin ticket → AIO reply only while admin is offline. Admins continue to reply through the existing ticket page while online. Every subsequent customer email repeats this flow.
+
+## Activation
+
+1. Retain the existing production SMTP configuration. IMAP reuses `SMTP_USER` and `SMTP_PASSWORD`/`SMTP_PASS`; optional `IMAP_USER`, `IMAP_PASSWORD`, `IMAP_HOST` and `IMAP_PORT` override these. Default server is `imap.hostinger.com:993` with verified TLS. No mailbox API token is required.
+2. Create a **paused** Hostinger webhook for `message.received` on the support mailbox, targeting `https://www.auronixcommerce.com/api/webhooks/email-inbound`.
+3. Save its one-time secret as the **production-only Secret** `INBOUND_EMAIL_WEBHOOK_SECRET`. Keep it out of code, logs and client variables. Redeploy, then activate and test the webhook.
+4. In **Admin → Email delivery → Incoming replies**, check the mailbox/webhook configuration, run a sync and check status. The UI reports missing setup instead of claiming incoming mail works.
+5. Verify a real, disposable customer thread: submit a support request, receive its email, reply, see that message in Admin → Tickets, receive one offline AIO answer, reply again and verify a second answer. Switch admin online and verify the next email remains pending for staff. Test with an address you control; do not contact real customers for QA.
+
+The webhook body is only a wake-up; full messages are read from the mailbox. No truncated webhook preview is fed to AIO. The first sync considers the latest 30 messages from approximately the activation time onward, then uses mailbox UID validity and a cursor. It never automatically replies to months of old mail. A daily Vercel job (`/api/cron/email-queue`) reconciles incoming mail, due queue jobs and pending offline replies. This schedule fits a daily-only environment; fast retry after a failed delivery requires a more frequent external/plan-supported scheduler. Healthy webhooks process replies immediately.
+
+## Protections and limits
+
+- Only replies linked by indexed Message-ID/references, an `[AX:ticket]` subject marker, or one unambiguous legacy subject for the exact sender are accepted into tickets. Unmatched mail appears in admin email events and is not sent to AIO.
+- The sender must match the ticket email. Only a receiver-added authentication result from the configured trusted mail server can authorize AI. Default authentication-server suffix is `hostinger.com`; `IMAP_AUTH_SERVER_SUFFIX` can identify another verified receiving service. Unverified replies appear in the ticket for human review and cannot be auto-replied by the offline worker.
+- Company mail, bounces, mailing lists, bulk messages and automatic responses cannot trigger a loop. AIO mail includes `Auto-Submitted: auto-replied` and suppresses automatic responses.
+- Deterministic incoming message IDs, ticket transactions, worker leases and existing AI revision leases deduplicate retries. Human replies and online availability are checked before committing an AI answer.
+- Email HTML is converted to text; quoted history is removed. HTML is never rendered into admin. Attachments are not uploaded or given to AIO: names are shown and files remain in the mailbox. Messages over 2 MB are flagged for manual mailbox review.
+- Applications and billing threads retain business references. They do not grant AIO approval, credit, password, payment or account-change authority. Security/OTP emails are not copied into application threads.
+- Keep `emailThreadIndex`, `emailInboundEvents` and `workerHealth` server/admin-only under database rules; they are not public collections. Their record contents are not returned by public endpoints.
+
+Tests cover repeated reply rounds, duplicate delivery, online/offline handling, sender mismatch, automated loops, ambiguous legacy mail, source authentication, thread identity and webhook authentication. Live SMTP/IMAP and mailbox-to-ticket behavior must be checked after activation; mocked integration tests are not inbox-delivery proof.

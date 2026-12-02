@@ -64,7 +64,8 @@ export async function POST(request: Request) {
       body: response,
       ticketId,
       aiGenerated,
-      automated: aiGenerated,
+      automated: false,
+      idempotencyKey: `admin-ticket-${ticketId}-${messageRef.key}`,
     });
 
     await notify(customerEmail,'Support replied to your request',response,'support-reply',ticketId,false);

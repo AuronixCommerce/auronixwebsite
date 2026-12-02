@@ -1,3 +1,6 @@
+import { after } from "next/server";
+import { inboundConfiguration, syncInboundMailbox } from "@/lib/email/mailbox";
+import { processOfflineSupport } from "@/lib/support/offline";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { requireAdmin } from "@/lib/server-auth";
@@ -12,6 +15,7 @@ import { publicMailJob } from "@/lib/mail-queue";
 import { userFacingError } from "@/lib/user-facing-error";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 const list = (snapshot: any) =>
   snapshot.exists()
     ? Object.entries(snapshot.val() as Record<string, any>).map(
@@ -72,9 +76,12 @@ export async function GET(request: Request) {
       .filter((a: any) => !a.resolved)
       .sort((a: any, b: any) => b.createdAt - a.createdAt)
       .slice(0, 100);
+    const inboundEvents=list(await adminDb.ref("emailInboundEvents").limitToLast(100).get()).sort((a:any,b:any)=>Number(b.createdAt)-Number(a.createdAt));
     return NextResponse.json(
       {
         success: true,
+        inbound:inboundConfiguration(),
+        inboundEvents,
         deliveries,
         events,
         stats,
@@ -97,6 +104,13 @@ export async function POST(request: Request) {
   try {
     const admin = await requireAdmin(request);
     const body = await request.json();
+    if (body.action === "sync-inbound") {
+      const result=await syncInboundMailbox();
+      if (result.busy) return NextResponse.json({error:"Incoming mail sync is already running. Refresh shortly."},{status:409});
+      after(async()=>{await Promise.allSettled([processOfflineSupport(),processEmailQueue()]);});
+      await writeAuditLog({actorUid:admin.uid,action:"INBOUND_EMAIL_SYNC",targetType:"emailService",summary:`Synced ${result.synced} customer email replies.`,request});
+      return NextResponse.json({success:true,processed:result.processed,synced:result.synced,more:result.more});
+    }
     if (body.action === "acknowledge-alert") {
       if (!/^[\w-]{1,160}$/.test(body.id || ""))
         return NextResponse.json({ error: "Invalid alert." }, { status: 400 });

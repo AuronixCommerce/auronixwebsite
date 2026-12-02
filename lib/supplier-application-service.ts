@@ -188,6 +188,7 @@ export async function submitSupplierApplication(
         {
           to: email,
           name: contactName,
+          replyThread:{kind:"supplier",reference:submissionId,name:contactName,customerMessage:submission.message || undefined},
           subject: "Your Auronix supplier submission was received",
           body: `We received the supplier submission for ${companyName}. Our team will review the business information, commercial terms, and any documents provided.\n\nReference: ${submissionId}`,
         },

@@ -12,7 +12,7 @@ export function scheduleOfflineContact(id: string, message: { name: string; emai
   after(async () => {
     try {
       const ticketId = `contact-${id}`;
-      await adminDb.ref(`tickets/${ticketId}`).transaction(current => current || { ...message, subject: `${message.category} inquiry`, status: 'open', source: 'contact-form', contactMessageId: id, updatedAt: message.createdAt });
+      await adminDb.ref(`tickets/${ticketId}`).transaction(current => current ? {...current, message:message.message, name:message.name, email:message.email, contactMessageId:id} : { ...message, subject: `${message.category} inquiry`, status: 'open', source: 'contact-form', contactMessageId: id, updatedAt: message.createdAt });
       await autoReplyToTicket(ticketId);
     } catch (error) { console.error('[Offline contact] Inquiry remains queued for review:', error); }
   });

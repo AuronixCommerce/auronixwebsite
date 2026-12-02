@@ -56,7 +56,7 @@ export async function autoReplyToTicket(id: string) {
   )
     return { automated: false };
   const turn = latestCustomerTurn(ticket);
-  if (!turn || !String(turn.content || "").trim()) return { automated: false };
+  if (!turn || turn.autoReplyAllowed === false || !String(turn.content || "").trim()) return { automated: false };
   if (turn.id !== "initial" && settings.continueTicketConversations === false)
     return { automated: false };
   // A human already replied to the initial message in older ticket records.
@@ -170,6 +170,8 @@ export async function autoReplyToTicket(id: string) {
       return { automated: false };
     const delivery: any = await sendTicketResponseEmail({
       email: ticket.email,
+      ticketId: id,
+      automated: true,
       subject: ticket.subject || "Auronix support",
       message: response,
       idempotencyKey: `ticket-${id}-${revision}`,
@@ -201,6 +203,7 @@ export async function processOfflineSupport() {
       ([, t]: any) =>
         !["closed", "resolved"].includes(t.status) &&
         latestCustomerTurn(t) &&
+        latestCustomerTurn(t)?.autoReplyAllowed !== false &&
         !(
           latestCustomerTurn(t)?.id === "initial" &&
           t.respondedAt >= Number(t.createdAt || 0)

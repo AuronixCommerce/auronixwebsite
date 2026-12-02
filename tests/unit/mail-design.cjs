@@ -86,3 +86,20 @@ test('automatic activity mail persists its job and uses the server background li
  const old=process.env.VERCEL;process.env.VERCEL='1';const h=mailHarness();
  try{const mail=h.load('@/lib/server-mail');const result=await mail.sendProfessionalEmail({to:'recipient@example.test',subject:'Profile updated',body:'Your profile was saved.',deferDelivery:true});assert.equal(result.queued,true);assert.equal(result.queueId,'1');assert.equal(h.pending.length,1);await Promise.all(h.pending);assert.equal(h.sent.length,1);assert.match(h.sent[0].html,/data-auronix-email="v2"/);}finally{if(old===undefined)delete process.env.VERCEL;else process.env.VERCEL=old;}
 });
+
+test('refreshed email design keeps primary actions safe and provides a readable text fallback',()=>{
+ const design=mailHarness().load('@/lib/email/design');
+ const button=design.emailButton('Continue <safely>','javascript:alert(1)');
+ assert.doesNotMatch(button,/href="javascript:/);assert.match(button,/Continue &lt;safely&gt;/);
+ const html=design.emailShell({title:'An update',preheader:'Auronix update',body:'<h1>Application received</h1><p><strong>Next step</strong>: review your details.</p>'+design.emailButton('Open workspace','https://auronixcommerce.com/supplier/track')});
+ const text=design.emailPlainText(html);
+ assert.match(text,/Next step.*review your details/);assert.match(text,/https:\/\/auronixcommerce.com\/supplier\/track/);assert.doesNotMatch(text,/font-size|<style|<strong/);
+ assert.match(html,/prefers-color-scheme:dark/);assert.match(html,/email-design-2026/);
+});
+
+
+test('support-style messages show bold formatting without enabling untrusted HTML',()=>{
+ const d=mailHarness().load('@/lib/email/design');
+ const html=d.professionalEmailBody('Review **your catalog** and **<script>** before submitting.','Your next step');
+ assert.match(html,/<strong>your catalog<\/strong>/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|\*\*/);
+});

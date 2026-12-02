@@ -68,6 +68,7 @@ export async function notifyInvoice(value: any, message: string) {
     await sendProfessionalEmail(
       {
         to: value.email,
+        replyThread:{kind:"billing",reference:value.id},
         subject: `AIO credit request ${value.id}: ${value.status.replaceAll("_", " ")}`,
         text: `${message}\n\nRequest: ${value.id}\nCredits: ${value.credits}\nUSD quote: $${(value.usdCents / 100).toFixed(2)}\n\nOpen Billing: https://auronixcommerce.com/aio/developers/console?tab=billing`,
       },

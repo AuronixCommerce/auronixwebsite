@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
+import { userFacingError } from "@/lib/user-facing-error";
 import { auth } from "@/lib/firebase";
 import { Search, RefreshCw, Pencil, MessageSquare } from "lucide-react";
 export function SavedChatList({
@@ -17,6 +18,8 @@ export function SavedChatList({
     [renaming, setRenaming] = useState(""),
     [title, setTitle] = useState(""),
     [active, setActive] = useState("");
+  const previousUser = useRef<string | null | undefined>(undefined);
+  const requestSequence = useRef(0);
   async function api(path = "", init?: RequestInit) {
     const user = auth.currentUser;
     if (!user) throw Error("Sign in to sync history.");
@@ -30,28 +33,39 @@ export function SavedChatList({
       cache: "no-store",
     });
     const d = await r.json();
-    if (!r.ok) throw Error(d.error);
+    if (!r.ok) throw Error(d.error || "Unable to load your conversations.");
     return d;
   }
   async function refresh() {
     if (!auth.currentUser) return;
+    const sequence = ++requestSequence.current;
+    const userId = auth.currentUser.uid;
     try {
-      setChats((await api(`?q=${encodeURIComponent(query)}`)).conversations);
+      const result = await api(`?q=${encodeURIComponent(query)}`);
+      if (sequence !== requestSequence.current || auth.currentUser?.uid !== userId) return;
+      setChats(Array.isArray(result.conversations) ? result.conversations : []);
       setError("");
     } catch (e) {
-      setError(String(e));
+      if (sequence === requestSequence.current && auth.currentUser?.uid === userId)
+        setError(userFacingError(e, "Unable to load saved chats. Please retry."));
     }
   }
   useEffect(
     () =>
       onAuthStateChanged(auth, (u) => {
+        const userId = u?.uid || null;
+        const changedAccount = previousUser.current !== undefined && previousUser.current !== userId;
+        previousUser.current = userId;
+        requestSequence.current += 1;
         setSignedIn(!!u);
         setChats([]);
         setActive("");
-        onOpen({ id: crypto.randomUUID(), messages: [] });
+        setError("");
+        // Initial auth resolution must not overwrite the browser conversation.
+        if (changedAccount) onOpen({ id: crypto.randomUUID(), messages: [] });
         if (u) void refresh();
       }),
-    [],
+    [onOpen],
   );
   useEffect(() => {
     const timer = setTimeout(() => void refresh(), 250);
@@ -75,7 +89,7 @@ export function SavedChatList({
       setActive(id);
       setError("");
     } catch (e) {
-      setError(String(e));
+      setError(userFacingError(e, "Unable to update this conversation. Please retry."));
     } finally {
       setBusy(false);
     }
@@ -91,7 +105,7 @@ export function SavedChatList({
       setRenaming("");
       await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(userFacingError(e, "Unable to update this conversation. Please retry."));
     } finally {
       setBusy(false);
     }
@@ -99,7 +113,7 @@ export function SavedChatList({
   return (
     <section className="aio-saved-chats" aria-label="Saved conversations">
       <div className="flex justify-between items-center">
-        <strong>Saved workspace</strong>
+        <strong>Conversations</strong>
         <button
           type="button"
           onClick={() => void refresh()}
@@ -179,7 +193,7 @@ export function SavedChatList({
           )}
         </>
       ) : (
-        <p className="text-sm">
+        <p className="aio-saved-signin">
           <Link href="/seller/login">Sign in</Link> to search, rename, and sync
           conversations across devices.
         </p>

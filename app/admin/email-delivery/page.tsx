@@ -7,6 +7,7 @@ import {
   Search,
   Send,
   TriangleAlert,
+  Inbox,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/admin-layout";
 import { Spinner } from "@/components/design/primitives";
@@ -83,6 +84,15 @@ export default function EmailDeliveryPage() {
     } finally {
       setTesting(false);
     }
+  };
+  const syncInbound = async () => {
+    setTesting(true);setError("");
+    try {
+      const result=await call({method:"POST",body:JSON.stringify({action:"sync-inbound"})});
+      setNotice(`${result.synced} incoming replies added to support tickets.${result.more ? " More messages are waiting; sync again." : ""}`);
+      await load();
+    } catch(e) {setError(e instanceof Error ? e.message : "Incoming mail sync failed.");}
+    finally {setTesting(false);}
   };
   const acknowledge = async (id: string) => {
     try {
@@ -167,6 +177,19 @@ export default function EmailDeliveryPage() {
           </div>
         ) : (
           <>
+            <section className="ac-content-panel p-5 space-y-4">
+              <h2 className="text-xl font-semibold flex items-center gap-2"><Inbox size={22}/>Incoming replies</h2>
+              <p className="text-sm text-foreground-muted">Customer email replies join the same support conversation. Your team handles them while online; AIO can respond while offline. Sender checks, duplicate detection and automated-email filters protect the thread.</p>
+              <div className="flex flex-wrap gap-3 text-sm">
+                <span>Mailbox: {data.inbound?.mailboxConfigured ? "Configured" : "Not configured"}</span>
+                <span>Live webhook: {data.inbound?.webhookConfigured ? "Secret configured" : "Setup required"}</span>
+                <span>Last sync: {data.worker?.inboundEmail?.checkedAt ? new Date(data.worker.inboundEmail.checkedAt).toLocaleString() : "No sync recorded"}</span>
+              </div>
+              {!data.inbound?.webhookConfigured && <p role="status" className="ac-alert">Live email replies are not connected yet. Register the Hostinger incoming-mail webhook and configure its matching secret on the deployment.</p>}
+              {data.worker?.inboundEmail?.error && <p role="alert" className="ac-alert ac-alert-error">{data.worker.inboundEmail.error}</p>}
+              <button type="button" onClick={syncInbound} disabled={testing || !data.inbound?.mailboxConfigured} className="ac-button ac-button-secondary"><RefreshCw size={16}/>Sync incoming replies</button>
+              {!!data.inboundEvents?.length && <div className="space-y-2">{data.inboundEvents.slice(0,15).map((event:any)=><div key={event.id} className="rounded-xl border border-border p-3 text-sm"><strong>{event.subject}</strong><p className="text-foreground-muted">{event.sender} · {event.status.replaceAll("-"," ")} · {new Date(event.createdAt).toLocaleString()}</p>{event.ticketId && <a className="underline" href={`/admin/tickets?item=${encodeURIComponent(event.ticketId)}`}>Open support conversation</a>}</div>)}</div>}
+            </section>
             <section className="ac-content-panel p-5 space-y-3">
               <h2 className="text-xl font-semibold">Retry queue & alerts</h2>
               <p className="text-sm text-foreground-muted">

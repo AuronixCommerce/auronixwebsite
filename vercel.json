@@ -4,7 +4,17 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "crons": [
-    { "path": "/api/cron/page-health", "schedule": "0 3 * * *" },
-    { "path": "/api/cron/security-maintenance", "schedule": "15 2 * * *" }
+    {
+      "path": "/api/cron/page-health",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/security-maintenance",
+      "schedule": "15 2 * * *"
+    },
+    {
+      "path": "/api/cron/email-queue",
+      "schedule": "0 4 * * *"
+    }
   ]
 }

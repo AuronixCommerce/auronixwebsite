@@ -1,0 +1,181 @@
+/* Shared AIO surfaces. Keep product controls readable at every viewport size. */
+.aio-window {
+  --aio-surface: hsl(var(--card));
+  --aio-soft: hsl(var(--secondary) / .55);
+  outline: none;
+}
+.auronix-ai-window.aio-window:not(.aio-page-window) {
+  width: min(480px, calc(100vw - 40px));
+  height: min(820px, calc(100dvh - 40px));
+  border-radius: 28px;
+  background: hsl(var(--background) / .98);
+  box-shadow: 0 24px 90px -24px #08102366, inset 0 1px 0 #ffffff22;
+}
+.aio-window.aio-expanded:not(.aio-page-window) { width:min(860px,calc(100vw - 40px)); }
+.aio-window .aio-header { padding:18px 20px;gap:12px;background:var(--aio-surface); }
+.aio-window .aio-identity { flex:1;gap:12px; }
+.aio-window .aio-identity>.ax-mark { width:36px;height:36px;flex:none; }
+.aio-window .aio-header-model-picker { position:relative;display:flex;align-items:center;max-width:100%; }
+.aio-window .aio-header-model-picker select {
+  appearance:none!important;width:100%;min-height:36px;padding:0 23px 0 0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;background-image:none!important;
+  box-shadow:none!important;font:600 18px/1.3 var(--ac-font-sans);letter-spacing:-.035em;color:hsl(var(--foreground));
+}
+.aio-window .aio-header-model-picker>svg { position:absolute;right:0;pointer-events:none;color:hsl(var(--foreground-muted)); }
+.aio-window .aio-identity small { font-size:12px;line-height:1.4;margin-top:2px; }
+.aio-window .aio-header-tools { gap:4px;flex:none; }
+.aio-window .aio-header-tools>button,.aio-window .aio-header-tools>.aio-page-link,.aio-history-toggle,.aio-history-close {
+  display:grid;place-items:center;width:40px!important;height:44px!important;min-width:40px!important;border-radius:12px;
+  color:hsl(var(--foreground-muted));border:1px solid transparent;background:transparent;
+}
+.aio-window .aio-header-tools>button:hover,.aio-window .aio-page-link:hover,.aio-history-toggle:hover,.aio-history-close:hover { color:hsl(var(--foreground));background:var(--aio-soft);border-color:hsl(var(--border)); }
+.aio-history-toggle { display:none; }
+.aio-window .aio-toolbar { padding:8px 14px;gap:4px;background:var(--aio-surface);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none; }
+.aio-window .aio-toolbar::-webkit-scrollbar { display:none; }
+.aio-window .aio-toolbar button { min-height:44px;flex:none;font-size:13px;padding:9px 10px;border-radius:12px; }
+.aio-window .aio-toolbar>div { flex:1; }
+.aio-window .aio-messages { padding:24px; }
+.aio-window .aio-welcome { min-height:100%;max-width:660px;margin:auto;padding:16px 0 24px; }
+.aio-window .aio-welcome-mark { width:58px;height:58px;border-radius:19px;margin-bottom:24px;background:var(--aio-surface); }
+.aio-window .aio-eyebrow { font-size:11px;letter-spacing:.13em; }
+.aio-window .aio-welcome h2 { font-size:clamp(32px,4vw,46px);line-height:1.14;letter-spacing:-.05em;font-weight:550;margin:14px 0; }
+.aio-window .aio-welcome>p { font-size:16px;line-height:1.7;max-width:470px; }
+.aio-window .aio-starters { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:28px; }
+.aio-window .aio-starters>button { display:flex;align-items:flex-start;justify-content:flex-start;gap:12px;min-height:108px;padding:16px;border:1px solid hsl(var(--border));border-radius:17px;background:var(--aio-surface); }
+.aio-window .aio-starters>button>svg { flex:none;margin-top:1px;color:hsl(var(--foreground-muted)); }
+.aio-window .aio-starters strong { display:block;font-size:14px;line-height:1.4;font-weight:600; }
+.aio-window .aio-starters small { display:block;font-size:12px;line-height:1.5;margin-top:6px;color:hsl(var(--foreground-muted)); }
+.aio-window .aio-starters>button:hover { background:var(--aio-soft);border-color:hsl(var(--foreground-muted) / .4);transform:translateY(-2px); }
+.aio-window .aio-message { margin-bottom:28px; }
+.aio-window .aio-message-label { font-size:12px;margin-bottom:10px; }
+.aio-window .aio-user-text { font-size:16px;line-height:1.7;padding:14px 18px;border-radius:20px 20px 5px 20px; }
+.aio-window .aio-markdown { font-size:16px!important;line-height:1.8; }
+.aio-window .aio-markdown :is(pre,table) { max-width:100%;overflow-x:auto; }
+.aio-window .aio-message-tools { flex-wrap:wrap;gap:2px;margin-top:12px; }
+.aio-window .aio-message-tools button { min-height:40px;font-size:12px; }
+.aio-window .aio-search-activity { font-size:12px; }
+.aio-window .aio-search-activity summary { min-height:40px; }
+.aio-window .aio-thinking { font-size:14px;line-height:1.6; }
+.aio-window .aio-error { font-size:14px; }
+.aio-window .aio-error button { min-height:44px;font-size:14px; }
+.aio-window .aio-composer-area { padding:14px 16px max(16px,env(safe-area-inset-bottom));background:var(--aio-surface); }
+.aio-window .aio-composer { border-radius:20px;background:hsl(var(--background));padding:8px;border-color:hsl(var(--border-strong) / .55); }
+.aio-window .aio-composer textarea { min-height:44px;padding:10px 8px;font-size:16px;line-height:1.5;color:hsl(var(--foreground)); }
+.aio-window .aio-composer>button { width:44px;height:44px;border-radius:14px; }
+.aio-window .aio-composer-footer { flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px 4px 0;font-size:11px;line-height:1.5; }
+.aio-window .aio-composer-footer>button { font-size:12px;min-height:28px;margin-left:auto; }
+.aio-window .aio-quick { font-size:12px;padding:0 4px 10px;min-height:36px; }
+.aio-window .aio-settings { padding:26px 24px; }
+.aio-window .aio-settings-heading>span { font-size:11px; }
+.aio-window .aio-settings-heading h2 { font-size:28px; }
+.aio-window .aio-settings-heading>p,.aio-window .aio-model-description p { font-size:14px;line-height:1.6; }
+.aio-window .aio-model-description { margin-top:22px;padding:18px;border:1px solid hsl(var(--border));border-radius:16px;background:var(--aio-soft); }
+.aio-window .aio-model-description strong { font-size:16px; }
+.aio-window .aio-model-description a,.aio-window .aio-reset-defaults { font-size:13px;min-height:36px;display:inline-flex;align-items:center; }
+.aio-window .aio-settings legend { font-size:14px; }
+.aio-window .aio-choice-group button { min-height:44px;font-size:13px; }
+.aio-window .aio-settings fieldset>p,.aio-window .aio-setting-row p { font-size:13px;line-height:1.6; }
+.aio-window .aio-setting-row strong { font-size:14px; }
+.aio-window .aio-setting-row { gap:16px; }
+.aio-window .aio-setting-row>button[role=switch] { width:44px;height:28px;min-height:28px; }
+.aio-window .aio-setting-row>button>span { top:4px;left:4px;width:18px;height:18px; }
+.aio-window .aio-setting-row>button[aria-checked=true]>span { transform:translateX(16px); }
+.aio-window .aio-privacy-note p { font-size:12px; }
+.aio-window .aio-settings-done { min-height:48px;font-size:14px;border-radius:13px; }
+.aio-window .aio-transcript-fields { gap:18px;padding:24px; }
+.aio-window .aio-transcript-heading h2 { font-size:24px;letter-spacing:-.035em; }
+.aio-window .aio-transcript-form p { font-size:14px;line-height:1.7; }
+.aio-window .aio-transcript-form label { font-size:14px; }
+.aio-window .aio-transcript-form .aio-transcript-actions { padding:16px 24px max(16px,env(safe-area-inset-bottom)); }
+.aio-window .aio-transcript-actions button { min-height:48px!important;font-size:14px!important;border-radius:13px!important; }
+.aio-transcript-steps { display:flex;gap:8px; }
+.aio-transcript-steps span { flex:1;text-align:center;padding:8px 4px;border-bottom:2px solid hsl(var(--border));font-size:12px;color:hsl(var(--foreground-muted)); }
+.aio-transcript-steps span[data-current=true] { border-color:hsl(var(--foreground));color:hsl(var(--foreground));font-weight:600; }
+.aio-window :is(button,a,select,textarea,input):focus-visible { outline:2px solid hsl(var(--foreground-muted));outline-offset:3px; }
+
+/* Full workspace uses the same chat engine, with a dedicated, accessible history drawer. */
+.aio-workspace { grid-template-columns:280px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:var(--ac-chat-viewport-height,100dvh); }
+.aio-workspace-sidebar { position:relative;display:flex;flex-direction:column;align-items:stretch;gap:24px;padding:28px 20px;overflow-y:auto;overscroll-behavior:contain;background:hsl(var(--background-subtle)); }
+.aio-workspace-sidebar-heading { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.aio-workspace-brand { font-size:27px; }
+.aio-workspace-brand .ax-mark { width:36px;height:36px; }
+.aio-workspace-brand small { font-size:10px;line-height:1.5; }
+.aio-workspace-new { display:flex;align-items:center;gap:10px;min-height:48px;padding:12px 14px;border:1px solid hsl(var(--border));border-radius:14px;background:hsl(var(--card));font-size:14px;font-weight:550; }
+.aio-workspace-new:hover { background:hsl(var(--secondary)); }
+.aio-saved-chats { display:grid!important;position:static!important;gap:16px;font-size:14px;min-width:0; }
+.aio-saved-chats>div:first-child>button { width:40px;height:40px;display:grid;place-items:center; }
+.aio-saved-signin { font-size:14px;line-height:1.7;color:hsl(var(--foreground-muted));padding:16px;border:1px dashed hsl(var(--border-strong) / .5);border-radius:14px; }
+.aio-saved-signin a { color:hsl(var(--foreground));text-decoration:underline;text-underline-offset:3px; }
+.aio-saved-search { position:relative; }
+.aio-saved-search>svg { position:absolute;left:12px;pointer-events:none; }
+.aio-saved-search input { min-height:44px;padding:10px 12px 10px 34px;font-size:14px; }
+.aio-saved-list { max-height:36dvh; }
+.aio-saved-row>button { min-height:44px; }
+.aio-saved-row>button:first-child { padding:10px;font-size:14px; }
+.aio-workspace-explore { display:grid;gap:14px;border-top:1px solid hsl(var(--border));padding-top:24px; }
+.aio-workspace-explore>span { font-size:11px;letter-spacing:.12em;color:hsl(var(--foreground-muted)); }
+.aio-workspace-sidebar .ac-search-field { min-height:46px;width:100%;font-size:14px; }
+.aio-workspace-sidebar nav { display:grid;gap:4px; }
+.aio-workspace-sidebar nav a { min-height:44px;padding:10px;font-size:14px; }
+.aio-workspace-sidebar nav a>svg:last-child { margin-left:0; }
+.aio-workspace-bottom { display:grid;margin-top:auto;gap:16px; }
+.aio-workspace-bottom>button { width:100%;min-height:44px; }
+.aio-workspace-bottom>button span { display:inline; }
+.aio-workspace-bottom>a { display:flex;font-size:14px; }
+.aio-workspace-bottom p { display:block;font-size:12px;line-height:1.7; }
+.aio-workspace-main { padding:14px;background:hsl(var(--background-subtle)); }
+.aio-workspace .aio-page-window { border:1px solid hsl(var(--border))!important;border-radius:24px!important;background:hsl(var(--background)); }
+.aio-page-window .aio-header { padding:18px 28px; }
+.aio-page-window .aio-toolbar { padding-inline:24px; }
+.aio-page-window .aio-messages,.aio-page-window .aio-composer-area,.aio-page-window .aio-settings,.aio-page-window .aio-transcript-fields { padding-inline:max(28px,calc((100% - 780px)/2)); }
+.aio-page-window .aio-messages { padding-block:32px; }
+.aio-page-window .aio-welcome { padding-block:28px; }
+.aio-page-window .aio-starters>button { min-height:112px;padding:20px; }
+.aio-history-overlay { position:fixed;inset:0;z-index:140;background:#060b1666;backdrop-filter:blur(8px); }
+.aio-history-drawer { position:fixed;inset:10px auto 10px 10px;z-index:141;width:min(340px,calc(100vw - 20px));max-height:calc(100dvh - 20px);border:1px solid hsl(var(--border));border-radius:24px;box-shadow:0 24px 80px #0004;outline:none; }
+
+@media(max-width:900px) {
+  .aio-workspace { grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr); }
+  .aio-workspace>.aio-workspace-sidebar { display:none; }
+  .aio-workspace-main { padding:0; }
+  .aio-workspace .aio-page-window { border:0!important;border-radius:0!important; }
+  .aio-history-toggle { display:grid;flex:none; }
+  .aio-page-window .aio-header { gap:8px;padding:12px 16px; }
+  .aio-page-window .aio-messages,.aio-page-window .aio-composer-area,.aio-page-window .aio-settings,.aio-page-window .aio-transcript-fields { padding-inline:max(18px,calc((100% - 720px)/2)); }
+  .aio-page-window .aio-toolbar { padding-inline:14px; }
+}
+@media(max-width:640px) {
+  .auronix-ai-window.aio-window:not(.aio-page-window) { top:calc(var(--ac-chat-viewport-top,0px) + 6px)!important;left:6px!important;right:6px!important;width:calc(100vw - 12px)!important;height:calc(var(--ac-chat-viewport-height,100dvh) - 12px)!important;border-radius:24px!important; }
+  .aio-window .aio-header { padding:12px 14px;gap:8px; }
+  .aio-window .aio-header-tools { gap:0; }
+  .aio-window .aio-identity { gap:9px; }
+  .aio-window .aio-identity>.ax-mark { width:30px;height:30px; }
+  .aio-window .aio-header-model-picker select { font-size:17px; }
+  .aio-window .aio-identity small { font-size:11px; }
+  .aio-window .aio-toolbar { padding:4px 10px;gap:2px; }
+  .aio-window .aio-toolbar button { padding:8px; }
+  .aio-window .aio-toolbar>div { flex:none; }
+  .aio-window .aio-messages { padding:20px 18px; }
+  .aio-window .aio-welcome { padding:8px 0 16px; }
+  .aio-window .aio-welcome-mark { margin-bottom:18px;width:50px;height:50px; }
+  .aio-window .aio-welcome h2 { font-size:34px; }
+  .aio-window .aio-welcome>p { font-size:15px; }
+  .aio-window .aio-starters { gap:8px;margin-top:22px; }
+  .aio-window .aio-starters>button { flex-direction:column;gap:10px;min-height:120px;padding:14px; }
+  .aio-window .aio-composer-area { padding:12px 12px max(12px,env(safe-area-inset-bottom)); }
+  .aio-window .aio-settings { padding:22px 18px; }
+  .aio-history-drawer { padding:24px 20px max(24px,env(safe-area-inset-bottom)); }
+  .aio-saved-search input { font-size:16px; }
+}
+@media(max-width:360px) {
+  .aio-window .aio-header-tools>button,.aio-window .aio-header-tools>.aio-page-link { width:36px!important;min-width:36px!important; }
+  .aio-window .aio-identity>.ax-mark { width:26px;height:26px; }
+  .aio-window .aio-identity { gap:7px; }
+  .aio-window .aio-header-model-picker select { font-size:16px; }
+  .aio-window .aio-welcome h2 { font-size:30px; }
+  .aio-window .aio-starters>button { padding:12px; }
+  .aio-window .aio-starters strong { font-size:13px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .aio-window .aio-starters>button { transition:none;transform:none; }
+}

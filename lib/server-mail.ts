@@ -1,8 +1,9 @@
 import { waitUntil } from "@vercel/functions";
-import { emailShell, emailButton as cta, emailCode, ensureBrandedEmail, emailLogoAttachment, professionalEmailBody } from "@/lib/email/design";
+import { emailShell, emailButton as cta, emailCode, ensureBrandedEmail, emailLogoAttachment, professionalEmailBody, emailPlainText } from "@/lib/email/design";
 export { emailShell } from "@/lib/email/design";
 import { cleanupCustomerActionSessions } from "@/lib/aio/customer-session-cleanup";
 import nodemailer from "nodemailer";
+import { prepareReplyThread, registerThreadMessage, ticketEmailHeaders, type ReplyThread } from "@/lib/email/threading";
 import {
   enqueueMail,
   processMailJob,
@@ -40,6 +41,8 @@ const SMTP_SECURE = process.env.SMTP_SECURE
   : SMTP_PORT === 465;
 
 type MailOptions = {
+  threadId?: string;
+  automated?: boolean;
   idempotencyKey?: string;
   expiresAt?: number;
   messageId?: string;
@@ -129,10 +132,11 @@ async function sendDirect(sender: string, options: MailOptions) {
           to: options.to,
           subject: options.subject,
           html: ensureBrandedEmail(options.html, options.subject),
-          text: options.text,
+          text: options.text || emailPlainText(ensureBrandedEmail(options.html, options.subject)),
           replyTo: options.replyTo || SUPPORT_EMAIL,
           inReplyTo: options.inReplyTo,
           references: options.references,
+          headers: options.automated ? { "Auto-Submitted":"auto-replied", "X-Auto-Response-Suppress":"All" } : undefined,
           attachments: [...(options.attachments || []).filter(a => a.cid !== "auronix-brand-o"), emailLogoAttachment()],
         });
         if (
@@ -162,6 +166,8 @@ async function sendDirect(sender: string, options: MailOptions) {
 }
 
 async function deliverQueued(mail: QueuedMail, id: string) {
+  if (mail.options.threadId && typeof mail.options.to === "string")
+    await registerThreadMessage(`<auronix-${id}@auronixcommerce.com>`, mail.options.threadId, mail.options.to);
   return sendDirect(mail.sender, {
     ...mail.options,
     messageId: `<auronix-${id}@auronixcommerce.com>`,
@@ -169,6 +175,8 @@ async function deliverQueued(mail: QueuedMail, id: string) {
 }
 async function sendWithSender(sender: string, options: MailOptions, defer = false) {
   const id = await enqueueMail({ sender, options });
+  if (options.threadId && typeof options.to === "string")
+    await registerThreadMessage(`<auronix-${id}@auronixcommerce.com>`, options.threadId, options.to);
   if (defer && process.env.VERCEL === "1") {
     waitUntil(processMailJob(id, deliverQueued).catch(() => undefined));
     return { success: true, queued: true, queueId: id };
@@ -188,7 +196,16 @@ export const sendNotificationMail = (options: MailOptions) =>
 export const sendBusinessMail = (options: MailOptions) =>
   sendWithSender(BUSINESS_EMAIL, options);
 
-export function sendProfessionalEmail(value: any, type = "") {
+export async function sendProfessionalEmail(value: any, type = "") {
+  let threadId: string | undefined;
+  if (value?.replyThread && typeof (value?.to || value?.email) === "string") {
+    const thread = await prepareReplyThread(value.replyThread as ReplyThread, value.to || value.email, String(value.subject || "Auronix update"));
+    threadId = thread.ticketId;
+    if (thread.created) {
+      const { scheduleOfflineSupport } = await import("@/lib/support/dispatch");
+      scheduleOfflineSupport(threadId);
+    }
+  }
   const body = String(value?.body || value?.text || "");
   const html =
     value?.html ||
@@ -217,13 +234,15 @@ export function sendProfessionalEmail(value: any, type = "") {
       ? NOTIFICATION_EMAIL
       : BUSINESS_EMAIL,
     {
+      threadId,
+      automated: value?.automated,
       idempotencyKey: value?.idempotencyKey,
       expiresAt: value?.expiresAt,
       to: value?.to || value?.recipient || value?.email,
-      subject: value?.subject || "Auronix Commerce LLC",
+      subject: `${threadId ? `[AX:${threadId}] ` : ""}${String(value?.subject || "Auronix Commerce LLC").replace(/\[AX:[\w-]+\]\s*/g, "")}`,
       html,
       text: value?.text || body,
-      replyTo: value?.replyTo,
+      replyTo: threadId ? (process.env.IMAP_USER || process.env.SMTP_USER || SUPPORT_EMAIL) : value?.replyTo,
       inReplyTo: value?.inReplyTo,
       references: value?.references,
       attachments: value?.attachments,
@@ -435,19 +454,25 @@ export async function sendTicketResponseEmail(
   const message = String(
     input.message || input.response || input.body || input.text || "",
   );
-  const subject = input.subject || "Auronix Commerce support response";
+  const ticketId = typeof input.ticketId === "string" && /^[\w-]{1,160}$/.test(input.ticketId) ? input.ticketId : undefined;
+  const subject = `${ticketId ? `[AX:${ticketId}] ` : ""}${String(input.subject || "Auronix Commerce support response").replace(/\[AX:[\w-]+\]\s*/g, "")}`;
+  const headers = ticketId ? await ticketEmailHeaders(ticketId) : {};
   const html = emailShell({
     preheader: subject,
     title: subject,
-    body: `<h1 style="margin:0 0 16px;font-size:24px">Support update</h1><div style="white-space:pre-wrap">${escapeHtml(message)}</div><p style="margin-top:24px;color:#6b7280">Reply to this email if you need further assistance.</p>`,
+    body: `<h1>${input.automated ? "AIO has a next step for you." : "An update from your team."}</h1>${professionalEmailBody(message, "", undefined).replace(/^<h1>[\s\S]*?<\/h1><p>Hello,<\/p>/, "")}${ticketId ? `<p class="email-muted" style="font-size:13px;margin-top:24px">Reference: ${escapeHtml(ticketId)}</p>` : ""}<p style="margin-top:24px">Reply to this email to continue the conversation.</p>`,
+    footerNote: input.automated ? "This reply was prepared by AIO, Auronix’s automated assistant, while the team was offline. Requests requiring a decision remain with the team." : "Your reply will be added to the same Auronix support conversation.",
   });
   return sendBusinessMail({
+    threadId: ticketId,
+    automated: input.automated === true,
+    ...headers,
     idempotencyKey: input.idempotencyKey,
     to: input.email || input.recipient || input.to,
     subject,
     html,
     text: message,
-    replyTo: SUPPORT_EMAIL,
+    replyTo: process.env.IMAP_USER || process.env.SMTP_USER || SUPPORT_EMAIL,
   });
 }
 

@@ -1,0 +1,115 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {harness}=require('../helpers/route-harness.cjs');
+const customer='customer@example.test';
+const ticket={email:customer,subject:'Supplier next steps',message:'How do I send my catalog?',status:'open',createdAt:1,updatedAt:1};
+const incoming=(extra={})=>({messageId:'<customer-1@example.test>',from:customer,subject:'Re: Supplier next steps',text:'Thanks. Which format should I use?\n\nOn Tuesday, Auronix wrote:\nOld answer',authenticated:true,...extra});
+
+test('email replies join the original ticket once, appear in notifications and trigger subsequent offline responses',async()=>{
+ const h=harness({tickets:{original:ticket},settings:{adminAvailability:{online:false}}});
+ h.mocks['@/lib/server-groq']={generateGroqResponse:async()=> 'AIO: Please use the published supplier checklist and submit your catalog in the supported form.'};
+ h.mocks['@/lib/server-mail'].sendTicketResponseEmail=async m=>{h.mails.push(m);return{queued:true};};
+ const threads=h.load('lib/email/threading.ts'),inbound=h.load('lib/email/inbound.ts');
+ await threads.registerThreadMessage('<auronix-outgoing@auronixcommerce.com>','original',customer);
+ const mail=incoming({inReplyTo:'<auronix-outgoing@auronixcommerce.com>'});
+ const result=await inbound.ingestSupportEmail(mail,['business@auronixcommerce.com']);
+ assert.equal(result.ticketId,'original');
+ assert.equal(Object.values(h.data.tickets.original.messages)[0].source,'email');
+ assert.doesNotMatch(Object.values(h.data.tickets.original.messages)[0].content,/Old answer/);
+ assert.equal((await inbound.ingestSupportEmail(mail,[])).status,'duplicate');
+ const {autoReplyToTicket}=h.load('lib/support/offline.ts');
+ assert.equal((await autoReplyToTicket('original')).automated,true);
+ assert.equal(h.mails[0].ticketId,'original');assert.equal(h.mails[0].automated,true);
+ assert.equal((await autoReplyToTicket('original')).automated,false);
+ await inbound.ingestSupportEmail(incoming({messageId:'<customer-2@example.test>',subject:'Re: [AX:original] Supplier next steps',text:'Can the team review authorization documents?'}),[]);
+ assert.equal((await autoReplyToTicket('original')).automated,true);
+ assert.equal(Object.values(h.data.tickets.original.messages).filter(m=>m.role==='customer').length,2);
+ assert.equal(Object.values(h.data.tickets.original.messages).filter(m=>m.role==='ai').length,2);
+ const notifications=await h.load('lib/admin/notifications.ts').adminNotifications('admin');
+ assert.ok(notifications.items.some(i=>i.reference==='original' && /New customer reply/.test(i.title)));
+});
+
+test('online team receives incoming email without an AI reply; sender mismatch cannot enter another customer thread',async()=>{
+ const h=harness({tickets:{original:ticket},settings:{adminAvailability:{online:true,onlineUntil:Date.now()+60000}}});
+ const inbound=h.load('lib/email/inbound.ts');
+ assert.equal((await inbound.ingestSupportEmail(incoming({subject:'Re: [AX:original] Supplier next steps'}),[])).status,'synced');
+ assert.equal((await h.load('lib/support/offline.ts').autoReplyToTicket('original')).automated,false);
+ assert.equal((await inbound.ingestSupportEmail(incoming({from:'other@example.test',subject:'Re: [AX:original] Supplier next steps'}),[])).status,'unmatched');
+ assert.equal(Object.keys(h.data.tickets.original.messages).length,1);
+});
+
+test('unverified senders are visible for review but excluded from offline AI and pending worker selection',async()=>{
+ const h=harness({tickets:{original:ticket},settings:{adminAvailability:{online:false}}});
+ const result=await h.load('lib/email/inbound.ts').ingestSupportEmail(incoming({authenticated:false}),[]);
+ assert.equal(result.autoReplyAllowed,false);
+ const offline=h.load('lib/support/offline.ts');
+ assert.equal((await offline.autoReplyToTicket('original')).automated,false);
+ assert.equal((await offline.processOfflineSupport()).checked,0);
+ assert.equal(Object.values(h.data.emailInboundEvents)[0].status,'review-required');
+});
+
+test('automatic messages and company mail cannot create a response loop; ambiguous legacy subjects remain unmatched',async()=>{
+ const h=harness({tickets:{original:ticket,second:{...ticket,createdAt:2}}});
+ const inbound=h.load('lib/email/inbound.ts');
+ for(const mail of [incoming({automated:true}),incoming({from:'business@auronixcommerce.com'}),incoming({from:'mailer-daemon@example.test'})])
+   assert.equal((await inbound.ingestSupportEmail(mail,['business@auronixcommerce.com'])).status,'ignored');
+ assert.equal((await inbound.ingestSupportEmail(incoming(),[])).status,'unmatched');
+ assert.equal(h.data.tickets.original.messages,undefined);
+});
+
+test('business notification threads are stable and keep application references without account secrets',async()=>{
+ const h=harness(),threads=h.load('lib/email/threading.ts');
+ const spec={kind:'supplier',reference:'application-123',name:'Customer',customerMessage:'What is the next review step?'};
+ const a=await threads.prepareReplyThread(spec,customer,'Supplier submission received');
+ const b=await threads.prepareReplyThread(spec,customer,'Supplier review update');
+ assert.equal(a.ticketId,b.ticketId);assert.equal(a.created,true);assert.equal(b.created,false);
+ assert.equal(h.data.tickets[a.ticketId].applicationReference,'application-123');
+ await h.ref(`tickets/${a.ticketId}`).update({lastInboundMessageId:'<customer-2@example.test>'});
+ assert.deepEqual(await threads.ticketEmailHeaders(a.ticketId),{inReplyTo:'<customer-2@example.test>',references:['<customer-2@example.test>']});
+});
+
+test('only the receiver-added authentication result permits automated replies',()=>{
+ const {authenticatedInbound}=harness().load('lib/email/mailbox.ts');
+ const line=s=>({key:'authentication-results',line:`Authentication-Results: ${s}`});
+ assert.equal(authenticatedInbound([line('mx.hostinger.com; dmarc=pass header.from=example.test')],customer),true);
+ assert.equal(authenticatedInbound([line('evil.example; dmarc=pass')],customer),false);
+ assert.equal(authenticatedInbound([line('evil.example; dmarc=pass'),line('mx.hostinger.com; dmarc=pass')],customer),false);
+ assert.equal(authenticatedInbound([line('mx.hostinger.com; dkim=pass header.d=example.test;')],customer),true);
+ assert.equal(authenticatedInbound([line('mx.hostinger.com; dkim=pass header.d=another.test;')],customer),false);
+});
+
+test('incoming webhook rejects missing and incorrect secrets before touching the mailbox',async()=>{
+ const old=process.env.INBOUND_EMAIL_WEBHOOK_SECRET;
+ const h=harness();let calls=0;h.mocks['@/lib/email/mailbox']={syncInboundMailbox:async()=>{calls++;return{processed:1,synced:1}}};
+ try{
+  delete process.env.INBOUND_EMAIL_WEBHOOK_SECRET;
+  assert.equal((await h.call('app/api/webhooks/email-inbound/route.ts',{})).status,503);
+  process.env.INBOUND_EMAIL_WEBHOOK_SECRET='test-only-hook-secret';
+  assert.equal((await h.call('app/api/webhooks/email-inbound/route.ts',{})).status,401);
+  assert.equal(calls,0);
+ }finally{if(old===undefined)delete process.env.INBOUND_EMAIL_WEBHOOK_SECRET;else process.env.INBOUND_EMAIL_WEBHOOK_SECRET=old;}
+});
+
+test('mailbox worker reads full messages without changing Seen flags and resumes from its UID cursor',async()=>{
+ const oldUser=process.env.IMAP_USER,oldPassword=process.env.IMAP_PASSWORD;
+ process.env.IMAP_USER='business@auronixcommerce.com';process.env.IMAP_PASSWORD='test-only-not-real';
+ const h=harness({tickets:{original:ticket}}),calls=[];
+ class Mailbox {
+  constructor(){this.mailbox={exists:1,uidValidity:42n};}
+  on(){} async connect(){} async logout(){} close(){}
+  async getMailboxLock(folder,options){calls.push({folder,options});return{release(){}};}
+  async fetchAll(){return[{uid:1,size:500,internalDate:new Date()}];}
+  async search(){return[1];}
+  async fetchOne(){return{source:Buffer.from('From: Customer <customer@example.test>\r\nTo: business@auronixcommerce.com\r\nSubject: Re: [AX:original] Supplier next steps\r\nMessage-ID: <incoming-raw@example.test>\r\nAuthentication-Results: mx.hostinger.com; dmarc=pass header.from=example.test\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nPlease help with the catalog.\r\n\r\nOn Tuesday, Auronix wrote:\r\nQuoted answer\r\n')};}
+ }
+ h.mocks.imapflow={ImapFlow:Mailbox};
+ try{
+  const worker=h.load('lib/email/mailbox.ts');
+  const first=await worker.syncInboundMailbox();assert.equal(first.synced,1);assert.equal(first.ticketIds[0],'original');
+  assert.equal(calls[0].folder,'INBOX');assert.equal(calls[0].options.readOnly,true);
+  assert.equal(h.data.workerHealth.inboundEmail.lastUid,1);
+  assert.equal((await worker.syncInboundMailbox()).synced,0);
+  assert.equal(Object.keys(h.data.tickets.original.messages).length,1);
+  assert.equal(h.data.workerHealth.inboundEmailLease.until,0);
+ }finally{if(oldUser===undefined)delete process.env.IMAP_USER;else process.env.IMAP_USER=oldUser;if(oldPassword===undefined)delete process.env.IMAP_PASSWORD;else process.env.IMAP_PASSWORD=oldPassword;}
+});

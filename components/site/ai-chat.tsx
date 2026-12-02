@@ -25,6 +25,11 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   ArrowRight,
+  History,
+  BookOpen,
+  Building2,
+  Code2,
+  LifeBuoy,
   ChevronDown,
   Copy,
   ExternalLink,
@@ -139,11 +144,13 @@ export function AIChat({
   presentation = "popup",
   selectionRequest = null,
   savedConversation = null,
+  onOpenHistory,
 }: {
   initiallyOpen?: boolean;
   presentation?: "popup" | "page";
   selectionRequest?: AioSelectionRequest | null;
   savedConversation?: { id: string; messages: any[] } | null;
+  onOpenHistory?: () => void;
 } = {}) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -173,6 +180,7 @@ export function AIChat({
   const requestVersion = useRef(0);
   const copyTimer = useRef<ReturnType<typeof setTimeout>>();
   const [open, setOpen] = useState(presentation === "page" || initiallyOpen);
+  const windowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!open) return;
     const viewport = window.visualViewport;
@@ -189,26 +197,47 @@ export function AIChat({
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        if (settingsOpen) setSettingsOpen(false);
+        if (document.querySelector('[role="alertdialog"], [data-aio-history]')) return;
+        if (customerAction || transcriptBusy) return;
+        if (transcriptOpen) setTranscriptOpen(false);
+        else if (settingsOpen) setSettingsOpen(false);
         else if (presentation !== "page") setOpen(false);
       }
     };
     resize();
-    const focusFrame = window.requestAnimationFrame(() => {
-      if (!settingsOpen) inputRef.current?.focus();
-    });
+
     viewport?.addEventListener("resize", resize);
     viewport?.addEventListener("scroll", resize);
     document.addEventListener("keydown", escape);
     return () => {
-      window.cancelAnimationFrame(focusFrame);
       viewport?.removeEventListener("resize", resize);
       viewport?.removeEventListener("scroll", resize);
       document.removeEventListener("keydown", escape);
       root.style.removeProperty("--ac-chat-viewport-height");
       root.style.removeProperty("--ac-chat-viewport-top");
     };
-  }, [open, settingsOpen, presentation]);
+  }, [open, settingsOpen, transcriptOpen, transcriptBusy, customerAction, presentation]);
+
+  useEffect(() => {
+    if (!open || presentation === "page") return;
+    const previous = document.activeElement as HTMLElement | null;
+    // Focus the panel, not the input: opening chat should not summon the phone keyboard.
+    const frame = requestAnimationFrame(() => windowRef.current?.focus({ preventScroll: true }));
+    const phone = window.matchMedia("(max-width: 760px)");
+    const oldOverflow = document.body.style.overflow;
+    const lock = () => { document.body.style.overflow = phone.matches ? "hidden" : oldOverflow; };
+    lock();
+    phone.addEventListener("change", lock);
+    return () => {
+      cancelAnimationFrame(frame);
+      phone.removeEventListener("change", lock);
+      document.body.style.overflow = oldOverflow;
+      requestAnimationFrame(() => {
+        const target = previous?.isConnected ? previous : document.querySelector<HTMLElement>('.aio-launcher');
+        target?.focus({ preventScroll: true });
+      });
+    };
+  }, [open, presentation]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
@@ -380,7 +409,9 @@ export function AIChat({
   useEffect(() => {
     const node = scrollRef.current;
 
-    if (!node || !stickToBottom) {
+    if (!node || !stickToBottom) return;
+    if (!messages.length && !visibleAnswer && !loading) {
+      node.scrollTo({top:0,behavior:"auto"});
       return;
     }
 
@@ -986,6 +1017,17 @@ export function AIChat({
     window.requestAnimationFrame(() => inputRef.current?.focus());
   };
 
+  useEffect(() => {
+    const start = () => {
+      if (loading) return;
+      startNewChat();
+      setSettingsOpen(false);
+      setTranscriptOpen(false);
+    };
+    window.addEventListener("aio-workspace-start", start);
+    return () => window.removeEventListener("aio-workspace-start", start);
+  }, [loading]);
+
   const submitFeedback = async (
     message: ChatMessage,
     rating: "helpful" | "not_helpful",
@@ -1151,11 +1193,18 @@ export function AIChat({
                 ? { duration: 0 }
                 : { type: "spring", stiffness: 320, damping: 32 }
             }
+            ref={windowRef}
+            tabIndex={-1}
             role={presentation === "page" ? "region" : "dialog"}
             aria-label="Auronix AI chat"
             className={`auronix-ai-window aio-window ${presentation === "page" ? "aio-page-window" : expanded ? "aio-expanded" : ""}`}
           >
             <header className="aio-header">
+              {presentation === "page" && onOpenHistory && (
+                <button type="button" className="aio-history-toggle" onClick={onOpenHistory} aria-label="Open chat history">
+                  <History size={20} />
+                </button>
+              )}
               <div className="aio-identity">
                 <AuronixMark />
                 <div>
@@ -1178,6 +1227,7 @@ export function AIChat({
                         </option>
                       ))}
                     </select>
+                    <ChevronDown size={15} aria-hidden="true" />
                   </label>
                   <small>
                     {
@@ -1242,6 +1292,7 @@ export function AIChat({
                 onClick={() => {
                   startNewChat();
                   setSettingsOpen(false);
+                  setTranscriptOpen(false);
                 }}
                 disabled={loading}
                 aria-label="Start a new AIO conversation"
@@ -1315,10 +1366,12 @@ export function AIChat({
                         : "Email your conversation"}
                     </h2>
                   </div>
-                  <p>
-                    Get a copy of the messages visible in this chat. This does
-                    not subscribe you to marketing.
-                  </p>
+                  <div className="aio-transcript-steps" aria-label="Transcript steps">
+                    <span data-current={!transcriptChallenge && !transcriptSent}>Email</span>
+                    <span data-current={!!transcriptChallenge}>Verify</span>
+                    <span data-current={transcriptSent}>Requested</span>
+                  </div>
+                  <p>Keep your conversation, with formatted answers and a branded PDF. We’ll verify your email first.</p>
                   {!transcriptSent && (
                     <>
                       <label>
@@ -1338,12 +1391,6 @@ export function AIChat({
                         <VerificationCode value={transcriptCode} onChange={setTranscriptCode}
                           disabled={transcriptBusy} autoFocus label="Email verification code"
                           hint="Use the latest transcript code. It expires after 10 minutes." />
-                      )}
-                      {transcriptChallenge && (
-                        <p>
-                          Use the code in the most recent transcript
-                          verification email. It expires after 10 minutes.
-                        </p>
                       )}
                       {transcriptChallenge && (
                         <button
@@ -1420,7 +1467,7 @@ export function AIChat({
                         ?.description
                     }
                   </p>
-                  <a href="/aio">Explore AIO 2 →</a>
+                  <Link href="/aio">Explore AIO models</Link>
                 </div>
                 <fieldset>
                   <legend>Reply length</legend>
@@ -1521,7 +1568,7 @@ export function AIChat({
                   className="aio-settings-done"
                   onClick={() => setSettingsOpen(false)}
                 >
-                  Back to conversation <ArrowRight size={15} />
+                  Back to conversation
                 </button>
               </section>
             ) : (
@@ -1542,32 +1589,40 @@ export function AIChat({
                         <AuronixMark />
                       </span>
                       <span className="aio-eyebrow">
-                        A LITTLE CLARITY GOES A LONG WAY
+                        YOUR AURONIX WORKSPACE
                       </span>
                       <h2>
-                        What can I help
+                        A good question.
                         <br />
-                        you with today?
+                        A clear next step.
                       </h2>
                       <p>
-                        Explore Auronix, understand your next step, or get help
-                        with a partnership.
+                        Find an answer, build with AIO, or take care of business. Where would you like to start?
                       </p>
                       <div className="aio-starters">
                         {[
                           {
                             title: "Become a supplier",
-                            text: "Explore the partnership process",
+                            icon: Building2,
+                            text: "Explore a partnership",
                             prompt: "How can I become an Auronix supplier?",
                           },
                           {
                             title: "Track an application",
-                            text: "Find your next step",
+                            icon: BookOpen,
+                            text: "Check your next step",
                             prompt: "How do I track my seller application?",
                           },
                           {
+                            title: "Build with AIO",
+                            icon: Code2,
+                            text: "APIs, credits and access",
+                            prompt: "How do I get started with AIO for Developers?",
+                          },
+                          {
                             title: "Get support",
-                            text: "Solve an account or website issue",
+                            icon: LifeBuoy,
+                            text: "Account or website help",
                             prompt:
                               "How can I get help with my Auronix account?",
                           },
@@ -1577,11 +1632,11 @@ export function AIChat({
                             key={x.title}
                             onClick={() => askQuick(x.prompt)}
                           >
+                            <x.icon size={20} aria-hidden="true" />
                             <span>
                               <strong>{x.title}</strong>
                               <small>{x.text}</small>
                             </span>
-                            <ArrowRight size={16} />
                           </button>
                         ))}
                       </div>
@@ -1857,7 +1912,6 @@ export function AIChat({
                       >
                         <AuronixMark className="aio-inline-mark" />
                         <span>{quickQuestion}</span>
-                        <ArrowRight size={13} />
                       </button>
                     )}
                   <form
@@ -1890,7 +1944,7 @@ export function AIChat({
                       disabled={loading}
                       placeholder={
                         ticketStep === "idle"
-                          ? "Ask AIO anything about Auronix…"
+                          ? "Ask AIO a question…"
                           : "Your reply…"
                       }
                     />
@@ -1922,10 +1976,10 @@ export function AIChat({
                     )}
                   </form>
                   <div className="aio-composer-footer">
-                    <span>AIO can make mistakes. Check important details.</span>
+                    <span>AI assistant · Verify important details.</span>
                     <button type="button" onClick={() => setSettingsOpen(true)}>
                       {preferences.followReplyDefaults
-                        ? "Auronix default"
+                        ? "Reply style"
                         : preferences.replyLength === "adaptive"
                           ? "Adaptive"
                           : preferences.replyLength === "brief"

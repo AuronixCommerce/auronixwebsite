@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       await messageRef.set({ role: 'customer', content: message, createdAt: now });
       await owned.ref.update({ updatedAt: now, lastCustomerReplyAt: now, status: owned.value.status === 'closed' ? 'open' : owned.value.status || 'open' });
       scheduleOfflineSupport(id);
-      await activityEmail({to:profile.email,event:'support-reply-saved',title:'Your support reply was saved',body:'Your message was added to the support conversation.',reference:String(messageRef.key),href:'/seller/support'});
+      await activityEmail({to:profile.email,event:'support-reply-saved',ticketId:id,title:'Your support reply was saved',body:'Your message was added to the support conversation.',reference:String(messageRef.key),href:'/seller/support'});
       return NextResponse.json({ success: true, message: { id: messageRef.key, role: 'customer', content: message, createdAt: now } });
     }
 
