@@ -3,9 +3,11 @@ import { ImapFlow, type FetchMessageObject } from "imapflow";
 import { simpleParser } from "mailparser";
 import { adminDb } from "@/lib/firebase-admin";
 import { ingestSupportEmail } from "./inbound";
+import { imapCredentials } from "@/lib/email/credentials";
 
 export function inboundConfiguration() {
-  return { mailboxConfigured:Boolean((process.env.IMAP_PASSWORD || process.env.SMTP_PASSWORD || process.env.SMTP_PASS) && (process.env.IMAP_USER || process.env.SMTP_USER)), webhookConfigured:Boolean(process.env.INBOUND_EMAIL_WEBHOOK_SECRET), transport:"imap", mailbox:process.env.IMAP_USER || process.env.SMTP_USER || "" };
+  const credentials=imapCredentials();
+  return { mailboxConfigured:Boolean(credentials.user && credentials.password), webhookConfigured:Boolean(process.env.INBOUND_EMAIL_WEBHOOK_SECRET), transport:"imap", mailbox:credentials.user };
 }
 /** Only receiver-added authentication results may authorize an automatic reply. */
 export function authenticatedInbound(lines:readonly {key:string;line:string}[], sender:string) {
@@ -27,7 +29,7 @@ export async function syncInboundMailbox() {
   const now=Date.now(),lease=randomUUID(),leaseRef=adminDb.ref("workerHealth/inboundEmailLease");
   const claimed=await leaseRef.transaction(v=>v?.until>now?undefined:{lease,until:now+120000});
   if (!claimed.committed) return {busy:true,processed:0,synced:0,ticketIds:[] as string[]};
-  const client=new ImapFlow({host:process.env.IMAP_HOST || "imap.hostinger.com",port:Number(process.env.IMAP_PORT || 993),secure:true,auth:{user:config.mailbox,pass:process.env.IMAP_PASSWORD || process.env.SMTP_PASSWORD || process.env.SMTP_PASS || ""},logger:false,maxResponseSize:3_000_000,connectionTimeout:8000,greetingTimeout:8000,socketTimeout:10000,disableAutoIdle:true});
+  const client=new ImapFlow({host:process.env.IMAP_HOST || "imap.hostinger.com",port:Number(process.env.IMAP_PORT || 993),secure:true,auth:{user:config.mailbox,pass:imapCredentials().password},logger:false,maxResponseSize:3_000_000,connectionTimeout:8000,greetingTimeout:8000,socketTimeout:10000,disableAutoIdle:true});
   client.on("error",()=>{});
   const healthRef=adminDb.ref("workerHealth/inboundEmail");
   let processed=0,synced=0,more=false;

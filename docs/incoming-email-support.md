@@ -6,7 +6,7 @@ The implemented flow is: application/contact/support message → linked ticket a
 
 ## Activation
 
-1. Retain the existing production SMTP configuration. IMAP reuses `SMTP_USER` and `SMTP_PASSWORD`/`SMTP_PASS`; optional `IMAP_USER`, `IMAP_PASSWORD`, `IMAP_HOST` and `IMAP_PORT` override these. Default server is `imap.hostinger.com:993` with verified TLS. No mailbox API token is required.
+1. Retain the existing production SMTP configuration. SMTP and IMAP accept the current `SMTP_USER` + `SMTP_PASSWORD`/`SMTP_PASS` names and the existing deployment's `SMTP_EMAIL` + `SMTP_APP_PASSWORD` aliases. Explicit `IMAP_USER`, `IMAP_PASSWORD`, `IMAP_HOST` and `IMAP_PORT` override the incoming connection. Default server is `imap.hostinger.com:993` with verified TLS. No mailbox API token is required. Credential values never appear in configuration status responses.
 2. Create a **paused** Hostinger webhook for `message.received` on the support mailbox, targeting `https://www.auronixcommerce.com/api/webhooks/email-inbound`.
 3. Save its one-time secret as the **production-only Secret** `INBOUND_EMAIL_WEBHOOK_SECRET`. Keep it out of code, logs and client variables. Redeploy, then activate and test the webhook.
 4. In **Admin → Email delivery → Incoming replies**, check the mailbox/webhook configuration, run a sync and check status. The UI reports missing setup instead of claiming incoming mail works.

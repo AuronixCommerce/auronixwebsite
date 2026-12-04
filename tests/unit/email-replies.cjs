@@ -5,6 +5,28 @@ const customer='customer@example.test';
 const ticket={email:customer,subject:'Supplier next steps',message:'How do I send my catalog?',status:'open',createdAt:1,updatedAt:1};
 const incoming=(extra={})=>({messageId:'<customer-1@example.test>',from:customer,subject:'Re: Supplier next steps',text:'Thanks. Which format should I use?\n\nOn Tuesday, Auronix wrote:\nOld answer',authenticated:true,...extra});
 
+test('incoming reader accepts existing SMTP deployment aliases and keeps secrets out of its health response',async()=>{
+ const keys=['IMAP_USER','IMAP_PASSWORD','SMTP_USER','SMTP_PASSWORD','SMTP_PASS','SMTP_EMAIL','SMTP_APP_PASSWORD'];
+ const previous=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ try{
+  keys.forEach(k=>delete process.env[k]);process.env.SMTP_EMAIL='legacy@example.test';process.env.SMTP_APP_PASSWORD='test-only-legacy-password';
+  const h=harness(),transports=[];
+  class Mailbox{constructor(options){transports.push(options);this.mailbox={exists:0,uidValidity:1n};}on(){}async connect(){}async logout(){}close(){}async getMailboxLock(){return{release(){}};}}
+  h.mocks.imapflow={ImapFlow:Mailbox};
+  const worker=h.load('lib/email/mailbox.ts');
+  assert.equal(worker.inboundConfiguration().mailboxConfigured,true);
+  assert.equal(worker.inboundConfiguration().mailbox,'legacy@example.test');
+  assert.doesNotMatch(JSON.stringify(worker.inboundConfiguration()),/test-only-legacy-password/);
+  await worker.syncInboundMailbox();
+  assert.deepEqual(transports[0].auth,{user:'legacy@example.test',pass:'test-only-legacy-password'});
+  assert.equal(transports[0].secure,true);assert.equal(transports[0].host,'imap.hostinger.com');
+  process.env.SMTP_USER='current@example.test';process.env.SMTP_PASSWORD='test-only-current';
+  assert.deepEqual(h.load('lib/email/credentials.ts').smtpCredentials(),{user:'current@example.test',password:'test-only-current'});
+  process.env.IMAP_USER='inbox@example.test';process.env.IMAP_PASSWORD='test-only-inbox';
+  assert.deepEqual(h.load('lib/email/credentials.ts').imapCredentials(),{user:'inbox@example.test',password:'test-only-inbox'});
+ }finally{for(const k of keys)if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k];}
+});
+
 test('email replies join the original ticket once, appear in notifications and trigger subsequent offline responses',async()=>{
  const h=harness({tickets:{original:ticket},settings:{adminAvailability:{online:false}}});
  h.mocks['@/lib/server-groq']={generateGroqResponse:async()=> 'AIO: Please use the published supplier checklist and submit your catalog in the supported form.'};

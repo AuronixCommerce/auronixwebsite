@@ -4,24 +4,21 @@ import crypto from 'crypto';
 
 import { adminDb } from '@/lib/firebase-admin';
 import { sendNewsletterOptInEmail } from '@/lib/server-mail';
+import { smtpCredentials } from '@/lib/email/credentials';
+
+const credentials = smtpCredentials();
+const SMTP_USER = credentials.user;
+const SMTP_PASSWORD = credentials.password;
 
 const SMTP_HOST =
   process.env.SMTP_HOST ||
-  'smtp.gmail.com';
+  (/@gmail\.com$/i.test(SMTP_USER) ? 'smtp.gmail.com' : 'smtp.hostinger.com');
 
 const SMTP_PORT =
   Number(
     process.env.SMTP_PORT ||
       587
   );
-
-const SMTP_USER =
-  process.env.SMTP_USER ||
-  '';
-
-const SMTP_PASSWORD =
-  process.env.SMTP_PASSWORD ||
-  '';
 
 const SUPPORT_EMAIL =
   process.env.MAIL_SUPPORT_EMAIL || process.env.NEXT_PUBLIC_SUPPORT_EMAIL ||

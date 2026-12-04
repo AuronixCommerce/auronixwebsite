@@ -6,10 +6,10 @@ const ts=require('typescript');
 const root=path.resolve(__dirname,'../..');
 
 function mailHarness(){
-  const sent=[],jobs=new Map(),cache=new Map(),pending=[];
+  const sent=[],jobs=new Map(),cache=new Map(),pending=[],transports=[];
   const mocks={
     "@vercel/functions":{waitUntil:promise=>pending.push(promise)},
-    nodemailer:{createTransport:()=>({sendMail:async value=>{sent.push(value);return {accepted:[value.to],messageId:'test'};}})},
+    nodemailer:{createTransport:config=>{transports.push(config);return {sendMail:async value=>{sent.push(value);return {accepted:[value.to],messageId:'test'};}};}},
     '@/lib/firebase-admin':{adminDb:{}},
     '@/lib/aio/customer-session-cleanup':{cleanupCustomerActionSessions:async()=>{}},
     '@/lib/mail-queue':{
@@ -27,10 +27,26 @@ function mailHarness(){
     new Function('require','module','exports',source)((dep)=>load(dep.startsWith('.')?path.resolve(path.dirname(file),dep)+'.ts':dep),mod,mod.exports);
     return mod.exports;
   }
-  return {sent,load,pending};
+  return {sent,load,pending,transports};
 }
 process.env.SMTP_PASSWORD='test-only-not-a-real-password';
 process.env.SMTP_USER='business@example.test';
+
+test('legacy production SMTP credentials deliver transactional and newsletter mail through the same mailbox',async()=>{
+  const keys=['SMTP_USER','SMTP_PASSWORD','SMTP_PASS','SMTP_EMAIL','SMTP_APP_PASSWORD','SMTP_HOST'];
+  const previous=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+  try{
+    keys.forEach(k=>delete process.env[k]);
+    process.env.SMTP_EMAIL='legacy@example.test';process.env.SMTP_APP_PASSWORD='test-only-legacy-password';
+    const h=mailHarness(),mail=h.load('@/lib/server-mail'),newsletter=h.load('@/lib/server-newsletter');
+    await mail.sendProfessionalEmail({to:'recipient@example.test',subject:'Support follow-up',body:'Your next step.'});
+    await newsletter.sendNewsletterEmail({email:'recipient@example.test',name:'Taylor',unsubscribeToken:'test-token'},'Update','<p>Update</p>','Update');
+    assert.equal(h.sent.length,2);assert.equal(h.transports.length,2);
+    for(const transport of h.transports){assert.equal(transport.host,'smtp.hostinger.com');assert.deepEqual(transport.auth,{user:'legacy@example.test',pass:'test-only-legacy-password'});}
+    assert.equal(mail.mailConfigurationStatus().passwordConfigured,true);
+    assert.doesNotMatch(JSON.stringify(mail.mailConfigurationStatus()),/test-only-legacy-password/);
+  }finally{for(const k of keys)if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k];}
+});
 
 test('every application email path includes the original embedded O and company identity while preserving attachments',async()=>{
   const h=mailHarness(),mail=h.load('@/lib/server-mail');

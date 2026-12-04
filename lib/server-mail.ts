@@ -3,6 +3,7 @@ import { emailShell, emailButton as cta, emailCode, ensureBrandedEmail, emailLog
 export { emailShell } from "@/lib/email/design";
 import { cleanupCustomerActionSessions } from "@/lib/aio/customer-session-cleanup";
 import nodemailer from "nodemailer";
+import { smtpCredentials } from "@/lib/email/credentials";
 import { prepareReplyThread, registerThreadMessage, ticketEmailHeaders, type ReplyThread } from "@/lib/email/threading";
 import {
   enqueueMail,
@@ -20,6 +21,7 @@ const SITE_URL = (
 export const BUSINESS_EMAIL =
   process.env.MAIL_FROM ||
   process.env.SMTP_USER ||
+  process.env.SMTP_EMAIL ||
   "business@auronixcommerce.com";
 export const NOTIFICATION_EMAIL =
   process.env.MAIL_NOTIFICATION_EMAIL ||
@@ -30,8 +32,9 @@ export const SUPPORT_EMAIL =
   process.env.NEXT_PUBLIC_SUPPORT_EMAIL ||
   BUSINESS_EMAIL;
 const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || "Auronix Commerce LLC";
-const SMTP_USER = (process.env.SMTP_USER || BUSINESS_EMAIL).trim();
-const SMTP_PASSWORD = process.env.SMTP_PASSWORD || process.env.SMTP_PASS || "";
+const credentials = smtpCredentials();
+const SMTP_USER = credentials.user || BUSINESS_EMAIL.trim();
+const SMTP_PASSWORD = credentials.password;
 const SMTP_HOST =
   process.env.SMTP_HOST ||
   (/@gmail\.com$/i.test(SMTP_USER) ? "smtp.gmail.com" : "smtp.hostinger.com");
@@ -111,7 +114,7 @@ async function sendDirect(sender: string, options: MailOptions) {
     throw new Error("Email recipient is required.");
   if (!SMTP_PASSWORD)
     throw new Error(
-      "Email service is not configured. Set SMTP_PASSWORD or SMTP_PASS.",
+      "Email service is not configured. Set SMTP_PASSWORD, SMTP_PASS or SMTP_APP_PASSWORD.",
     );
   let lastError: unknown;
   const senders = Array.from(
@@ -242,7 +245,7 @@ export async function sendProfessionalEmail(value: any, type = "") {
       subject: `${threadId ? `[AX:${threadId}] ` : ""}${String(value?.subject || "Auronix Commerce LLC").replace(/\[AX:[\w-]+\]\s*/g, "")}`,
       html,
       text: value?.text || body,
-      replyTo: threadId ? (process.env.IMAP_USER || process.env.SMTP_USER || SUPPORT_EMAIL) : value?.replyTo,
+      replyTo: threadId ? (process.env.IMAP_USER || SMTP_USER || SUPPORT_EMAIL) : value?.replyTo,
       inReplyTo: value?.inReplyTo,
       references: value?.references,
       attachments: value?.attachments,
@@ -472,14 +475,14 @@ export async function sendTicketResponseEmail(
     subject,
     html,
     text: message,
-    replyTo: process.env.IMAP_USER || process.env.SMTP_USER || SUPPORT_EMAIL,
+    replyTo: process.env.IMAP_USER || SMTP_USER || SUPPORT_EMAIL,
   });
 }
 
 export async function verifyMailConnection() {
   if (!SMTP_PASSWORD)
     throw new Error(
-      "Email service is not configured. Set SMTP_PASSWORD or SMTP_PASS.",
+      "Email service is not configured. Set SMTP_PASSWORD, SMTP_PASS or SMTP_APP_PASSWORD.",
     );
   let lastError: unknown;
   for (const candidate of mailTransportCandidates()) {
@@ -506,7 +509,7 @@ export function mailConfigurationStatus() {
 export function mailFailureMessage(error: unknown) {
   const e = error as { code?: string; responseCode?: number };
   if (!SMTP_PASSWORD)
-    return "The deployment is missing SMTP_PASSWORD (or SMTP_PASS). Configure the mailbox password in the hosting environment.";
+    return "The deployment is missing SMTP_PASSWORD, SMTP_PASS or SMTP_APP_PASSWORD. Configure the mailbox password in the hosting environment.";
   if (e?.code === "EAUTH" || e?.responseCode === 535)
     return "The mail server rejected SMTP authentication. Check SMTP_USER and its mailbox password in the deployment settings.";
   if (
