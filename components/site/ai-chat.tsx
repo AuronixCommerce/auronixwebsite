@@ -1,7 +1,6 @@
 "use client";
 import {onAuthStateChanged} from 'firebase/auth';
 import {ChatHistoryDialog} from './chat-history-dialog';
-import {SpatialStage} from './spatial-stage';
 import {followChatScroll} from '@/lib/aio/scroll';
 import type {SavedConversationSelection} from './saved-chat-list';
 import {BROWSER_HISTORY_EVENT,LEGACY_CHAT_STORAGE_KEY,activeBrowserConversation,freshBrowserConversation,rememberBrowserConversation,forgetBrowserConversation,clearBrowserConversations,migrateLegacyBrowserConversations} from '@/lib/aio/browser-history';
@@ -1547,9 +1546,9 @@ export function AIChat({
                 >
                   {!messages.length && !visibleAnswer && !error && (
                     <div className="aio-welcome">
-                      {presentation==='page'?<SpatialStage kind="intelligence" size="mini" className="spatial-chat-object"/>:<span className="aio-welcome-mark">
+                      <span className="aio-welcome-mark">
                         <AuronixMark />
-                      </span>}
+                      </span>
                       <span className="aio-eyebrow">
                         YOUR AURONIX WORKSPACE
                       </span>

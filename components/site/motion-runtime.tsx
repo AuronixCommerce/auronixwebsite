@@ -11,7 +11,7 @@ export function MotionRuntime() {
   const seen=new WeakSet<Element>();let frame=0;let index=0;
   const observer=new IntersectionObserver(entries=>{
    for(const entry of entries){if(!entry.isIntersecting)continue;const element=entry.target;observer.unobserve(element);const delay=(index++%4)*55;
-    const animation=element.animate([{opacity:.15,transform:'translateY(22px)',filter:'blur(7px)'},{opacity:1,transform:'translateY(0)',filter:'blur(0px)'}],{duration:720,delay,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
+    const animation=element.animate([{opacity:.65,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:420,delay,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
     animations.add(animation);animation.onfinish=()=>animations.delete(animation);
    }
   },{threshold:.06});

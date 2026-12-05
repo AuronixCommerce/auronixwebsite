@@ -134,3 +134,6 @@
 .aio-action-footer>.ac-button{white-space:normal;max-width:72%;text-align:center;flex-shrink:1}.aio-action-footer>.ac-button svg{flex-shrink:0}.aio-action-footer>.aio-action-back{flex-shrink:0}
 @media(max-width:360px){.aio-toolbar{gap:2px;padding-inline:8px}.aio-toolbar button{gap:4px;padding-inline:6px;font-size:9px}.aio-action-footer{gap:8px}.aio-action-footer>.ac-button{font-size:10px;padding-inline:9px}}
 .aio-customer-panel .ac-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:hsl(var(--foreground));color:hsl(var(--background));border:1px solid hsl(var(--foreground));border-radius:12px;min-height:42px;padding:10px 14px;font-size:12px;font-weight:600}.aio-customer-panel .ac-button:hover{opacity:.86}.aio-customer-panel .ac-button:focus-visible{outline:2px solid hsl(var(--accent));outline-offset:3px}
+
+/* Hidden upload controls must not inherit the full-width file-drop styling. */
+input[type="file"].sr-only{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;max-width:1px!important;padding:0!important;margin:-1px!important;border:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
