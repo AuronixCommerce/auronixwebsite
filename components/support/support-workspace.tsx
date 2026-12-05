@@ -5,6 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { ArrowLeft, ArrowRight, Headphones, ShieldCheck } from 'lucide-react';
 import { SUPPORT_NAMES, normalizeSupportName } from '@/lib/support/personas';
+import {SpatialStage} from '@/components/site/spatial-stage';
 import { Spinner } from '@/components/design/primitives';
 
 const Conversation = dynamic(
@@ -52,7 +53,7 @@ export function SupportWorkspace({ seller = false }: { seller?: boolean }) {
         <Link href={seller ? '/seller/support' : '/support/contact'}>Contact the team<ArrowRight size={16}/></Link>
       </nav>
       {phase === 'connected' ? <Conversation seller={seller} agentName={agentName} ticketReference={ticketReference}/> : phase === 'connecting' ? (<section className="ac-support-connecting" role="status"><Spinner className="h-8 w-8"/><p>Starting your conversation with {agentName}…</p><small>{ticketReference ? `Ticket ${ticketReference}` : 'Please wait a moment'}</small></section>) : (
-        <section className="ac-support-start">
+        <section className="ac-support-start"><SpatialStage size="mini" className="spatial-support-object"/>
           <p className="ac-eyebrow">AURONIX SUPPORT</p>
           <h1>Let’s get you sorted.</h1>
           <p>Tell us what’s happening and we’ll help you find your next step.</p>

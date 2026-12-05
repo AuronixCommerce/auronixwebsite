@@ -1,4 +1,5 @@
 'use client';
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { userFacingError } from '@/lib/user-facing-error';
 import { Spinner } from '@/components/design/primitives';
 
@@ -106,7 +107,7 @@ export default function SellerActivatePage() {
 
               <h1 className="text-xl font-semibold">
                 Account created
-              </h1>
+              </h1><RouteArtwork/>
 
               <p className="text-sm text-foreground-muted mt-2">
                 Your seller account has been created.
@@ -117,7 +118,7 @@ export default function SellerActivatePage() {
             <>
               <h1 className="text-2xl font-semibold tracking-tight">
                 Create your seller account
-              </h1>
+              </h1><RouteArtwork/>
 
               <p className="text-sm text-foreground-muted mt-2">
                 Your Auronix Commerce seller application has been approved.

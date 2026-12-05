@@ -1,4 +1,5 @@
 'use client';
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { CustomerActionSecurity } from '@/components/site/customer-action-security';
 import { Spinner } from '@/components/design/primitives';
 
@@ -107,7 +108,7 @@ export default function ForgotPasswordPage() {
 
               <h1 className="text-2xl font-semibold tracking-tight mt-5">
                 Check your email
-              </h1>
+              </h1><RouteArtwork/>
 
               <p className="text-sm text-foreground-muted mt-3 leading-relaxed">
                 If an Auronix account exists for that email address,
@@ -153,7 +154,7 @@ export default function ForgotPasswordPage() {
               <div className="mt-7">
                 <h1 className="text-2xl font-semibold tracking-tight">
                   Reset your password
-                </h1>
+                </h1><RouteArtwork/>
 
                 <p className="text-sm text-foreground-muted mt-2 leading-relaxed">
                   Enter the email associated with your Auronix account.

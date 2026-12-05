@@ -1,4 +1,5 @@
 "use client";
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { useEffect, useState } from "react";
 import { Activity, RefreshCw } from "lucide-react";
 export function ServiceStatus() {
@@ -28,7 +29,7 @@ export function ServiceStatus() {
             <Activity size={16} />
             Auronix service status
           </p>
-          <h1 className="text-4xl font-semibold mt-4">Keeping you informed.</h1>
+          <h1 className="text-4xl font-semibold mt-4">Keeping you informed.</h1><RouteArtwork/>
           <p className="mt-4 text-foreground-muted">
             Published service updates, incidents, and planned maintenance.
           </p>

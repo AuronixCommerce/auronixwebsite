@@ -1,4 +1,5 @@
 'use client';
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { Spinner } from '@/components/design/primitives';
 
 
@@ -246,7 +247,7 @@ export default function CareersPage() {
           <Reveal delay={0.05}>
             <h1 className="mt-6 max-w-4xl text-[clamp(2.75rem,6vw,5.5rem)] font-semibold tracking-[-0.03em] leading-[1.02] text-balance">
               Build what comes next.
-            </h1>
+            </h1><RouteArtwork/>
           </Reveal>
 
           <Reveal delay={0.1}>

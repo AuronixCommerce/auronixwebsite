@@ -2,11 +2,11 @@ export type PublicRelease = { id:string;version:string;title:string;summary:stri
 
 export const PUBLIC_RELEASES:PublicRelease[]=[{
   id:'auronix-spatial-2026-12-05',version:'December 2026 · Experience update',releaseDate:Date.UTC(2026,11,5),
-  title:'A little more dimension. A lot more flow.',
-  summary:'Focused visual details, more comfortable chat and a considered, concise AIO One.',
-  features:['Explore contained 3D hero scenes with page-specific geometry.','AIO One combines more preparation with focused, concise final replies.','Pause 3D motion whenever you like; reduced-motion and data-saving preferences are respected.'],
-  fixes:['Decorative scenes stay inside their own section while scrolling; repeated graphics and text-blur effects have been removed.','Mobile page headings give forms and content priority.','Chat layouts adapt more comfortably to smaller screens and the mobile keyboard.','Read older messages without incoming text pulling you away, then return with Latest reply.','Conversation history uses its available space with clearer scrolling.'],
-  improvements:['AIO One spends its preparation on a concise answer, with normal-speed text instead of a slow typewriter effect.','Public developer API examples use auronixcommerce.com directly.'],
+  title:'A scene for every task.',
+  summary:'Purpose-built business illustrations bring the right context to each part of Auronix, alongside a more comfortable AIO workspace.',
+  features:['Explore sourcing, catalog, appointment and developer scenes designed around the page you are using.','AIO One combines more preparation with focused, concise final replies.','Pause scene motion whenever you like; reduced-motion and data-saving preferences are respected.'],
+  fixes:['Scene drawings stay inside their sections while scrolling.','Repeated logo objects and blanket text-blur entrance effects have been removed.','Hidden upload fields no longer widen supplier forms.'],
+  improvements:['Business artwork uses sharp vector projection on phones and browsers without WebGL.','AIO One displays its concise answer at normal speed after preparation.','Public developer API examples use auronixcommerce.com directly.'],
 },{
   id:"auronix-experience-2026-12",version:"December 2026",releaseDate:Date.UTC(2026,11,2),
   title:"A clearer way to work with Auronix.",

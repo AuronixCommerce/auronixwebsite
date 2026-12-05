@@ -1,3 +1,4 @@
+import {RouteArtwork} from '@/components/site/route-artwork';
 import Link from "next/link";
 import { DeveloperLogo } from "@/components/developers/brand";
 import { API_RELEASES } from "@/lib/developers/changelog";
@@ -28,7 +29,7 @@ export default function Page() {
             What changed.
             <br />
             <span>What comes next.</span>
-          </h1>
+          </h1><RouteArtwork/>
           <p className="dev-muted">
             Release notes, model updates, and deprecation notices for your AIO
             integration.

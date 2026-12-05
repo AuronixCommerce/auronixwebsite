@@ -1,132 +1,41 @@
-import * as T from 'three';
-import {spatialBudget,type SpatialKind} from '@/lib/spatial/policy';
+import {SVGRenderer} from 'three/addons/renderers/SVGRenderer.js';
+import {sceneById} from '@/lib/spatial/blueprints';
+import {businessWorld} from './business-models';
 
-type View = {element:HTMLElement;scene:T.Scene;camera:T.PerspectiveCamera;group:T.Group;core:T.Mesh;stars:T.Points;floaters:{object:T.Object3D;x:number;y:number;z:number;phase:number}[];dispose:()=>void};
-const colors:Record<SpatialKind,[string,string,string]>={commerce:['#91e8cf','#7cafff','#e9f6ff'],supply:['#7ee0c1','#73a5e9','#e7f4f0'],intelligence:['#a7b6ff','#6cdbf3','#e6eaff'],developer:['#8fafff','#a1f0de','#e0e8ff'],marketplace:['#ffae4d','#ffd594','#f2f6ff'],knowledge:['#b9b5ff','#90bedc','#f1ecff'],operations:['#8cd9dc','#91b5ed','#e9f4fb']};
-
-function makeView(element:HTMLElement,compact:boolean,dark:boolean,particles:number):View {
-  const kind=(element.dataset.spatialScene || 'commerce') as SpatialKind;
-  const palette=colors[kind] || colors.commerce;
-  const gain=Number(element.dataset.spatialOpacity || 1);
-  let seed=Number(element.dataset.spatialSeed || 17);
-  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();
-  const ownGeometry=<G extends T.BufferGeometry>(value:G)=>{geometries.add(value);return value;};
-  const ownMaterial=<M extends T.Material>(value:M)=>{materials.add(value);return value;};
-  const material=(color:string,metalness=.3,roughness=.28,opacity=1)=>ownMaterial(new T.MeshStandardMaterial({color,metalness,roughness,transparent:gain<1||opacity<1,opacity:opacity*gain,depthWrite:gain===1&&opacity===1}));
-  const pearl=material(dark?'#dcecff':'#284d75',.65,.19);
-  const accent=material(palette[0],.55,.23);
-  const glass=material(dark?'#9cb5d9':'#98b5d2',.42,.22,.35);
-  const wire=ownMaterial(new T.LineBasicMaterial({color:dark?palette[1]:'#52769a',transparent:true,opacity:.48*gain}));
-  const scene=new T.Scene(),group=new T.Group();scene.add(group);
-  scene.add(new T.AmbientLight('#e2efff',2.4));
-  const key=new T.DirectionalLight('#ffffff',4.8);key.position.set(-3,5,5);scene.add(key);
-  const rim=new T.PointLight(palette[0],24,12);rim.position.set(3,1,3);scene.add(rim);
-  const fill=new T.DirectionalLight('#91b8ff',2.5);fill.position.set(2,-3,-2);scene.add(fill);
-  const camera=new T.PerspectiveCamera(34,1,.1,40);camera.position.set(0,0,8.2);
-  const coreGeometry=kind==='commerce'||kind==='intelligence'
-    ? new T.TorusGeometry(.78,.18,compact?14:24,compact?48:80)
-    : kind==='developer'||kind==='operations' ? new T.IcosahedronGeometry(.84,0)
-    : kind==='knowledge' ? new T.BoxGeometry(1.05,1.4,.14) : new T.BoxGeometry(1.2,1.2,1.2);
-  const core=new T.Mesh(ownGeometry(coreGeometry),pearl);
-  core.rotation.set(.2,-.38,-.12);group.add(core);
-  const floaters:View['floaters']=[];
-  const addFloat=(object:T.Object3D,x:number,y:number,z:number)=>{object.position.set(x,y,z);floaters.push({object,x,y,z,phase:random()*Math.PI*2});group.add(object);};
-  const orbit=(radius:number,x:number,y:number,z:number)=>{
-    const points=Array.from({length:97},(_,i)=>new T.Vector3(Math.cos(i/96*Math.PI*2)*radius,Math.sin(i/96*Math.PI*2)*radius,0));
-    const line=new T.Line(ownGeometry(new T.BufferGeometry().setFromPoints(points)),wire);
-    line.rotation.set(x,y,z);group.add(line);
-    const bead=new T.Mesh(ownGeometry(new T.SphereGeometry(.055,12,8)),accent);
-    addFloat(bead,Math.cos(z)*radius,Math.sin(z)*radius,.28);
-  };
-  orbit(1.36,.7,.25,.15);orbit(1.75,-.7,.4,-.35);
-  if(kind==='intelligence'||kind==='developer')orbit(2.05,.3,1.1,.8);
-
-  const cubeGeometry=ownGeometry(new T.BoxGeometry(.32,.32,.32));
-  const cubeEdges=ownGeometry(new T.EdgesGeometry(cubeGeometry));
-  const addCube=(x:number,y:number,z:number,index:number,scale=1)=>{
-    const object=new T.Group(),cube=new T.Mesh(cubeGeometry,index%2?glass:accent);
-    object.add(cube,new T.LineSegments(cubeEdges,wire));object.rotation.set(.3+random(),.4+random(),random()*.3);object.scale.setScalar(scale);addFloat(object,x,y,z);
-  };
-  if(kind==='supply'){
-    for(let i=0;i<7;i++){const angle=i/7*Math.PI*2;addCube(Math.cos(angle)*1.65,Math.sin(angle)*1.4,(i%3-1)*.3,i,i%2?1.2:.8);}
-  }else if(kind==='developer'){
-    const frameGeometry=ownGeometry(new T.EdgesGeometry(ownGeometry(new T.BoxGeometry(1.75,1.75,1.75))));
-    for(let i=0;i<3;i++){const frame=new T.LineSegments(frameGeometry,wire);frame.rotation.set(.45+i*.35,.55+i*.3,.1+i*.4);frame.scale.setScalar(1+i*.15);group.add(frame);}
-    for(let i=0;i<5;i++){const angle=i/5*Math.PI*2;addCube(Math.cos(angle)*1.9,Math.sin(angle)*1.5,.2,i,.5);}
-  }else if(kind==='knowledge'){
-    const sheetGeometry=ownGeometry(new T.BoxGeometry(.7,1.02,.045));
-    const lineGeometry=ownGeometry(new T.BoxGeometry(.43,.022,.012));
-    for(let i=0;i<3;i++){
-      const panel=new T.Group(),sheet=new T.Mesh(sheetGeometry,i%2?glass:accent);panel.add(sheet);
-      for(let j=0;j<4;j++){const line=new T.Mesh(lineGeometry,pearl);line.position.set(0,.24-j*.14,.035);line.scale.x=j===3?.6:1;panel.add(line);}
-      panel.rotation.set(-.15,i===0?-.5:.4,(i-1)*-.2);addFloat(panel,(i-1)*1.28,(i%2?-.7:.8),-.35);
-    }
-  }else if(kind==='intelligence'||kind==='operations'){
-    const positions:T.Vector3[]=[];
-    const sphereGeometry=ownGeometry(new T.IcosahedronGeometry(.11,1));
-    for(let i=0;i<8;i++){
-      const angle=i/8*Math.PI*2,point=new T.Vector3(Math.cos(angle)*1.85,Math.sin(angle)*1.42,Math.sin(i*2)*.55);
-      positions.push(point);addFloat(new T.Mesh(sphereGeometry,i%2?accent:pearl),point.x,point.y,point.z);
-    }
-    const connections:T.Vector3[]=[];positions.forEach((point,i)=>{connections.push(point,positions[(i+3)%positions.length]);});
-    const links=new T.LineSegments(ownGeometry(new T.BufferGeometry().setFromPoints(connections)),ownMaterial(new T.LineBasicMaterial({color:palette[1],transparent:true,opacity:.15*gain})));group.add(links);
-  }else{
-    for(let i=0;i<6;i++){const angle=i/6*Math.PI*2+.3;addCube(Math.cos(angle)*1.7,Math.sin(angle)*1.42,Math.sin(angle)*.45,i,i%2?.85:1.15);}
-  }
-  const starPositions=new Float32Array(particles*3);
-  for(let i=0;i<particles;i++){const angle=random()*Math.PI*2,radius=1.1+random()*1.7;starPositions[i*3]=Math.cos(angle)*radius;starPositions[i*3+1]=Math.sin(angle)*radius*.8;starPositions[i*3+2]=(random()-.5)*1.9;}
-  const starGeometry=ownGeometry(new T.BufferGeometry());starGeometry.setAttribute('position',new T.BufferAttribute(starPositions,3));
-  const stars=new T.Points(starGeometry,ownMaterial(new T.PointsMaterial({color:dark?palette[2]:'#607eaa',size:compact?.024:.018,transparent:true,opacity:.6*gain,depthWrite:false})));group.add(stars);
-  return {element,scene,camera,group,core,stars,floaters,dispose:()=>{geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());element.removeAttribute('data-spatial-ready');scene.clear();}};
-}
-
-/** A local canvas scrolls and clips with its section, including Safari's compositor. */
-export function mountSpatialScene(canvas:HTMLCanvasElement,onFailure:()=>void) {
-  const element=canvas.parentElement!;
-  const context=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'low-power'});
-  if(!context)throw new Error('WebGL is unavailable; use the static scene.');
-  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:false,powerPreference:'low-power'});
-  renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
-  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
-  let paused=false,disposed=false,lost=false,editing=false,frame=0,last=0,time=0;
-  const bounds=()=>({width:Math.max(1,element.clientWidth),height:Math.max(1,element.clientHeight)});
-  let {width,height}=bounds();
-  let budget=spatialBudget(width,height,devicePixelRatio,navigator.hardwareConcurrency);
-  let view=makeView(element,budget.compact,document.documentElement.classList.contains('dark'),budget.particles);
-  const pointer=new T.Vector2(),smoothed=new T.Vector2();
-  function schedule(){if(!frame&&!disposed&&!lost&&!document.hidden)frame=requestAnimationFrame(render);}
-  function render(now:number){
-    frame=0;if(disposed||lost||document.hidden)return;
-    if(now-last<1000/budget.fps&&!paused&&!editing){schedule();return;}
-    const delta=Math.min(Math.max(0,(now-last)/1000),.08);last=now;
-    if(!paused&&!editing)time+=delta;
-    smoothed.lerp(pointer,.065);
-    view.group.rotation.set(Math.sin(time*.18)*.06+smoothed.y*.08,Math.sin(time*.14)*.2+smoothed.x*.16,-.07);
-    view.core.rotation.y=-.38+Math.sin(time*.24)*.22;view.core.rotation.z=-.12+time*.045;
-    view.stars.rotation.z=time*.018;
-    for(const item of view.floaters){item.object.position.y=item.y+Math.sin(time*.65+item.phase)*.075;item.object.position.z=item.z+Math.cos(time*.42+item.phase)*.07;item.object.rotation.y+=paused||editing?0:delta*.11;}
-    renderer.render(view.scene,view.camera);element.dataset.spatialReady='true';
-    if(!paused&&!editing)schedule();
-  }
-  const resize=()=>{
-    ({width,height}=bounds());budget=spatialBudget(width,height,devicePixelRatio,navigator.hardwareConcurrency);
-    renderer.setPixelRatio(budget.pixelRatio);renderer.setSize(width,height,false);
-    view.camera.aspect=width/height;view.camera.updateProjectionMatrix();schedule();
-  };
-  const onPointer=(event:PointerEvent)=>{if(event.pointerType==='touch')return;const rect=element.getBoundingClientRect();pointer.set((event.clientX-rect.left)/width-.5,.5-(event.clientY-rect.top)/height);};
-  const onLeave=()=>{pointer.set(0,0);};
-  const onVisibility=()=>{cancelAnimationFrame(frame);frame=0;last=performance.now();schedule();};
-  const onFocus=()=>{editing=Boolean(document.activeElement?.matches('input,textarea,select,[contenteditable=true]'));schedule();};
-  const onLost=(event:Event)=>{event.preventDefault();lost=true;cancelAnimationFrame(frame);frame=0;view.dispose();onFailure();};
-  const theme=new MutationObserver(()=>{if(disposed||lost)return;view.dispose();view=makeView(element,budget.compact,document.documentElement.classList.contains('dark'),budget.particles);schedule();});
-  theme.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-  const observer=new ResizeObserver(resize);observer.observe(element);
-  element.addEventListener('pointermove',onPointer,{passive:true});element.addEventListener('pointerleave',onLeave);
-  document.addEventListener('visibilitychange',onVisibility);document.addEventListener('focusin',onFocus);document.addEventListener('focusout',onFocus);canvas.addEventListener('webglcontextlost',onLost);
-  resize();
-  return {
-    pause(value:boolean){paused=value;last=performance.now();schedule();},
-    dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);theme.disconnect();observer.disconnect();element.removeEventListener('pointermove',onPointer);element.removeEventListener('pointerleave',onLeave);document.removeEventListener('visibilitychange',onVisibility);document.removeEventListener('focusin',onFocus);document.removeEventListener('focusout',onFocus);canvas.removeEventListener('webglcontextlost',onLost);view.dispose();renderer.dispose();renderer.forceContextLoss();},
-  };
+/** Local vector projection keeps the same Three.js geometry on phones and non-WebGL browsers. */
+export function mountSpatialScene(host:HTMLElement,onFailure:()=>void){
+ const element=host.parentElement!;
+ const brief=sceneById(element.dataset.spatialId||'commerce-journey');
+ const renderer=new SVGRenderer();renderer.setQuality('high');renderer.setPrecision(2);renderer.overdraw=.25;
+ renderer.domElement.setAttribute('aria-hidden','true');renderer.domElement.setAttribute('focusable','false');host.appendChild(renderer.domElement);
+ let world=businessWorld(brief,document.documentElement.classList.contains('dark'));
+ let width=1,height=1,paused=false,disposed=false,failed=false,editing=false,frame=0,last=0,time=0;
+ let pointerX=0,pointerY=0;
+ const fps=()=>width<600?14:20;
+ function schedule(){if(!frame&&!disposed&&!failed&&!document.hidden)frame=requestAnimationFrame(render);}
+ function render(now:number){
+  frame=0;if(disposed||failed||document.hidden)return;
+  if(now-last<1000/fps()&&!paused&&!editing){schedule();return;}
+  const delta=Math.min(Math.max(0,(now-last)/1000),.1);last=now;if(!paused&&!editing)time+=delta;
+  try{world.animate(time,pointerX,pointerY);renderer.render(world.scene,world.camera);renderer.domElement.style.backgroundColor='transparent';element.dataset.spatialReady='true';}
+  catch{failed=true;renderer.domElement.remove();world.dispose();delete element.dataset.spatialReady;onFailure();return;}
+  if(!paused&&!editing)schedule();
+ }
+ const resize=()=>{
+  width=Math.max(1,host.clientWidth);height=Math.max(1,host.clientHeight);
+  renderer.setSize(width,height);
+  const aspect=width/height,span=Math.max(1.65,3.25/aspect);
+  world.camera.left=-span*aspect;world.camera.right=span*aspect;world.camera.top=span;world.camera.bottom=-span;world.camera.updateProjectionMatrix();schedule();
+ };
+ const theme=new MutationObserver(()=>{if(disposed||failed)return;world.dispose();world=businessWorld(brief,document.documentElement.classList.contains('dark'));resize();});
+ theme.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+ const observer=new ResizeObserver(resize);observer.observe(host);
+ const visibility=()=>{cancelAnimationFrame(frame);frame=0;last=performance.now();schedule();};
+ const focus=()=>{editing=Boolean(document.activeElement?.matches('input,textarea,select,[contenteditable=true]'));schedule();};
+ const pointer=(event:PointerEvent)=>{if(event.pointerType==='touch'||paused)return;const rect=element.getBoundingClientRect();pointerX=(event.clientX-rect.left)/rect.width-.5;pointerY=(event.clientY-rect.top)/rect.height-.5;};
+ const leave=()=>{pointerX=0;pointerY=0;};
+ element.parentElement?.addEventListener('pointermove',pointer,{passive:true});element.parentElement?.addEventListener('pointerleave',leave);
+ document.addEventListener('visibilitychange',visibility);document.addEventListener('focusin',focus);document.addEventListener('focusout',focus);
+ resize();
+ return {pause(value:boolean){paused=value;last=performance.now();schedule();},dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);theme.disconnect();observer.disconnect();element.parentElement?.removeEventListener('pointermove',pointer);element.parentElement?.removeEventListener('pointerleave',leave);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('focusin',focus);document.removeEventListener('focusout',focus);world.dispose();renderer.clear();renderer.domElement.remove();delete element.dataset.spatialReady;}};
 }

@@ -1,3 +1,4 @@
+import {RouteArtwork} from '@/components/site/route-artwork';
 import Link from "next/link";
 import { DeveloperLogo } from "@/components/developers/brand";
 import { buildSeo } from "@/lib/seo";
@@ -30,7 +31,7 @@ export default function Page() {
             Clear terms.
             <br />
             <span>Clearer expectations.</span>
-          </h1>
+          </h1><RouteArtwork/>
           <p className="dev-muted">
             AIO developer access, manual payment approval, usage credits, live
             tests, and privacy.

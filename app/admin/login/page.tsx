@@ -1,4 +1,5 @@
 'use client';
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { VerificationCode } from '@/components/ui/verification-code';
 import { userFacingError } from '@/lib/user-facing-error';
 import { Spinner } from '@/components/design/primitives';
@@ -175,7 +176,7 @@ export default function AdminLoginPage() {
 
           <h1 className="text-2xl font-semibold tracking-tight mb-2">
             Admin Login
-          </h1>
+          </h1><RouteArtwork/>
 
           <p className="text-sm text-foreground-muted">
             {mfaRequired ? `Enter the security code sent to ${maskedEmail}.` : 'Sign in to the admin dashboard.'}

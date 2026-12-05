@@ -1,3 +1,4 @@
+import {RouteArtwork} from '@/components/site/route-artwork';
 import Link from "next/link";
 import {
   ArrowRight,
@@ -42,7 +43,7 @@ export default function GuidePage() {
             Meet Auronix.
             <br />
             <span>See what’s possible.</span>
-          </h1>
+          </h1><RouteArtwork/>
           <p>
             From commerce connections to a clearer answer with AIO. Take a
             two-minute tour, then choose your next step.

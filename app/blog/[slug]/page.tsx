@@ -1,4 +1,5 @@
 'use client';
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { useParams } from "next/navigation";
 
 import { useEffect, useState } from 'react';
@@ -61,7 +62,7 @@ export default function BlogPostPage() {
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.1] text-balance">
                 {post.title}
-              </h1>
+              </h1><RouteArtwork/>
               <p className="mt-5 text-lg text-foreground-muted leading-relaxed">{post.summary}</p>
               <div className="mt-6 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">

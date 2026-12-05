@@ -1,4 +1,5 @@
 'use client';
+import {RouteArtwork} from '@/components/site/route-artwork';
 import Link from 'next/link';
 import { useEffect,useState } from 'react';
 import { BookOpen,Check,MessageSquare,Search } from 'lucide-react';
@@ -12,7 +13,7 @@ export default function WhatsNewPage(){
   return <SiteLayout>
     <section className="updates-hero"><div className="ax-wrap">
       <div className="updates-kicker"><span/>THE AURONIX JOURNAL</div>
-      <h1>Small details.<br/><em>Better days.</em></h1>
+      <h1>Small details.<br/><em>Better days.</em></h1><RouteArtwork/>
       <p>New ways to connect, find answers, and move your business forward. Here’s what’s new for you at Auronix.</p>
       <div className="updates-shortcuts">
         <Link href="/aio/chat"><MessageSquare size={19}/><span>Meet your new AIO workspace</span></Link>

@@ -1,3 +1,4 @@
+import {RouteArtwork} from '@/components/site/route-artwork';
 import {
   getTemporaryNewsletterLink,
   recordTemporaryNewsletterView,
@@ -425,7 +426,7 @@ export default async function CampaignPage({
 
           <h1 className="mt-3 text-3xl font-extrabold tracking-[-0.05em]">
             Campaign Unavailable
-          </h1>
+          </h1><RouteArtwork/>
 
           <p className="mt-4 text-sm leading-7 text-foreground-muted">
             This campaign has expired or is no longer available.
@@ -513,7 +514,7 @@ export default async function CampaignPage({
 
               <h1 className="mt-5 text-5xl font-extrabold leading-[0.94] tracking-[-0.065em] sm:text-6xl lg:text-8xl">
                 {page.headline}
-              </h1>
+              </h1><RouteArtwork/>
 
               {page.subheadline && (
                 <p className="mt-7 max-w-2xl text-lg leading-8 text-foreground-muted sm:text-xl">

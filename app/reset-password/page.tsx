@@ -1,4 +1,5 @@
 'use client';
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { CustomerActionSecurity } from '@/components/site/customer-action-security';
 import { Spinner } from '@/components/design/primitives';
 
@@ -178,7 +179,7 @@ export default function ResetPasswordPage() {
 
               <h1 className="text-xl font-semibold">
                 Password updated
-              </h1>
+              </h1><RouteArtwork/>
 
               <p className="text-sm text-foreground-muted mt-2">
                 Your password has been changed successfully.
@@ -191,7 +192,7 @@ export default function ResetPasswordPage() {
 
               <h1 className="text-xl font-semibold">
                 Reset link invalid
-              </h1>
+              </h1><RouteArtwork/>
 
               <p className="text-sm text-foreground-muted mt-2">
                 {error ||
@@ -213,7 +214,7 @@ export default function ResetPasswordPage() {
 
               <h1 className="text-2xl font-semibold tracking-tight">
                 Reset your password
-              </h1>
+              </h1><RouteArtwork/>
 
               <p className="text-sm text-foreground-muted mt-2">
                 Create a new password for:

@@ -1,4 +1,5 @@
-﻿import Link from 'next/link';
+﻿import {RouteArtwork} from '@/components/site/route-artwork';
+import Link from 'next/link';
 
 import {
   getMaintenanceContext,
@@ -242,7 +243,7 @@ export default async function MaintenancePage({
 
           <h1 className="mt-6 font-sans text-3xl font-extrabold tracking-[-0.05em]">
             We are back.
-          </h1>
+          </h1><RouteArtwork/>
 
           <p className="mt-3 font-sans text-sm leading-6 text-foreground-muted">
             The maintenance period has ended.
@@ -324,7 +325,7 @@ export default async function MaintenancePage({
 
             <h1 className="mt-5 font-sans text-4xl font-extrabold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
               {title}
-            </h1>
+            </h1><RouteArtwork/>
 
             <p className="mt-5 font-sans text-sm leading-7 text-foreground-muted sm:text-base">
               {message}

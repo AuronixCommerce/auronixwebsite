@@ -1,4 +1,5 @@
 'use client';
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { userFacingError } from '@/lib/user-facing-error';
 import { Spinner } from '@/components/design/primitives';
 
@@ -157,7 +158,7 @@ export default function SellerLoginPage() {
 
           <h1 className="text-2xl font-semibold tracking-tight mb-2">
             Seller Login
-          </h1>
+          </h1><RouteArtwork/>
 
           <p className="text-sm text-foreground-muted">
             Sign in to your Auronix seller workspace.

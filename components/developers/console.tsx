@@ -1,4 +1,5 @@
 "use client";
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { DeveloperLogo } from "@/components/developers/brand";
@@ -240,7 +241,7 @@ export function DeveloperConsole() {
                 One account.
                 <br />
                 <span>Every possibility.</span>
-              </h1>
+              </h1><RouteArtwork/>
               <p>
                 Create your AIO developer account to apply for API access,
                 manage keys, and track credits.
@@ -335,7 +336,7 @@ export function DeveloperConsole() {
                   {data?.account?.organization ||
                     data?.account?.name ||
                     "Your developer workspace"}
-                </h1>
+                </h1><RouteArtwork/>
               </div>
               <button
                 className="dev-secondary"

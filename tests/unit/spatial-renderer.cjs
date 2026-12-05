@@ -3,61 +3,41 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ts=require('typescript');
-const T=require('three');
 const {harness}=require('../helpers/route-harness.cjs');
-
 function sceneHarness(){
- const frames=new Map(),renderers=[],resizeObservers=[],themeObservers=[];
- let sequence=0,clock=0;
- class Element extends EventTarget{
-  dataset={spatialScene:'supply',spatialSeed:'17'};clientWidth=390;clientHeight=190;
-  removeAttribute(name){if(name==='data-spatial-ready')delete this.dataset.spatialReady;}
-  getBoundingClientRect(){return {left:24,top:120,width:this.clientWidth,height:this.clientHeight};}
- }
- const element=new Element(),canvas=new Element(),document=new EventTarget();
- canvas.parentElement=element;canvas.getContext=()=>({});
- document.hidden=false;document.activeElement=null;document.documentElement={classList:{contains:()=>false}};
- class Renderer{
-  constructor(options){this.canvas=options.canvas;this.renders=[];this.disposals=0;this.contextLosses=0;renderers.push(this);}
-  setClearColor(){} setPixelRatio(value){this.pixelRatio=value;} setSize(width,height){this.size=[width,height];}
-  render(scene,camera){this.renders.push({scene,aspect:camera.aspect});}
-  dispose(){this.disposals++;} forceContextLoss(){this.contextLosses++;}
- }
- const code=ts.transpileModule(fs.readFileSync('components/site/spatial-engine.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
- const module={exports:{}};
- vm.runInNewContext(code,{exports:module.exports,module,require:id=>id==='three'?{...T,WebGLRenderer:Renderer}:harness().load('lib/spatial/policy.ts'),document,navigator:{hardwareConcurrency:4},devicePixelRatio:3,performance:{now:()=>clock},requestAnimationFrame:cb=>{frames.set(++sequence,cb);return sequence;},cancelAnimationFrame:id=>frames.delete(id),ResizeObserver:class{constructor(cb){this.cb=cb;resizeObservers.push(this);}observe(){}disconnect(){this.disconnected=true;}},MutationObserver:class{constructor(cb){this.cb=cb;themeObservers.push(this);}observe(){}disconnect(){this.disconnected=true;}}});
- let failures=0;
- const engine=module.exports.mountSpatialScene(canvas,()=>failures++);
- return {element,canvas,document,engine,renderer:renderers[0],frames,resizeObservers,themeObservers,get failures(){return failures;},step(now=clock+100){clock=now;const pending=[...frames.values()];frames.clear();pending.forEach(cb=>cb(now));}};
+ const frames=new Map(),renderers=[],resizeObservers=[],themeObservers=[];let sequence=0,clock=0;
+ class Element extends EventTarget{dataset={spatialId:'supplier-workbench'};clientWidth=390;clientHeight=190;style={};setAttribute(){}appendChild(child){this.child=child;}remove(){this.removed=true;}getBoundingClientRect(){return {left:24,top:120,width:this.clientWidth,height:this.clientHeight};}}
+ const element=new Element(),host=new Element(),document=new EventTarget();host.parentElement=element;element.parentElement=new Element();document.hidden=false;document.activeElement=null;document.documentElement={classList:{contains:()=>false}};
+ class Renderer{constructor(){this.domElement=new Element();this.renders=[];renderers.push(this);}setQuality(){}setPrecision(){}setSize(width,height){this.size=[width,height];}clear(){}render(scene,camera){if(this.fail)throw Error('Render unavailable');this.renders.push({scene,aspect:(camera.right-camera.left)/(camera.top-camera.bottom)});}}
+ const h=harness(),code=ts.transpileModule(fs.readFileSync('components/site/spatial-engine.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,module={exports:{}};
+ vm.runInNewContext(code,{exports:module.exports,module,require:id=>id.includes('SVGRenderer')?{SVGRenderer:Renderer}:h.load(id.startsWith('@/')?id.slice(2)+'.ts':'components/site/business-models.ts'),document,performance:{now:()=>clock},requestAnimationFrame:cb=>{frames.set(++sequence,cb);return sequence;},cancelAnimationFrame:id=>frames.delete(id),ResizeObserver:class{constructor(cb){this.cb=cb;resizeObservers.push(this);}observe(){}disconnect(){this.disconnected=true;}},MutationObserver:class{constructor(cb){this.cb=cb;themeObservers.push(this);}observe(){}disconnect(){this.disconnected=true;}}});
+ let failures=0;const engine=module.exports.mountSpatialScene(host,()=>failures++);
+ return {element,host,document,engine,renderer:renderers[0],frames,resizeObservers,themeObservers,get failures(){return failures;},step(now=clock+100){clock=now;const pending=[...frames.values()];frames.clear();pending.forEach(cb=>cb(now));}};
 }
-
 test('a scene sizes and projects into its own section through mobile layout changes',()=>{
- const s=sceneHarness();s.step();
- assert.equal(s.renderer.canvas.parentElement,s.element);
- assert.deepEqual(s.renderer.size,[390,190]);assert.equal(s.renderer.renders.at(-1).aspect,390/190);
- assert.ok(s.renderer.pixelRatio<=1.15);
- s.element.clientWidth=320;s.element.clientHeight=150;s.resizeObservers[0].cb();s.step();
- assert.deepEqual(s.renderer.size,[320,150]);assert.equal(s.renderer.renders.at(-1).aspect,320/150);
- s.engine.dispose();
+ const s=sceneHarness();s.step();assert.equal(s.host.child,s.renderer.domElement);assert.deepEqual(s.renderer.size,[390,190]);assert.equal(s.renderer.renders.at(-1).aspect,390/190);
+ s.host.clientWidth=320;s.host.clientHeight=150;s.resizeObservers[0].cb();s.step();assert.deepEqual(s.renderer.size,[320,150]);assert.ok(Math.abs(s.renderer.renders.at(-1).aspect-320/150)<.0001);s.engine.dispose();
 });
-
 test('paused and hidden scenes stop their animation loops and release resources when removed',()=>{
- const s=sceneHarness();s.step();
- const geometries=new Set(),materials=new Set(),disposed=new Set();
- s.renderer.renders.at(-1).scene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);for(const material of [object.material].flat().filter(Boolean))materials.add(material);});
- for(const resource of [...geometries,...materials])resource.addEventListener('dispose',()=>disposed.add(resource));
- s.engine.pause(true);s.step();assert.equal(s.frames.size,0);
- s.engine.pause(false);s.step();assert.equal(s.frames.size,1);
- s.document.hidden=true;s.document.dispatchEvent(new Event('visibilitychange'));assert.equal(s.frames.size,0);
- s.document.hidden=false;s.document.dispatchEvent(new Event('visibilitychange'));s.step();assert.equal(s.frames.size,1);
- s.engine.dispose();s.engine.dispose();
- assert.equal(s.frames.size,0);assert.equal(s.renderer.disposals,1);assert.equal(s.renderer.contextLosses,1);
- assert.equal(disposed.size,geometries.size+materials.size);assert.ok(s.resizeObservers[0].disconnected);assert.ok(s.themeObservers[0].disconnected);
+ const s=sceneHarness();s.step();const resources=new Set(),disposed=new Set();s.renderer.renders.at(-1).scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);for(const m of [o.material].flat().filter(Boolean))resources.add(m);});for(const r of resources)r.addEventListener('dispose',()=>disposed.add(r));
+ s.engine.pause(true);s.step();assert.equal(s.frames.size,0);s.engine.pause(false);s.step();assert.equal(s.frames.size,1);s.document.hidden=true;s.document.dispatchEvent(new Event('visibilitychange'));assert.equal(s.frames.size,0);s.document.hidden=false;s.document.dispatchEvent(new Event('visibilitychange'));s.step();assert.equal(s.frames.size,1);
+ s.engine.dispose();s.engine.dispose();assert.equal(s.frames.size,0);assert.equal(disposed.size,resources.size);assert.ok(s.renderer.domElement.removed);assert.ok(s.resizeObservers[0].disconnected);assert.ok(s.themeObservers[0].disconnected);
 });
-
-test('context loss removes the rendered-ready state and stops drawing instead of leaving a floating frame',()=>{
- const s=sceneHarness();s.step();assert.equal(s.element.dataset.spatialReady,'true');
- s.canvas.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
- assert.equal(s.failures,1);assert.equal(s.element.dataset.spatialReady,undefined);assert.equal(s.frames.size,0);
- const count=s.renderer.renders.length;s.step();assert.equal(s.renderer.renders.length,count);s.engine.dispose();
+test('failed drawing restores the static illustration and removes the partial drawing',()=>{
+ const s=sceneHarness();s.step();assert.equal(s.element.dataset.spatialReady,'true');s.renderer.fail=true;s.step();assert.equal(s.failures,1);assert.equal(s.element.dataset.spatialReady,undefined);assert.equal(s.frames.size,0);assert.ok(s.renderer.domElement.removed);s.engine.dispose();
+});
+test('theme changes rebuild the visible page models without restarting a stopped animation',()=>{
+ const s=sceneHarness();s.step();const previous=s.renderer.renders.at(-1).scene;s.engine.pause(true);s.step();s.document.documentElement.classList.contains=()=>true;s.themeObservers[0].cb();s.step();assert.notEqual(s.renderer.renders.at(-1).scene,previous);assert.equal(previous.children.length,0);assert.equal(s.frames.size,0);s.engine.dispose();
+});
+test('core business pages have purpose-specific models instead of a repeated logo scene',()=>{
+ const h=harness(),{pageScene,PAGE_SCENES}=h.load('lib/spatial/blueprints.ts'),{businessWorld}=h.load('components/site/business-models.ts');
+ assert.deepEqual(pageScene('/').actors.map(a=>a.object),['warehouse','parcel','store']);assert.deepEqual(pageScene('/supplier').actors.map(a=>a.object),['parcel','catalog','folder']);assert.deepEqual(pageScene('/partnership-call').actors.map(a=>a.object),['calendar','clock']);assert.deepEqual(pageScene('/aio/developers').actors.map(a=>a.object),['code','server','document']);
+ assert.equal(new Set(Object.values(PAGE_SCENES).map(s=>s.id)).size,Object.keys(PAGE_SCENES).length);
+ for(const brief of Object.values(PAGE_SCENES))for(const dark of [false,true]){const world=businessWorld(brief,dark);world.animate(100,.3,.2);world.scene.updateMatrixWorld(true);world.scene.traverse(o=>{assert.ok(o.position.toArray().every(Number.isFinite),brief.id);if(o.geometry)assert.ok(o.geometry.getAttribute('position').count>0,brief.id);});world.dispose();assert.equal(world.scene.children.length,0);}
+});
+test('page lookup covers production routes, aliases and private links without storing URL tokens',()=>{
+ const {pageScene,PAGE_SCENES}=harness().load('lib/spatial/blueprints.ts');
+ const walk=p=>fs.readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(p+'/'+e.name):e.name==='page.tsx'?[p+'/'+e.name]:[]);
+ for(const file of walk('app')){const route=file.slice(3,-9)||'/';if(['/ui-preview','/help/[slug]'].includes(route))continue;const actual=pageScene(route);assert.ok(route==='/'||actual.id!=='commerce-journey',route);}
+ assert.equal(pageScene('/become-a-supplier'),PAGE_SCENES['/supplier']);assert.equal(pageScene('/cookies'),PAGE_SCENES['/cookie-policy']);assert.equal(pageScene('/seller/activate/private-test-token').id,'seller-invitation');assert.equal(pageScene('/go/private-test-token').id,'secure-link-handoff');assert.equal(pageScene('/help/email-verification').id,'help-email-verification');assert.equal(pageScene('/aio/developers/console?token=private').id,'developer-workbench');
 });

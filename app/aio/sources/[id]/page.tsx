@@ -1,4 +1,5 @@
 "use client";
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
@@ -32,7 +33,7 @@ export default function SourcePage() {
   return (
     <main className="max-w-2xl mx-auto px-6 py-32 space-y-6">
       <p className="ac-eyebrow">AIO approved source</p>
-      <h1 className="text-3xl font-semibold">Read the company document</h1>
+      <h1 className="text-3xl font-semibold">Read the company document</h1><RouteArtwork/>
       <p>
         Download the approved original PDF to check the source behind an AIO
         reply. Some sources require you to sign in.

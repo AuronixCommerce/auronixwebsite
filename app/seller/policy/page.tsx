@@ -1,3 +1,4 @@
+import {RouteArtwork} from '@/components/site/route-artwork';
 import Link from 'next/link';
 import { DownloadPdfButton } from '@/components/documents/download-pdf-button';
 
@@ -19,7 +20,7 @@ export default function SellerPolicyPage() {
 
           <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
             Seller Policy
-          </h1>
+          </h1><RouteArtwork/>
 
           <p className="mt-5 text-base leading-7 text-foreground-muted sm:text-lg">
             This Seller Policy explains the requirements and standards

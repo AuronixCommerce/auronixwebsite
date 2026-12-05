@@ -1,4 +1,5 @@
 "use client";
+import {RouteArtwork} from '@/components/site/route-artwork';
 import { supportRequestSchema } from "@/lib/support/request";
 import { userFacingError } from "@/lib/user-facing-error";
 import { useEffect, useState } from "react";
@@ -144,7 +145,7 @@ export function TeamConversation() {
           What can we
           <br />
           help you with?
-        </h1>
+        </h1>{!ticketId&&<RouteArtwork/>}
         <p>
           Send the team a message. Replies arrive by email. Automated replies,
           when enabled, are clearly identified as Auronix AI.

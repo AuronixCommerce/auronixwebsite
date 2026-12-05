@@ -1,4 +1,5 @@
 "use client";
+import {SpatialStage} from './spatial-stage';
 import {onAuthStateChanged} from 'firebase/auth';
 import {ChatHistoryDialog} from './chat-history-dialog';
 import {followChatScroll} from '@/lib/aio/scroll';
@@ -1546,9 +1547,7 @@ export function AIChat({
                 >
                   {!messages.length && !visibleAnswer && !error && (
                     <div className="aio-welcome">
-                      <span className="aio-welcome-mark">
-                        <AuronixMark />
-                      </span>
+                      {presentation==='page'?<SpatialStage size="mini" className="spatial-chat-object"/>:<span className="aio-welcome-mark"><AuronixMark/></span>}
                       <span className="aio-eyebrow">
                         YOUR AURONIX WORKSPACE
                       </span>
