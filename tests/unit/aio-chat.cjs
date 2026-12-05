@@ -322,6 +322,7 @@ test("chat endpoint applies settings, streams truncation metadata, and honors hi
   assert.match(text, /"truncated":true/);
   assert.equal(providerConfig.model, "configured-classic");
   assert.equal(providerRequest.maxTokens, 2100);
+  assert.equal(providerRequest.reasoningEffort, 'high');
   assert.equal(providerRequest.temperature, 0.35);
   assert.match(providerRequest.messages[0].content, /thorough, organized/);
   assert.match(providerRequest.messages[0].content, /warm, approachable/);
@@ -603,7 +604,7 @@ test("AIO One is selectable and uses its own configured provider mapping", () =>
     "classic-provider",
   );
 });
-test("classic reply pacing preserves Unicode, event order and completion without slowing other modes", async () => {
+test("every model preserves Unicode and event order without artificial typewriter delays", async () => {
   const { paceAioEvents } = load("lib/aio/pace.ts");
   const text = "A🌍".repeat(30);
   const original = [
@@ -625,7 +626,7 @@ test("classic reply pacing preserves Unicode, event order and completion without
     },
   ))
     result.push(e);
-  assert.ok(waits > 1);
+  assert.equal(waits, 0);
   assert.equal(
     result
       .filter((e) => e.type === "token")

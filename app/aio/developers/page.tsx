@@ -1,4 +1,5 @@
 import { AioNextPreview } from "@/components/site/aio-next";
+import { SpatialStage } from '@/components/site/spatial-stage';
 import { SdkDownloads } from "@/components/developers/sdk-downloads";
 import { DeveloperVideoGuide } from "@/components/developers/video-guide";
 import Link from "next/link";
@@ -76,6 +77,7 @@ export default function Page() {
             </p>
           </div>
           <div className="dev-hero-code">
+            <SpatialStage kind="developer" size="mini" className="spatial-developer-object" controls/>
             <div className="dev-code-label">
               <AuronixMark />
               <span>

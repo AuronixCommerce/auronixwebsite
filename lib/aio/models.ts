@@ -1,5 +1,5 @@
 export const AIO_MODELS = [
-  { id: "aio-one", name: "AIO One", label: "Classic · relaxed pace", description: "The classic Auronix assistant, with a slower, easier-to-follow reply pace." },
+  { id: "aio-one", name: "AIO One", label: "Considered · concise", description: "More preparation, a focused answer, and normal-speed text. Actual response time varies with the question." },
   {
     id: "aio-2",
     name: "AIO 2",

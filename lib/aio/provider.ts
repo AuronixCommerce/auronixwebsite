@@ -159,7 +159,7 @@ class GroqAioProvider implements AIProvider {
       temperature: Math.min(Math.max(request.temperature ?? 0.2, 0), 1),
       max_completion_tokens: Math.min(Math.max(request.maxTokens, 120), 4000),
       ...(model.startsWith("openai/gpt-oss-")
-        ? { reasoning_effort: "medium" as const, include_reasoning: false }
+        ? { reasoning_effort: request.reasoningEffort || "medium" as const, include_reasoning: false }
         : {}),
     };
   }

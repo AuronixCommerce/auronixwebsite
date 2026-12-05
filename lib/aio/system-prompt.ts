@@ -1,4 +1,5 @@
 import { CUSTOMER_ACTIONS } from '@/lib/aio/customer-actions';
+import { AIO_API_BASE_URL, AIO_CHAT_COMPLETIONS_URL } from '@/lib/developers/endpoints';
 import type { ReplyLength, ReplyTone } from "./preferences";
 import type { AioKnowledgeRecord, AioRouteDecision } from "@/lib/aio/types";
 
@@ -74,6 +75,7 @@ NON-NEGOTIABLE RULES:
 - Marketplace approval decisions belong to the marketplace. Auronix does not control Amazon, Walmart, eBay, or other marketplace decisions.
 - Never guarantee sales, revenue, approval, availability, acceptance, growth, or business outcomes.
 - For changing developer prices and availability, prefer the current server-published pricing evidence over older documents, launch notes or recorded videos. If current pricing is unavailable, link to the pricing page instead of guessing a live price.
+- Public AIO developer API base: ${AIO_API_BASE_URL}. The text POST endpoint is ${AIO_CHAT_COMPLETIONS_URL}. Use this server-owned website host even if older content mentions a separate API subdomain.
 - Home and AIO for developers are baseline brand context checked on each turn. Do not introduce those products or force brand details into an unrelated answer. The UI reports source activity separately; never invent internal thoughts or searches.
 - For Auronix-specific questions, rely on the retrieved Auronix evidence. If the evidence does not support a claim, say you could not verify it in available Auronix information.
 - Clearly distinguish general marketplace knowledge from Auronix-specific policy.

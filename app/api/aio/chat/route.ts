@@ -404,8 +404,9 @@ export async function POST(request: Request) {
   }
 
   const preferences = parsed.data.preferences;
+  const consideredMode = preferences?.model === 'aio-one';
   const replyLength =
-    preferences?.replyLength ||
+    (consideredMode && preferences?.replyLength !== 'detailed' ? 'brief' : preferences?.replyLength) ||
     (["adaptive", "brief", "detailed"].includes(String(settings.aioReplyLength))
       ? (settings.aioReplyLength as "adaptive" | "brief" | "detailed")
       : "adaptive");
@@ -415,12 +416,14 @@ export async function POST(request: Request) {
       ? (settings.aioTone as "professional" | "friendly" | "direct")
       : "professional");
   const decision = routeAioQuery(latestUserMessage, messages, pathname);
-  const maxResponseTokens = safeNumber(
+  const configuredResponseTokens = safeNumber(
     settings.aioMaxResponseTokens,
     1600,
     200,
     3000,
   );
+  // Reasoning and final text share the provider's completion budget; honor the administrator's limit.
+  const maxResponseTokens = configuredResponseTokens;
   const knowledgeEnabled = settings.knowledgeEnabled !== false;
 
   const records = buildDynamicRecords(
@@ -452,7 +455,7 @@ export async function POST(request: Request) {
   const memoryMatch = isDeveloperTopic(decision.retrievalQuery) || /\b(?:auronixdirect|amazon store|amazon storefront)\b/i.test(latestUserMessage)
     ? null : findPremadeAnswer(latestUserMessage);
 
-  if (memoryMatch && !decision.continuation && replyLength !== "detailed") {
+  if (memoryMatch && !consideredMode && !decision.continuation && replyLength !== "detailed") {
     return streamResponse(async (send) => {
       send({ type: "message_start", requestId });
       send({ type: "status", label: "Found in Auronix knowledge" });
@@ -566,13 +569,14 @@ export async function POST(request: Request) {
         label: "Application verification required",
       });
     } else {
-      send({ type: "status", label: "AIO is analyzing…" });
+      send({ type: "status", label: consideredMode ? "Preparing a concise answer…" : "AIO is analyzing…" });
     }
 
     try {
       for await (const part of provider.stream({
         messages: providerMessages,
         maxTokens: maxResponseTokens,
+        reasoningEffort: consideredMode ? 'high' : 'medium',
         signal,
         temperature:
           typeof settings.aioTemperature === "number"

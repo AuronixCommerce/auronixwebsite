@@ -77,6 +77,7 @@ export type AioProviderRequest = {
   messages: AioProviderMessage[];
   maxTokens: number;
   temperature?: number;
+  reasoningEffort?: 'low' | 'medium' | 'high';
   model?: string;
   fallbackModel?: string;
   signal?: AbortSignal;

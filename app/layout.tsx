@@ -20,7 +20,10 @@ import './feedback-experience.css';
 import './aio-next.css';
 import './footer-experience.css';
 import './booking-experience.css';
+import './spatial-experience.css';
+import './chat-comfort.css';
 import { MotionRuntime } from '@/components/site/motion-runtime';
+import { SpatialWorld } from '@/components/site/spatial-world';
 
 
 
@@ -278,7 +281,7 @@ export default async function RootLayout({
               'var(--ac-font-sans)',
           }}
         >
-          <ThemeProvider><MaintenanceRefresh serverPath={pathname} blocked={true} /><MaintenanceShell
+          <ThemeProvider><SpatialWorld /><MaintenanceRefresh serverPath={pathname} blocked={true} /><MaintenanceShell
             globalActive={
               globalActive
             }
@@ -339,6 +342,7 @@ export default async function RootLayout({
         }}
       >
         <ThemeProvider>
+          <SpatialWorld />
           <MotionRuntime />
           <PwaRuntime />
           <MaintenanceRefresh serverPath={pathname} blocked={false} />

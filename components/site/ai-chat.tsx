@@ -1,6 +1,8 @@
 "use client";
 import {onAuthStateChanged} from 'firebase/auth';
 import {ChatHistoryDialog} from './chat-history-dialog';
+import {SpatialStage} from './spatial-stage';
+import {followChatScroll} from '@/lib/aio/scroll';
 import type {SavedConversationSelection} from './saved-chat-list';
 import {BROWSER_HISTORY_EVENT,LEGACY_CHAT_STORAGE_KEY,activeBrowserConversation,freshBrowserConversation,rememberBrowserConversation,forgetBrowserConversation,clearBrowserConversations,migrateLegacyBrowserConversations} from '@/lib/aio/browser-history';
 import { VerificationCode } from "@/components/ui/verification-code";
@@ -197,7 +199,17 @@ export function AIChat({
         "--ac-chat-viewport-top",
         `${viewport?.offsetTop ?? 0}px`,
       );
+      if(windowRef.current)windowRef.current.dataset.keyboard=String(Boolean(viewport&&window.innerHeight-viewport.height>120));
+      const messages=windowRef.current?.querySelector<HTMLElement>('.aio-messages[data-follow-output=true]');
+      if(messages)messages.scrollTo({top:messages.scrollHeight,behavior:'auto'});
     };
+    resize();
+    viewport?.addEventListener('resize',resize);viewport?.addEventListener('scroll',resize);window.addEventListener('resize',resize);
+    return()=>{viewport?.removeEventListener('resize',resize);viewport?.removeEventListener('scroll',resize);window.removeEventListener('resize',resize);root.style.removeProperty('--ac-chat-viewport-height');root.style.removeProperty('--ac-chat-viewport-top');};
+  },[open,presentation]);
+
+  useEffect(()=>{
+    if(!open)return;
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (document.querySelector('[role="alertdialog"], [data-aio-history]')) return;
@@ -207,17 +219,9 @@ export function AIChat({
         else if (presentation !== "page") setOpen(false);
       }
     };
-    resize();
-
-    viewport?.addEventListener("resize", resize);
-    viewport?.addEventListener("scroll", resize);
     document.addEventListener("keydown", escape);
     return () => {
-      viewport?.removeEventListener("resize", resize);
-      viewport?.removeEventListener("scroll", resize);
       document.removeEventListener("keydown", escape);
-      root.style.removeProperty("--ac-chat-viewport-height");
-      root.style.removeProperty("--ac-chat-viewport-top");
     };
   }, [open, settingsOpen, transcriptOpen, transcriptBusy, customerAction, presentation]);
 
@@ -272,6 +276,7 @@ export function AIChat({
   const [quickIndex, setQuickIndex] = useState(-1);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const previousScrollTop=useRef(0);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -1531,18 +1536,20 @@ export function AIChat({
                 <div
                   className="aio-messages"
                   ref={scrollRef}
+                  data-follow-output={stickToBottom}
                   onScroll={(event) => {
                     const el = event.currentTarget;
-                    setStickToBottom(
-                      el.scrollHeight - el.scrollTop - el.clientHeight < 100,
-                    );
+                    const top=el.scrollTop;
+                    const previous=previousScrollTop.current,height=el.scrollHeight,viewport=el.clientHeight;
+                    setStickToBottom(following=>followChatScroll(top,previous,height,viewport,following));
+                    previousScrollTop.current=top;
                   }}
                 >
                   {!messages.length && !visibleAnswer && !error && (
                     <div className="aio-welcome">
-                      <span className="aio-welcome-mark">
+                      {presentation==='page'?<SpatialStage kind="intelligence" size="mini" className="spatial-chat-object"/>:<span className="aio-welcome-mark">
                         <AuronixMark />
-                      </span>
+                      </span>}
                       <span className="aio-eyebrow">
                         YOUR AURONIX WORKSPACE
                       </span>

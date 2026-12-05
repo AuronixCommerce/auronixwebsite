@@ -2,15 +2,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Copy, Check } from "lucide-react";
+import { AIO_CHAT_COMPLETIONS_URL } from '@/lib/developers/endpoints';
 const samples = {
-  cURL: `curl https://auronixcommerce.com/api/aio/v1/chat/completions \\\n  -H "Authorization: Bearer $AIO_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: order-summary-001" \\\n  -d '{
+  cURL: `curl ${AIO_CHAT_COMPLETIONS_URL} \\\n  -H "Authorization: Bearer $AIO_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: order-summary-001" \\\n  -d '{
     "model": "aio-2-fast",
     "messages": [{"role": "user", "content": "Explain wholesale sourcing."}],
     "max_completion_tokens": 4096
   }'`,
   JavaScript: `// Server-side only. Keep your API key out of browser code.
 const response = await fetch(
-  "https://auronixcommerce.com/api/aio/v1/chat/completions",
+  "${AIO_CHAT_COMPLETIONS_URL}",
   {
     method: "POST",
     headers: {
@@ -31,7 +32,7 @@ console.log(result.choices[0].message.content, result.billing);`,
   Python: `# Server-side only. pip install requests
 import os, uuid, requests
 response = requests.post(
-    "https://auronixcommerce.com/api/aio/v1/chat/completions",
+    "${AIO_CHAT_COMPLETIONS_URL}",
     headers={
         "Authorization": "Bearer " + os.environ["AIO_API_KEY"],
         "Idempotency-Key": str(uuid.uuid4()),

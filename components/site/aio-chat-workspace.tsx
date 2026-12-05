@@ -76,11 +76,11 @@ export function AioChatWorkspace() {
 
   return <div className="aio-workspace">
     <a href="#main-content" className="ac-skip">Skip to chat</a>
-    {!mobile && <aside className="aio-workspace-sidebar" aria-label="AIO workspace navigation">{sidebar}</aside>}
+    {!mobile && <aside className="aio-workspace-sidebar" data-history-open={historyOpen} aria-label="AIO workspace navigation">{sidebar}</aside>}
     {mobile && <Dialog.Root open={historyOpen} onOpenChange={setHistoryOpen}>
       <Dialog.Portal>
         <Dialog.Overlay className="aio-history-overlay"/>
-        <Dialog.Content className="aio-workspace-sidebar aio-history-drawer" data-aio-history onCloseAutoFocus={() => {
+        <Dialog.Content className="aio-workspace-sidebar aio-history-drawer" data-history-open="true" data-aio-history onCloseAutoFocus={() => {
           if (pendingSearch.current) {
             pendingSearch.current = false;
             requestAnimationFrame(() => openSearch());

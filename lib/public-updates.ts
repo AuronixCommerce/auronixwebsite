@@ -1,6 +1,13 @@
 export type PublicRelease = { id:string;version:string;title:string;summary:string;releaseDate:number;features:string[];fixes:string[];improvements:string[] };
 
 export const PUBLIC_RELEASES:PublicRelease[]=[{
+  id:'auronix-spatial-2026-12-05',version:'December 2026 · Experience update',releaseDate:Date.UTC(2026,11,5),
+  title:'A little more dimension. A lot more flow.',
+  summary:'A new visual world across Auronix, with more comfortable chat and a considered, concise AIO One.',
+  features:['Explore page-specific 3D scenes, floating product objects, orbital O marks and connected networks.','AIO One combines more preparation with focused, concise final replies.','Pause 3D motion whenever you like; reduced-motion and data-saving preferences are respected.'],
+  fixes:['Chat layouts adapt more comfortably to smaller screens and the mobile keyboard.','Read older messages without incoming text pulling you away, then return with Latest reply.','Conversation history uses its available space with clearer scrolling.'],
+  improvements:['AIO One spends its preparation on a concise answer, with normal-speed text instead of a slow typewriter effect.','Public developer API examples use auronixcommerce.com directly.'],
+},{
   id:"auronix-experience-2026-12",version:"December 2026",releaseDate:Date.UTC(2026,11,2),
   title:"A clearer way to work with Auronix.",
   summary:"More space for your questions, easier ways to find your next step, and a refreshed experience wherever you visit us.",
