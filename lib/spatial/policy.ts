@@ -1,6 +1,4 @@
 export type SpatialKind = 'commerce' | 'supply' | 'intelligence' | 'developer' | 'marketplace' | 'knowledge' | 'operations';
-export const SPATIAL_EVENT = 'auronix-spatial-preference';
-export const SPATIAL_STORAGE = 'auronix-spatial-paused';
 
 export function spatialKind(path: string): SpatialKind {
   if (/^\/aio\/developers(?:\/|$)/.test(path)) return 'developer';

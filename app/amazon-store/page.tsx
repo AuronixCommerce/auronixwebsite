@@ -24,7 +24,7 @@ export default function AmazonStorePage() {
       </div>
       <aside className="amazon-store-card" aria-label="AuronixDirect storefront">
         <div className="amazon-card-top"><AuronixMark /><span>AURONIX COMMERCE LLC</span><ShoppingBag size={22} /></div>
-        <SpatialStage kind="marketplace" size="mini" className="spatial-amazon-object" controls/>
+        <SpatialStage kind="marketplace" size="mini" className="spatial-amazon-object"/>
         <div className="amazon-card-center"><span>FIND US ON</span><AmazonBadge /><h2>AuronixDirect</h2><p>Browse. Choose. Make it yours.</p></div>
         <a href={AMAZON_STORE_URL} target="_blank" rel="noopener noreferrer" className="amazon-card-link"><span>amazon.com/shops/AuronixDirect</span><ArrowUpRight size={22} /><span className="sr-only"> (opens a new tab)</span></a>
       </aside>

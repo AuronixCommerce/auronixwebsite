@@ -1,10 +1,17 @@
 export type PublicRelease = { id:string;version:string;title:string;summary:string;releaseDate:number;features:string[];fixes:string[];improvements:string[] };
 
 export const PUBLIC_RELEASES:PublicRelease[]=[{
+  id:'autoplay-scenes-2026-12-07',version:'December 2026 · Motion update',releaseDate:Date.UTC(2026,11,7),
+  title:'Business scenes, now in motion.',
+  summary:'Automatic, clearer movement explains the task behind each scene.',
+  features:['Parcels travel from source toward the marketplace, and AIO API request packets move between application, infrastructure and response.','Appointment scenes animate their clock hands and calendar selection; document scenes show information being reviewed.'],
+  fixes:['Removed scene play/pause controls and the saved pause setting that could stop every illustration.','Typing in a form no longer freezes page illustrations.','A lightweight animated diagram remains available while the full scene loads.'],
+  improvements:['Larger scene drawings on smaller screens.','Page motion starts automatically and resumes when you return to the page.'],
+},{
   id:'auronix-spatial-2026-12-05',version:'December 2026 · Experience update',releaseDate:Date.UTC(2026,11,5),
   title:'A scene for every task.',
   summary:'Purpose-built business illustrations bring the right context to each part of Auronix, alongside a more comfortable AIO workspace.',
-  features:['Explore sourcing, catalog, appointment and developer scenes designed around the page you are using.','AIO One combines more preparation with focused, concise final replies.','Pause scene motion whenever you like; reduced-motion and data-saving preferences are respected.'],
+  features:['Explore sourcing, catalog, appointment and developer scenes designed around the page you are using.','AIO One combines more preparation with focused, concise final replies.','Page-specific motion starts automatically, with lighter movement for reduced-motion settings.'],
   fixes:['Scene drawings stay inside their sections while scrolling.','Repeated logo objects and blanket text-blur entrance effects have been removed.','Hidden upload fields no longer widen supplier forms.'],
   improvements:['Business artwork uses sharp vector projection on phones and browsers without WebGL.','AIO One displays its concise answer at normal speed after preparation.','Public developer API examples use auronixcommerce.com directly.'],
 },{

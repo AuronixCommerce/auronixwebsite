@@ -77,7 +77,7 @@ export default function Page() {
             </p>
           </div>
           <div className="dev-hero-code">
-            <SpatialStage kind="developer" size="mini" className="spatial-developer-object" controls/>
+            <SpatialStage kind="developer" size="mini" className="spatial-developer-object"/>
             <div className="dev-code-label">
               <AuronixMark />
               <span>

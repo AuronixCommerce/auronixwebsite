@@ -47,7 +47,7 @@ export default function AioPage() {
           AIO is not presented as a foundation model trained or hosted by Auronix.
         </span>
       </section>
-      <div className="ax-wrap"><SpatialStage kind="intelligence" controls className="spatial-aio-hero"/><AioNextPreview /></div>
+      <div className="ax-wrap"><SpatialStage kind="intelligence" className="spatial-aio-hero"/><AioNextPreview /></div>
       <section className="ax-wrap ax-section" id="aio-modes">
         <div className="ax-section-heading">
           <div>
