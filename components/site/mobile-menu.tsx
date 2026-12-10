@@ -10,6 +10,7 @@ import { openAio } from "@/lib/aio-selection";
 import { AuronixMark } from "./auronix-mark";
 import { AmazonLink } from "./amazon-link";
 import { ThemeToggle } from "./theme-toggle";
+import { SnuzeiiiiBrand } from "./snuzeiiii-brand";
 import { DeveloperLogo } from "@/components/developers/brand";
 
 const groupIcons = [Building2, Handshake, Handshake, BookOpen];
@@ -40,6 +41,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
           {[{href:"/",label:"Home",Icon:House},{href:"/solutions",label:"Solutions",Icon:Handshake},{href:"/support",label:"Support",Icon:LifeBuoy}].map(({href,label,Icon}) => <Link key={href} href={href} onClick={onClose} aria-current={pathname===href?"page":undefined}><Icon size={21}/><span>{label}</span></Link>)}
         </div>
         <Link href="/aio/developers" className="mobile-menu-developer" onClick={onClose} aria-current={pathname?.startsWith('/aio/developers')?"page":undefined}><DeveloperLogo/><span><Code2 size={15}/> Explore the developer platform</span></Link>
+        <Link href="/snuzeiiii" className="mobile-menu-snuzeiiii" onClick={onClose} aria-current={pathname==='/snuzeiiii'?"page":undefined}><span className="sn-mobile-brand-row"><SnuzeiiiiBrand/><span className="sn-free-tag">FREE</span></span><span className="sn-mobile-caption"><Search size={15}/> Smart search. AIO Overviews.</span></Link>
         <div className="mobile-menu-groups">{NAV_GROUPS.map((group,index) => {const Icon=groupIcons[index] || BookOpen;const active=expanded===group.title;return <section key={group.title}>
           <button type="button" aria-expanded={active} aria-controls={`mobile-group-${index}`} onClick={()=>setExpanded(active?null:group.title)}><Icon size={18}/><span>{group.title}</span><ChevronDown size={17}/></button>
           <div id={`mobile-group-${index}`} hidden={!active}>{group.paths.map(path=>{const page=pageFor(path);return page?<Link key={path} href={path} onClick={onClose} aria-current={pathname===path?"page":undefined}>{page.title}</Link>:null;})}</div>
