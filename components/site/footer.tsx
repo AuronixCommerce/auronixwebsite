@@ -189,7 +189,7 @@ export function Footer() {
 
   const groups = [
     { title: "Commerce & partners", links: [["/solutions", "What we do"], ["/amazon-store", "AuronixDirect on Amazon"], ["/supplier", "Become a supplier"], ["/supplier/track", "Supplier workspace"], ["/seller", "Seller access"], ["/partnership-call", "Book a partnership call"]] },
-    { title: "AIO & discovery", links: [["/snuzeiiii", "Snuzeiiii · Free search"],["/aio", "Meet AIO"], ["/aio/3", "AIO 3 · Coming soon"], ["/aio/chat", "Open chat workspace"], ["/aio/developers", "AIO for developers"], ["/aio/developers/console", "Developer console"], ["/whats-new", "What’s new"]] },
+    { title: "AIO & discovery", links: [["/account", "Your Auronix account"],["/snuzeiiii", "Snuzeiiii · Free search"],["/aio", "Meet AIO"], ["/aio/3", "AIO 3 · Coming soon"], ["/aio/chat", "Open chat workspace"], ["/aio/developers", "AIO for developers"], ["/aio/developers/console", "Developer console"], ["/whats-new", "What’s new"]] },
     { title: "Company & help", links: [["/about", "About Auronix"], ["/company-verification", "Company verification"], ["/guides", "Video guides"], ["/help", "Help center"], ["/support/contact", "Contact support"], ["/status", "Service status"]] },
   ];
   return (

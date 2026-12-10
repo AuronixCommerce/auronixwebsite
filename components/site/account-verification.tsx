@@ -1,0 +1,6 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { applyActionCode } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+export function AccountVerification(){const [status,setStatus]=useState(''),[busy,setBusy]=useState(false);async function verify(){const code=new URLSearchParams(location.search).get('code');if(!code){setStatus('This verification link is incomplete. Request a new link from your account.');return;}setBusy(true);try{await applyActionCode(auth,code);await auth.currentUser?.reload();history.replaceState({},'','/account/verify');setStatus('Your email is verified. You can now sign in to your Auronix account.');}catch{setStatus('This link is invalid, expired or already used. Try signing in, or request a new verification email.');}finally{setBusy(false);}}return <section className="aa-verify ax-wrap"><img src="/snuzeiiii/mark.svg" width="52" height="52" alt=""/><h1>Verify your email.</h1><p>Confirm this email address for your Auronix account.</p><button onClick={verify} disabled={busy}>{busy?'Verifying…':'Verify email address'}</button>{status&&<p role="status">{status}</p>}<Link href="/account">Continue to account</Link></section>;}
