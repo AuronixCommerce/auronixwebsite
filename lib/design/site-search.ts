@@ -5,6 +5,7 @@ import pageContent from './public-search.json';
 import { fuzzyScore, normalizeSearch } from './search-score';
 export type SiteSearchItem = {id:string;title:string;description:string;href:string;category:'Pages'|'Services'|'Answers'|'Policies'};
 const descriptions:Record<string,string>={
+ '/snuzeiiii':'Snuzeiiii is our free search engine with AIO Overviews, website, image, news and video searches, source links, filters and saved finds.',
  '/':'Florida-based wholesale sourcing, supplier partnerships and U.S. marketplace operations.',
  '/aio/developers':'AIO developer accounts, model pricing, API keys, credits and integration documentation.',
  '/aio/developers/console':'Manage your API access, keys, wallet and usage in the developer console.',

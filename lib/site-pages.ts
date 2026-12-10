@@ -21,6 +21,7 @@ export type SitePageDefinition = {
 };
 
 export const SITE_PAGES: SitePageDefinition[] = [
+  { id: 'snuzeiiii', path: '/snuzeiiii', title: 'Snuzeiiii — Free Search with AIO', category: 'Company', section: 'company' },
   { id: 'amazon-store', path: '/amazon-store', title: 'AuronixDirect Amazon Store', category: 'Commerce', section: 'commerce' },
   { id: 'video-guide', path: '/guide', title: 'Meet Auronix — Video Guide', category: 'Support', section: 'support' },
   {

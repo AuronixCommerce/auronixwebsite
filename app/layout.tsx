@@ -1,5 +1,6 @@
 import { MaintenanceRefresh } from '@/components/site/maintenance-refresh';
 import './globals.css';
+import './snuzeiiii/snuzeiiii.css';
 import './partner-platform.css';
 import './developer-platform.css';
 import './mobile-responsive.css';
