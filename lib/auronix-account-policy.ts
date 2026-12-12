@@ -26,9 +26,5 @@ export function accountApplicationPath(raw: unknown) {
  return safe.startsWith('/')&&!safe.startsWith('//')&&!safe.startsWith('/account')?safe:'/aio/chat';
 }
 export function snuzeiiiiSignInURL(next='/aio/chat') {
- const callback=new URL('https://auronixcommerce.com/account/callback');
- callback.searchParams.set('next',accountApplicationPath(next));
- const url=new URL('https://snuzeiiii.auronixcommerce.com/account');
- url.searchParams.set('returnTo',callback.href);
- return url.href;
+ return '/api/account/snuzeiiii/start?next='+encodeURIComponent(accountApplicationPath(next));
 }
