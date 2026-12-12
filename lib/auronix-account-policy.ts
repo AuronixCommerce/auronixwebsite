@@ -15,3 +15,20 @@ export function accountStatusBlocked(profile: any, disabled = false) {
 export function recentAccountAuthentication(authTime: unknown, now = Date.now()) {
   return typeof authTime === 'number' && authTime * 1000 <= now + 30000 && now - authTime * 1000 < 5 * 60 * 1000;
 }
+
+// Only the first-party identity app may establish the shared identity session.
+export function trustedAccountOrigin(request: Request) {
+ const origin=request.headers.get('origin');
+ return origin===new URL(request.url).origin || origin==='https://snuzeiiii.auronixcommerce.com';
+}
+export function accountApplicationPath(raw: unknown) {
+ const safe=accountReturnPath(raw);
+ return safe.startsWith('/')&&!safe.startsWith('//')&&!safe.startsWith('/account')?safe:'/aio/chat';
+}
+export function snuzeiiiiSignInURL(next='/aio/chat') {
+ const callback=new URL('https://auronixcommerce.com/account/callback');
+ callback.searchParams.set('next',accountApplicationPath(next));
+ const url=new URL('https://snuzeiiii.auronixcommerce.com/account');
+ url.searchParams.set('returnTo',callback.href);
+ return url.href;
+}

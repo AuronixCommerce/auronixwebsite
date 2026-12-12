@@ -1,13 +1,14 @@
 'use client';
+import { SnuzeiiiiSignIn } from '@/components/site/snuzeiiii-sign-in';
 import {RouteArtwork} from '@/components/site/route-artwork';
 import { userFacingError } from '@/lib/user-facing-error';
 import { Spinner } from '@/components/design/primitives';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { AuronixMark } from '@/components/site/auronix-mark';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getData } from '@/lib/firebase-db';
 import type { UserProfile } from '@/lib/types';
@@ -24,6 +25,8 @@ import {
 export default function SellerLoginPage() {
   const router = useRouter();
 
+  const [identityReady,setIdentityReady]=useState(false);
+  useEffect(()=>onAuthStateChanged(auth,user=>setIdentityReady(!!user)),[]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -37,7 +40,7 @@ export default function SellerLoginPage() {
   } | null>(null);
 
   const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>
+    event: FormEvent<HTMLFormElement>, useIdentity=false
   ) => {
     event.preventDefault();
 
@@ -48,7 +51,7 @@ export default function SellerLoginPage() {
     setRestriction(null);
 
     try {
-      const result =
+      const result = useIdentity && auth.currentUser ? {user:auth.currentUser} :
         await signInWithEmailAndPassword(
           auth,
           email.trim(),
@@ -165,7 +168,7 @@ export default function SellerLoginPage() {
           </p>
         </div>
 
-        <form
+        <SnuzeiiiiSignIn next="/seller/login"/>{identityReady && <button type="button" className="sn-identity-button" disabled={loading} onClick={()=>void handleSubmit({preventDefault(){}} as any,true)}>Continue with signed-in account</button>}<form
           onSubmit={handleSubmit}
           className="ac-content-panel p-8 space-y-5"
         >

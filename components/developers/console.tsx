@@ -1,4 +1,5 @@
 "use client";
+import { SnuzeiiiiSignIn } from "@/components/site/snuzeiiii-sign-in";
 import {RouteArtwork} from '@/components/site/route-artwork';
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -278,7 +279,7 @@ export function DeveloperConsole() {
                   Create account
                 </button>
               </div>
-              <h2>{signup ? "Start building with AIO." : "Welcome back."}</h2>
+              <h2>{signup ? "Start building with AIO." : "Welcome back."}</h2><SnuzeiiiiSignIn next="/aio/developers/console"/>
               {signup && (
                 <label>
                   Your name

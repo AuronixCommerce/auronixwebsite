@@ -50,7 +50,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
       </nav>
       <div className="mobile-menu-footer">
         <div className="mobile-menu-utilities"><button type="button" onClick={()=>launch(()=>openAio('How can Auronix Commerce help me?'))}><AuronixMark/>Ask AIO</button><ThemeToggle showLabel/></div>
-        <div className="mobile-menu-account"><Link href="/supplier" onClick={onClose}>Become a supplier</Link><Link href="/account" onClick={onClose}>Sign in</Link></div>
+        <div className="mobile-menu-account"><Link href="/supplier" onClick={onClose}>Become a supplier</Link><Link href="/account" onClick={onClose}>Sign in with Snuzeiiii</Link></div>
       </div>
     </DialogContent>
   </Dialog>;

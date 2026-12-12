@@ -1,4 +1,5 @@
 'use client';
+import { SnuzeiiiiSignIn } from '@/components/site/snuzeiiii-sign-in';
 
 import { AnimatedNumber, StatusBadge } from '@/components/design/primitives';
 import { useEffect, useState } from 'react';
@@ -143,7 +144,7 @@ export default function PartnerPortalPage() {
                 this portal.
               </p>
 
-              <div className="flex flex-col gap-3 sm:flex-row sm:justify-center"><Link href="/seller/login"><Button>Seller login</Button></Link><Link href="/seller/apply"><Button variant="outline">Create seller account</Button></Link></div>
+              <SnuzeiiiiSignIn next="/partner-portal"/><div className="flex flex-col gap-3 sm:flex-row sm:justify-center"><Link href="/seller/login"><Button>Seller login</Button></Link><Link href="/seller/apply"><Button variant="outline">Create seller account</Button></Link></div>
             </div>
           </Reveal>
         </Section>

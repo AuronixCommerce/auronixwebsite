@@ -1,12 +1,13 @@
 'use client';
+import { SnuzeiiiiSignIn } from '@/components/site/snuzeiiii-sign-in';
 import {RouteArtwork} from '@/components/site/route-artwork';
 import { VerificationCode } from '@/components/ui/verification-code';
 import { userFacingError } from '@/lib/user-facing-error';
 import { Spinner } from '@/components/design/primitives';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { auth } from '@/lib/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { getData } from '@/lib/firebase-db';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/hooks/use-toast';
@@ -19,6 +20,8 @@ import type { UserProfile } from '@/lib/types';
 import { AuronixMark } from '@/components/site/auronix-mark';
 
 export default function AdminLoginPage() {
+  const [identityReady,setIdentityReady]=useState(false);
+  useEffect(()=>onAuthStateChanged(auth,user=>setIdentityReady(!!user)),[]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,7 +31,7 @@ export default function AdminLoginPage() {
 
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>, useIdentity=false) => {
     e.preventDefault();
 
     if (loading) return;
@@ -46,7 +49,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      const result = await signInWithEmailAndPassword(
+      const result = useIdentity && auth.currentUser ? {user:auth.currentUser} : await signInWithEmailAndPassword(
         auth,
         email.trim(),
         password
@@ -183,7 +186,7 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
-        <form
+        <SnuzeiiiiSignIn next="/admin/login"/>{identityReady && !mfaRequired && <button type="button" className="sn-identity-button" disabled={loading} onClick={()=>void handleSubmit({preventDefault(){}} as any,true)}>Continue with signed-in account</button>}<form
           onSubmit={handleSubmit}
           className="space-y-5 ac-content-panel p-8"
         >
