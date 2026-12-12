@@ -1,3 +1,4 @@
+import { isPartnerTopic, isSnuzeiiiiTopic } from './ecosystem-knowledge';
 import type { AioAction, AioRouteDecision, AioSource } from '@/lib/aio/types';
 
 const INTERNAL_ROUTE_RE = /^\/(?!\/)[a-zA-Z0-9/_?=&%#.-]*$/;
@@ -17,6 +18,10 @@ export function buildAioActions(
   sources: AioSource[]
 ): AioAction[] {
   const actions: Array<AioAction | null> = [];
+  const query=decision.retrievalQuery;
+  if(isPartnerTopic(query)&&sources.some(s=>s.route==='/partners'))return [internalAction('open-partners','View published partners','/partners')!];
+  if((isSnuzeiiiiTopic(query)||decision.intent==='account')&&/\b(?:accounts?|login|log in|sign[ -]?(?:in|up)|authoriz[a-z]*|email|password|verification)\b/i.test(query)&&sources.some(s=>s.route==='/account'))return [internalAction('open-account','Sign in or create an account','/account')!];
+  if(isSnuzeiiiiTopic(query)&&sources.some(s=>s.route==='/snuzeiiii'))return [internalAction('open-snuzeiiii','Explore Snuzeiiii','/snuzeiiii')!];
 
   if (decision.intent === 'application_tracking') {
     actions.push(internalAction('track-application', 'Track application', '/seller/application/track', 'tracking'));

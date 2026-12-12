@@ -1,3 +1,4 @@
+import { isEcosystemTopic } from './ecosystem-knowledge';
 import { isDeveloperTopic } from './developer-brand';
 import type { AioChatMessage, AioIntent, AioRouteDecision } from '@/lib/aio/types';
 
@@ -41,7 +42,7 @@ function classify(value: string): AioIntent {
     return 'navigation';
   }
 
-  if (isDeveloperTopic(value)) return 'auronix_information';
+  if (isDeveloperTopic(value)||isEcosystemTopic(value)) return 'auronix_information';
 
   if (includesAny(text, ['supplier', 'manufacturer', 'distributor', 'brand partnership', 'supply products', 'onboarding'])) {
     return 'supplier';
@@ -55,7 +56,7 @@ function classify(value: string): AioIntent {
     return 'catalog';
   }
 
-  if (includesAny(text, ['login', 'password', 'account', 'profile', 'sign in', 'reset password'])) {
+  if (includesAny(text, ['login', 'password', 'account', 'profile', 'sign in', 'reset password', 'sign up', 'signup', 'sign-up', 'log in', 'authorization', 'authorize', 'authorise', 'authentication'])) {
     return 'account';
   }
 
@@ -99,8 +100,9 @@ export function routeAioQuery(
   const continuation = CONTINUE_RE.test(latest);
   const previous = previousUserMessage(messages);
   const developerFollowup = !continuation && latest.length < 180 && isDeveloperTopic(previous) && /^(and\b|what about\b|how (?:much|many)\b|(?:pricing|prices?|costs?|billing|credits?|token limits?)\b)/i.test(latest);
-  const prior = continuation || developerFollowup ? previous : '';
-  const queryForIntent = developerFollowup ? `${prior}. ${latest}` : prior || latest;
+  const ecosystemFollowup=!continuation&&latest.length<180&&isEcosystemTopic(previous)&&(/\b(?:it|its|they|their|them|this|that)\b/i.test(latest)||/^(?:and\b|what about\b|pricing|prices?|cost|free|signup|sign up|log ?in)/i.test(latest));
+  const prior = continuation || developerFollowup || ecosystemFollowup ? previous : '';
+  const queryForIntent = developerFollowup || ecosystemFollowup ? `${prior}. ${latest}` : prior || latest;
   const intent = classify(queryForIntent);
   const trackingId = latest.match(TRACKING_ID_RE)?.[0]?.toUpperCase();
 

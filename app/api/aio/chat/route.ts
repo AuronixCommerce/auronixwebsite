@@ -1,3 +1,4 @@
+import { isEcosystemTopic, isPartnerTopic, publicPartnerKnowledge } from '@/lib/aio/ecosystem-knowledge';
 import { isDeveloperTopic } from "@/lib/aio/developer-brand";
 import { developerPricingKnowledge } from "@/lib/aio/developer-knowledge";
 import { getPricing } from "@/lib/developers/server";
@@ -432,6 +433,11 @@ export async function POST(request: Request) {
     knowledgeSnapshot.exists() ? knowledgeSnapshot.val() : {},
   );
 
+  if(knowledgeEnabled&&(isPartnerTopic(decision.retrievalQuery)||pathname==='/partners')){
+    try{const partners=await adminDb.ref('partners').get();records.push(...publicPartnerKnowledge(partners.val()));}
+    catch{records.push({id:'live:partner-directory-unavailable',title:'Partner listing availability',route:'/partners',visibility:'public',sourceType:'database',category:'partners',priority:5,content:'The current public partner directory could not be loaded in this turn. Do not present a named partner listing or its current details as verified. Offer the public /partners page.'});}
+  }
+
   if (knowledgeEnabled && isDeveloperTopic(decision.retrievalQuery)) {
     const livePricing = await getPricing().then(developerPricingKnowledge).catch(() => null);
     if (livePricing) records.push(livePricing);
@@ -452,7 +458,7 @@ export async function POST(request: Request) {
   const evidence = ranked.map((entry) => entry.record);
   const sources = evidence.map(knowledgeToSource);
   const actions = buildAioActions(decision, sources);
-  const memoryMatch = isDeveloperTopic(decision.retrievalQuery) || /\b(?:auronixdirect|amazon store|amazon storefront)\b/i.test(latestUserMessage)
+  const memoryMatch = isDeveloperTopic(decision.retrievalQuery) || isEcosystemTopic(decision.retrievalQuery) || decision.intent === 'account' || /\b(?:auronixdirect|amazon store|amazon storefront)\b/i.test(latestUserMessage)
     ? null : findPremadeAnswer(latestUserMessage);
 
   if (memoryMatch && !consideredMode && !decision.continuation && replyLength !== "detailed") {
