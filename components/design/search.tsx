@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useId,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {useRouter} from 'next/navigation';
-import {ArrowRight,ArrowUpRight,BookOpen,Code2,FileText,Search,X,ExternalLink,Sparkles,Globe,CheckCircle2,CornerDownLeft,Command} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,BookOpen,Code2,FileText,Search,X,ExternalLink,Sparkles,Globe,CheckCircle2,CornerDownLeft} from 'lucide-react';
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogClose} from '@/components/ui/dialog';
 import {AuronixMark} from '@/components/site/auronix-mark';
 import {rankSite,SITE_SEARCH_ITEMS,uniqueSearchItems,type SiteSearchItem} from '@/lib/design/site-search';
@@ -17,7 +17,7 @@ export function CommandPalette({initialQuery='',onClose}:{initialQuery?:string;o
  const ranked=useMemo(()=>rankSite(query,category,managed),[query,category,managed]);
  const key=category+'|'+query.trim().toLowerCase();
  const strong=Boolean(ranked[0]?.score>=16&&ranked[0].score-(ranked[1]?.score||0)>=6);
- const eligible=query.trim().length>=3&&!privateQuery(query)&&(!strong||force>0)&&(query.trim().split(/\s+/).length>=2||!ranked.length||force>0);
+ const eligible=query.trim().length>=3&&!privateQuery(query)&&(!strong||force>0);
  const activeAi=ai?.key===key?ai:null;
  const aiFinding=pending===key;
  const results=useMemo(()=>{
@@ -40,7 +40,7 @@ export function CommandPalette({initialQuery='',onClose}:{initialQuery?:string;o
    if(abort.signal.aborted)return;
    setPending(key);timeout=setTimeout(()=>abort.abort(),9000);
    try{
-    const res=await fetch('/api/site-search',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:abort.signal,body:JSON.stringify({query:query.trim(),category})});
+    const res=await fetch('/api/site-search',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:abort.signal,body:JSON.stringify({query:query.trim(),category,force:force>0})});
     if(!res.ok)throw Error('Search unavailable');
     const data=await res.json();
     if(abort.signal.aborted)return;
@@ -59,10 +59,10 @@ export function CommandPalette({initialQuery='',onClose}:{initialQuery?:string;o
  const status=aiFinding?'AIO is comparing pages…':activeAi?.mode==='ai'?'AI matching complete':query.trim()?'Website matches ready':'Explore Auronix';
  const aiMatched=activeAi?.mode==='ai'&&activeAi.ids.length>0;
  return <Dialog open={open} onOpenChange={value=>{if(!value)close();}}><DialogContent ref={panel} className="ax-search-dialog ax-intelligent-search" style={style} aria-describedby={`${listId}-description`}>
-  <header className="ax-search-heading"><span className="ax-search-brand"><AuronixMark/><i aria-hidden="true"/></span><div><span className="ax-search-eyebrow">AURONIX / INTELLIGENT SEARCH</span><DialogTitle>Find anything.</DialogTitle><DialogDescription id={`${listId}-description`}>Search by topic, page name, or ask where to go.</DialogDescription></div><DialogClose asChild><button type="button" aria-label="Close search"><X size={20}/></button></DialogClose></header>
+  <header className="ax-search-heading"><span className="ax-search-brand"><AuronixMark/><i aria-hidden="true"/></span><div><span className="ax-search-eyebrow">AURONIX / INTELLIGENT SEARCH</span><DialogTitle>Find anything.</DialogTitle><DialogDescription id={`${listId}-description`}>Search by topic, page name, or ask where to go. AI matching may send search terms to Groq; avoid private details.</DialogDescription></div><DialogClose asChild><button type="button" aria-label="Close search"><X size={20}/></button></DialogClose></header>
   <div className="ax-search-input-wrap"><Search size={22}/><input ref={inputRef} autoFocus type="search" role="combobox" aria-label="Search Auronix website" aria-autocomplete="list" aria-expanded={true} aria-controls={listId} aria-activedescendant={results[selected]?`${listId}-${selected}`:undefined} placeholder="What are you looking for?" value={query} maxLength={200} onChange={e=>changeQuery(e.target.value)} onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setSelected(n=>results.length?(n+(e.key==='ArrowDown'?1:-1)+results.length)%results.length:0);}else if(e.key==='Enter'){e.preventDefault();if(results[selected])choose(results[selected]);else if(query.trim())setForce(x=>x+1);}}}/>{query&&<button type="button" aria-label="Clear search" onClick={()=>{changeQuery('');inputRef.current?.focus();}}><X size={17}/></button>}</div>
   <div className="ax-search-intelligence" data-searching={aiFinding} data-matched={aiMatched}>
-   <span className="ax-search-orb" aria-hidden="true"><i/><Sparkles size={16}/></span><div><strong role="status">{status}</strong><small>{aiFinding?'Ranking relevant destinations from the website index':activeAi?.mode==='ai'?'Ranked by AIO from verified destinations':query.trim()?'Instant keyword and intent matching':'Powered by AIO and the website index'}</small></div>
+   <span className="ax-search-orb" aria-hidden="true"><i/><Sparkles size={16}/></span><div><strong role="status">{status}</strong><small>{aiFinding?'Ranking relevant destinations from the website index':activeAi?.mode==='ai'?(activeAi.ids.length?'Ranked by AIO from verified destinations':'No additional AI matches found'):query.trim()?'Instant keyword and intent matching':'Powered by AIO and the website index'}</small></div>
    {aiFinding?<span className="ax-search-dots" aria-hidden="true"><i/><i/><i/></span>:query.trim()&&!aiMatched&&!privateQuery(query)?<button type="button" onClick={()=>setForce(x=>x+1)}><Sparkles size={13}/> AI match</button>:activeAi?.mode==='ai'?<CheckCircle2 size={17}/>:<Globe size={17}/>}
    {aiFinding&&<span className="ax-search-scanline" aria-hidden="true"/>}
   </div>
