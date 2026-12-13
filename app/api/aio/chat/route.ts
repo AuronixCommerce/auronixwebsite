@@ -10,6 +10,7 @@ import {
 import { resolveAioModel } from "@/lib/aio/models";
 import { DEFAULT_AIO_SETTINGS } from "@/lib/aio/settings";
 import { randomUUID } from "crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -49,6 +50,7 @@ import type {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const messageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -376,14 +378,14 @@ export async function POST(request: Request) {
   }
 
   const saveHistory = parsed.data.preferences?.saveHistory !== false;
-  const titlePromise = saveHistory && parsed.data.preferences?.generateTitle === true
+  const titlePromise = () => saveHistory && parsed.data.preferences?.generateTitle === true
     ? generateConversationTitle(messages,request.signal).catch(()=>null) : Promise.resolve(null);
   if(parsed.data.preferences?.titleOnly){
     if(!saveHistory || parsed.data.preferences.generateTitle!==true)return NextResponse.json({error:'Invalid title request.'},{status:400});
-    return NextResponse.json({title:await titlePromise},{headers:{'Cache-Control':'private, no-store'}});
+    return NextResponse.json({title:await titlePromise()},{headers:{'Cache-Control':'private, no-store'}});
   }
   const finishHistory = async(send:(event:AioStreamEvent)=>void,answer:string,model:string,turnSources:AioSource[]=[])=>{
-    const generated=await titlePromise;
+    const generated=await titlePromise();
     let named:{title:string;source:'ai'|'manual';turns:number}|undefined=generated?{title:generated,source:'ai',turns:messages.filter(m=>m.role==='user').length}:undefined;
     if(identity && saveHistory){
       const saved=await saveAuthenticatedAioTurn({uid:identity.uid,conversationId:parsed.data.conversationId,requestId,userContent:latestUserMessage,assistantContent:answer,sourceIds:turnSources.map(source=>source.id),sources:turnSources,model,title:generated}).catch(error=>{console.error('[AIO history] Save failed:',error);return undefined;});
@@ -434,7 +436,7 @@ export async function POST(request: Request) {
     3000,
   );
   // Reasoning and final text share the provider's completion budget; honor the administrator's limit.
-  const maxResponseTokens = configuredResponseTokens;
+  const maxResponseTokens = Math.min(configuredResponseTokens, replyLength==='detailed'?2200:consideredMode?1200:replyLength==='brief'?650:1000);
   const knowledgeEnabled = settings.knowledgeEnabled !== false;
 
   const records = buildDynamicRecords(
@@ -458,8 +460,9 @@ export async function POST(request: Request) {
       ? retrieveAioKnowledge(decision.requiresRetrieval ? decision.retrievalQuery : "", records, {
           pathname,
           intent: decision.intent,
-          allRelevant: decision.requiresRetrieval,
-          limit: decision.requiresRetrieval ? undefined : 1,
+          allRelevant: false,
+          limit: decision.requiresRetrieval ? safeNumber(settings.aioRetrievalLimit,4,1,6) : 1,
+          maxContextChars: 9500,
           requiredRoutes: ["/", "/aio/developers"],
           allowAuthenticated: Boolean(identity),
         })
@@ -531,14 +534,16 @@ export async function POST(request: Request) {
     selectedText: parsed.data.context?.selectedText,
   });
 
-  const provider = createAioProvider({
-    model: resolveAioModel(preferences?.model, settings),
-    fallbackModel:
-      typeof settings.aioFallbackModel === "string"
-        ? settings.aioFallbackModel
-        : undefined,
-  });
+  const selectedModel=resolveAioModel(preferences?.model,settings);
+  const effectiveModel=selectedModel || process.env.AIO_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+  const fallbackModel=typeof settings.aioFallbackModel==='string' && settings.aioFallbackModel.trim() || process.env.AIO_FALLBACK_MODEL || (effectiveModel==='openai/gpt-oss-20b'?'openai/gpt-oss-120b':'openai/gpt-oss-20b');
+  const provider = createAioProvider({model:selectedModel,fallbackModel});
 
+  // Keep the latest user request intact; trim older context from the front.
+  const boundedMessages:AioChatMessage[]=[];
+  let historyBudget=8000;
+  for(let i=messages.length-1;i>=0;i--){const message=messages[i];if(i===messages.length-1){boundedMessages.unshift(message);continue;}if(historyBudget<200)break;const content=message.content.slice(0,Math.min(historyBudget,1800));boundedMessages.unshift({...message,content});historyBudget-=content.length;}
+  while(boundedMessages.length>1&&boundedMessages[0].role!=='user')boundedMessages.shift();
   const providerMessages = [
     {
       role: "system" as const,
@@ -550,7 +555,7 @@ export async function POST(request: Request) {
             supportPersonaInstructions(parsed.data.context.supportPersona)
           : ""),
     },
-    ...messages.map((message) => ({
+    ...boundedMessages.map((message) => ({
       role: message.role,
       content: message.content,
     })),
@@ -591,10 +596,13 @@ export async function POST(request: Request) {
     }
 
     try {
+      const deadline=startedAt+52000;
+      for(let round=0;round<2;round++){
+      try {
       for await (const part of provider.stream({
         messages: providerMessages,
         maxTokens: maxResponseTokens,
-        reasoningEffort: consideredMode ? 'high' : 'medium',
+        reasoningEffort: consideredMode ? 'high' : replyLength==='detailed'?'medium':'low',
         signal,
         onAttempt:attempt=>attempts.push(attempt),
         temperature:
@@ -610,6 +618,15 @@ export async function POST(request: Request) {
         send({ type: "token", token: part.token });
       }
 
+      break;
+      } catch(error) {
+        const delay=error instanceof AioProviderError && error.code==='rate_limited' ? (error.retryAfterMs ?? 0)+300 : 0;
+        if(round!==0||fullText||signal.aborted||delay<300||delay>35000||Date.now()+delay+7000>deadline)throw error;
+        send({type:'status',label:'AIO is waiting for capacity — reconnecting automatically…'});
+        await wait(delay,undefined,{signal});
+        send({type:'status',label:'AIO is preparing your answer…'});
+      }
+      }
       success = Boolean(fullText.trim());
 
       if (!success) {
