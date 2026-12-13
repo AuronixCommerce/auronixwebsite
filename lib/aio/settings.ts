@@ -16,6 +16,7 @@ export const DEFAULT_AIO_SETTINGS = {
   aioMaxResponseTokens: 1600,
   aioRetrievalLimit: 4,
   aioTemperature: 0.25,
+  aioEconomyMode: true,
   aioModel: "",
   aioFastModel: "openai/gpt-oss-20b",
   aioOneModel: "openai/gpt-oss-20b",
