@@ -5,7 +5,7 @@ const envNames = Array.from({ length: 5 }, (_, i) => "GROQ_API_KEY_" + (i + 1));
 const fakeKeys = envNames.map((_, i) => "test-groq-key-" + (i + 1));
 
 test.beforeEach(() => {
-  for (const [i, name] of envNames.entries()) process.env[name] = fakeKeys[i];
+  envNames.forEach((name, i) => { process.env[name] = fakeKeys[i]; });
 });
 
 test("loads primary and five configured backups without duplicates", () => {
