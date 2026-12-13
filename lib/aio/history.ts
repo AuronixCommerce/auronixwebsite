@@ -60,7 +60,7 @@ export async function saveAuthenticatedAioTurn(input: {
         content: input.assistantContent.slice(0, 16000),
         createdAt: now + 1,
         sourceIds: input.sourceIds.slice(0, 8),
-        sources: input.sources || [],
+        sources: JSON.parse(JSON.stringify(input.sources || [])),
         requestId: input.requestId || "",
         model: input.model || "",
         pinned: current?.messages?.[`${turnId}-assistant`]?.pinned === true,
