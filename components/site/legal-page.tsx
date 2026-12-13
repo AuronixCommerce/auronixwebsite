@@ -1,5 +1,6 @@
 'use client';
-import { API_PRIVACY_SUMMARY } from "@/lib/developers/terms";
+import { API_PRIVACY_SUMMARY, API_INTEGRATIONS_PRIVACY } from "@/lib/developers/terms";
+import { LEGAL_SERVICE_UPDATES, LEGAL_SERVICE_UPDATE_DATE } from "@/lib/legal-service-updates";
 
 import { DownloadPdfButton } from '@/components/documents/download-pdf-button';
 import { useEffect, useState } from 'react';
@@ -56,6 +57,7 @@ export function LegalPage({ slug, title, eyebrow, description }: LegalPageProps)
 
   const sections = [
     ...(content?.sections || []),
+    ...LEGAL_SERVICE_UPDATES[slug],
     ...(["terms", "privacy"].includes(slug)
       ? [
           {
@@ -65,7 +67,7 @@ export function LegalPage({ slug, title, eyebrow, description }: LegalPageProps)
                 : "AIO API, prepaid credits and manual payment approval",
             body:
               slug === "privacy"
-                ? API_PRIVACY_SUMMARY +
+                ? API_PRIVACY_SUMMARY + "\n\n" + API_INTEGRATIONS_PRIVACY +
                   "\n\nFull API privacy details: https://auronixcommerce.com/aio/developers/terms"
                 : "AIO API use is subject to the service-specific API Terms: https://auronixcommerce.com/aio/developers/terms. Developer access requires email verification and admin approval. Credits are prepaid; customers request a quote, receive payment instructions, submit a transfer reference, and wait for independent admin payment approval before credits are added. Live playground tests are charged at published API rates. The API Terms describe pricing, billing, refunds, availability, key security and privacy.",
           },
@@ -87,12 +89,13 @@ export function LegalPage({ slug, title, eyebrow, description }: LegalPageProps)
       <PageHeader eyebrow={eyebrow} title={title} description={description} />
 
       <Section className="border-t border-border">
-        {!loading && sections.length>0 && <div className="mb-7"><DownloadPdfButton title={title} source={`/${slug}`} markdown={`${description}\n\n${sections.map(s=>`## ${s.heading}\n\n${s.body}`).join('\n\n')}${lastUpdated?`\n\nLast updated: ${lastUpdated}`:''}`}/></div>}
+        <p className="mb-4 text-xs text-foreground-muted">Service clarifications added {LEGAL_SERVICE_UPDATE_DATE}. Original published sections remain in effect.</p>
+        {!loading && !error && Boolean(content?.sections?.length) && <div className="mb-7"><DownloadPdfButton title={title} source={`/${slug}`} markdown={`${description}\n\n${sections.map(s=>`## ${s.heading}\n\n${s.body}`).join('\n\n')}${lastUpdated?`\n\nOriginal document last updated: ${lastUpdated}`:''}\n\nService clarifications: ${LEGAL_SERVICE_UPDATE_DATE}`}/></div>}
         {loading ? (
           <LoadingState />
         ) : error ? (
-          <ErrorState />
-        ) : sections.length === 0 ? (
+          <><ErrorState /><p className="mt-4 text-sm text-foreground-muted">The original legal document could not be loaded. Please contact support before relying on an incomplete policy.</p></>
+        ) : !content?.sections?.length ? (
           <EmptyState
             title="This page is being updated."
             description="The content for this page is currently being prepared. Please check back soon."
