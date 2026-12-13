@@ -1521,6 +1521,13 @@ export function AIChat({
                     </button>
                   </div>
                 ))}
+                <div className="aio-setting-row">
+                  <div>
+                    <strong id="aio-setting-diagnostics">Share troubleshooting diagnostics</strong>
+                    <p>Allow authorized Auronix admins to review redacted questions and answers for up to 48 hours. Off by default. <Link href="/privacy">Privacy policy</Link></p>
+                  </div>
+                  <button type="button" role="switch" aria-checked={shareDiagnostics && preferences.rememberHistory} aria-labelledby="aio-setting-diagnostics" disabled={!preferences.rememberHistory} onClick={()=>setShareDiagnostics(value=>!value)}><span/></button>
+                </div>
                 <div className="aio-privacy-note">
                   <ShieldCheck size={17} />
                   <p>
@@ -1942,7 +1949,6 @@ export function AIChat({
                       </button>
                     )}
                   </form>
-                  <label className="flex items-start gap-2 text-xs text-muted-foreground px-2 py-1"><input type="checkbox" checked={shareDiagnostics && preferences.rememberHistory} disabled={!preferences.rememberHistory} onChange={e=>setShareDiagnostics(e.target.checked)}/> Share redacted questions and replies with Auronix admins for troubleshooting (48 hours, optional). Do not share passwords or private credentials.</label>
                   <div className="aio-composer-footer">
                     <span>AI assistant · Verify important details.</span>
                     <button type="button" onClick={() => setSettingsOpen(true)}>
