@@ -33,9 +33,10 @@ const settingsSchema = z
     aioFallbackModel: model,
   })
   .partial();
+function authenticationError(request:Request){return NextResponse.json({error:'Administrator verification is required.'},{status:request.headers.get('authorization')?403:401,headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'}});}
 export async function GET(request: Request) {
+  try {await requireAdmin(request);}catch{return authenticationError(request);}
   try {
-    await requireAdmin(request);
     const snapshot = await adminDb.ref("settings/ai").get();
     return NextResponse.json({
       ...DEFAULT_AIO_SETTINGS,
@@ -49,8 +50,9 @@ export async function GET(request: Request) {
   }
 }
 export async function POST(request: Request) {
+  let admin;
+  try {admin=await requireAdmin(request);}catch{return authenticationError(request);}
   try {
-    const admin = await requireAdmin(request);
     const result = settingsSchema.safeParse(await request.json());
     if (!result.success || !Object.keys(result.data).length)
       return NextResponse.json(

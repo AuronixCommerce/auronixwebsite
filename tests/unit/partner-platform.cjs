@@ -475,7 +475,7 @@ test("AIO omits conversation context when the customer has not consented", async
   );
 });
 test("XLSX catalogs load real workbook data and missing fields remain detectable", async () => {
-  const excelModule = await import("exceljs"),
+  const excelModule = await import("exceljs/dist/exceljs.min.js"),
     ExcelJS = excelModule.default || excelModule;
   const source = new ExcelJS.Workbook(),
     sheet = source.addWorksheet("Products");

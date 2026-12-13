@@ -1016,3 +1016,37 @@ test("support keeps identity answers concise and removes only trailing name sign
     /Do not repeat your introduction/,
   );
 });
+test('prompt keeps a reusable instruction prefix before changing request details',()=>{const {buildAioSystemPrompt}=load('lib/aio/system-prompt.ts');const first=buildAioSystemPrompt({pathname:'/',decision:{intent:'support',continuation:false},evidence:[],currentDate:'2026-12-13T10:00:00Z'}),second=buildAioSystemPrompt({pathname:'/aio/chat',decision:{intent:'account',continuation:true},evidence:[],currentDate:'2026-12-13T10:01:00Z'});const prefix=first.split('CURRENT DATE:')[0];assert(prefix.length>4000);assert.equal(prefix,second.split('CURRENT DATE:')[0]);assert.match(second,/CURRENT AURONIX PAGE: \/aio\/chat/);assert.match(second,/2026-12-13T10:01:00Z/);});
+test('rate-limited models get one attempt and a cooldown while a configured fallback can answer', async () => {
+ const calls=[],configs=[];
+ class Groq {
+  constructor(config) {
+   configs.push(config);
+   this.chat={completions:{create:async args=>{
+    calls.push(args.model);
+    if(args.model==='limited-model')throw Object.assign(new Error('429 rate limit'),{headers:new Headers({'retry-after':'60'})});
+    return {choices:[{message:{content:'Fallback answer'}}]};
+   }}};
+  }
+ }
+ const before=process.env.AIO_API_KEY;process.env.AIO_API_KEY='quota-test-fixture';
+ try {
+  const {createAioProvider}=load('lib/aio/provider.ts',{'groq-sdk':{default:Groq}});
+  const config={model:'limited-model',fallbackModel:'available-model'};
+  const first=await createAioProvider(config).generate({messages:[user('Hello')],maxTokens:200});
+  const second=await createAioProvider(config).generate({messages:[user('Again')],maxTokens:200});
+  assert.equal(first.text,'Fallback answer');assert.equal(second.info.usedFallback,true);
+  assert.deepEqual(calls,['limited-model','available-model','available-model']);assert(configs.every(c=>c.maxRetries===0));
+ } finally {if(before===undefined)delete process.env.AIO_API_KEY;else process.env.AIO_API_KEY=before;}
+});
+test('a 429 without fallback reports the reset delay and does not retry the same key immediately', async () => {
+ let count=0;
+ class Groq {constructor(){this.chat={completions:{create:async()=>{count++;throw Object.assign(new Error('429 rate limit'),{headers:{'retry-after':'45'}});}}};}}
+ const before=process.env.AIO_API_KEY;process.env.AIO_API_KEY='limited-test-fixture';
+ try {
+  const {createAioProvider}=load('lib/aio/provider.ts',{'groq-sdk':{default:Groq}}),request={messages:[user('Hello')],maxTokens:200};
+  await assert.rejects(createAioProvider({model:'limited-only'}).generate(request),error=>error.code==='rate_limited'&&error.message.includes('45 seconds'));
+  await assert.rejects(createAioProvider({model:'limited-only'}).generate(request),error=>error.code==='rate_limited');assert.equal(count,1);
+ } finally {if(before===undefined)delete process.env.AIO_API_KEY;else process.env.AIO_API_KEY=before;}
+});
+test('admin AI settings return an authentication error before touching settings',async()=>{const h=harness();h.setAdmin(false);const route=h.load('app/api/admin/ai-settings/route.ts');for(const method of ['GET','POST']){const r=await route[method](new Request('http://localhost/api/admin/ai-settings',{method,...(method==='POST'?{headers:{'Content-Type':'application/json'},body:'{}'}:{})}));assert.equal(r.status,401);assert.equal(r.headers.get('cache-control'),'private, no-store');assert.equal(h.accesses.includes('settings/ai'),false);}});

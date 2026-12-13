@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import {createHash} from "node:crypto";
 import type { AioProviderInfo, AioProviderRequest } from "@/lib/aio/types";
 
 export interface AIProvider {
@@ -31,6 +32,15 @@ export class AioProviderError extends Error {
   ) {
     super(message);
   }
+}
+
+// Best-effort per-instance backpressure. Never store prompts, answers or raw keys.
+const modelCooldowns=new Map<string,number>();
+function retryDelay(error:unknown){
+ const headers=(error as {headers?:Headers|Record<string,string>})?.headers;
+ const value=headers&&typeof (headers as Headers).get==='function'?(headers as Headers).get('retry-after'):(headers as Record<string,string>|undefined)?.['retry-after'];
+ const seconds=value&&/^\d+(?:\.\d+)?$/.test(value)?Number(value):value?(Date.parse(value)-Date.now())/1000:15;
+ return Math.min(86400,Math.max(1,Math.ceil(Number.isFinite(seconds)?seconds:15)));
 }
 
 type ProviderConfig = {
@@ -84,12 +94,13 @@ export function getAioProviderConfig(overrides?: {
 }
 
 function normalizeProviderError(error: unknown): AioProviderError {
+  if(error instanceof AioProviderError)return error;
   const message = error instanceof Error ? error.message : String(error || "");
   const lower = message.toLowerCase();
 
   if (lower.includes("429") || lower.includes("rate limit")) {
     return new AioProviderError(
-      "AIO is temporarily busy. Please try again.",
+      `AIO is temporarily busy. Please try again in ${retryDelay(error)} seconds.`,
       "rate_limited",
     );
   }
@@ -139,6 +150,7 @@ class GroqAioProvider implements AIProvider {
   readonly supportsVision = false;
 
   private client: Groq;
+  private quotaScope: string;
   private model: string;
   private fallbackModel?: string;
 
@@ -147,9 +159,25 @@ class GroqAioProvider implements AIProvider {
       throw new AioProviderError("AIO is not configured.", "not_configured");
     }
 
-    this.client = new Groq({ apiKey: config.apiKey });
+    // The model fallback below owns retries; avoid the SDK retrying a 429 first.
+    this.client = new Groq({ apiKey: config.apiKey, maxRetries: 0 });
+    this.quotaScope=createHash('sha256').update(config.apiKey).digest('hex').slice(0,24);
     this.model = config.model;
     this.fallbackModel = config.fallbackModel;
+  }
+
+  private coolingDown(model:string){
+    const key=this.quotaScope+':'+model,until=modelCooldowns.get(key)||0;
+    if(until<=Date.now()){modelCooldowns.delete(key);return null;}
+    return new AioProviderError(`AIO is temporarily busy. Please try again in ${Math.ceil((until-Date.now())/1000)} seconds.`,'rate_limited');
+  }
+  private failed(model:string,error:unknown){
+    const normalized=normalizeProviderError(error);
+    if(normalized.code==='rate_limited'){
+      if(modelCooldowns.size>128)modelCooldowns.forEach((until,key)=>{if(until<=Date.now())modelCooldowns.delete(key);});
+      if(modelCooldowns.size<256)modelCooldowns.set(this.quotaScope+':'+model,Date.now()+retryDelay(error)*1000);
+    }
+    return normalized;
   }
 
   private commonArgs(request: AioProviderRequest, model: string) {
@@ -177,6 +205,7 @@ class GroqAioProvider implements AIProvider {
 
     for (let index = 0; index < models.length; index += 1) {
       const model = models[index];
+      const cooldown=this.coolingDown(model);if(cooldown){lastError=cooldown;continue;}
       try {
         const completion = await this.client.chat.completions.create(
           {
@@ -202,7 +231,8 @@ class GroqAioProvider implements AIProvider {
         lastError = new Error("Provider returned an empty response.");
       } catch (error) {
         if (request.signal?.aborted) throw error;
-        lastError = error;
+        lastError = this.failed(model,error);
+        if((lastError as AioProviderError).code==='auth')break;
       }
     }
 
@@ -222,6 +252,7 @@ class GroqAioProvider implements AIProvider {
 
     for (let index = 0; index < models.length; index += 1) {
       const model = models[index];
+      const cooldown=this.coolingDown(model);if(cooldown){lastError=cooldown;continue;}
       let emitted = false;
 
       try {
@@ -254,10 +285,11 @@ class GroqAioProvider implements AIProvider {
         lastError = new Error("Provider returned an empty stream.");
       } catch (error) {
         if (request.signal?.aborted) throw error;
-        lastError = error;
+        lastError = this.failed(model,error);
         if (emitted) {
-          throw normalizeProviderError(error);
+          throw lastError;
         }
+        if((lastError as AioProviderError).code==='auth')break;
       }
     }
 

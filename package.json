@@ -57,11 +57,9 @@
     "date-fns": "^3.6.0",
     "dotenv": "^17.4.2",
     "embla-carousel-react": "^8.3.0",
-    "eslint": "8.57.1",
-    "eslint-config-next": "15.5.29",
     "exceljs": "^4.4.0",
     "firebase": "^12.17.1",
-    "firebase-admin": "13.6.0",
+    "firebase-admin": "13.10.0",
     "framer-motion": "^13.1.0",
     "groq-sdk": "^1.5.0",
     "imapflow": "^2.12.2",
@@ -100,12 +98,15 @@
     "@playwright/test": "^1.62.1",
     "@types/nodemailer": "^8.0.1",
     "@types/three": "^0.180.0",
-    "@types/web-push": "^3.6.4"
+    "@types/web-push": "^3.6.4",
+    "eslint": "8.57.1",
+    "eslint-config-next": "15.5.29"
   },
   "overrides": {
     "postcss": "$postcss",
     "@grpc/grpc-js": "1.13.6",
     "cross-spawn": "7.1.1",
-    "websocket-driver": "0.8.3"
+    "websocket-driver": "0.8.3",
+    "unzipper": "0.12.5"
   }
 }
