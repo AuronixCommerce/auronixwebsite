@@ -7,8 +7,10 @@ import { db } from '@/lib/firebase';
 import { AdminLayout } from '@/components/admin/admin-layout';
 import { Save, Loader2 } from 'lucide-react';
 import { LegalRichText } from '@/components/site/legal-rich-text';
+import { LEGAL_SERVICE_UPDATES, LEGAL_SERVICE_UPDATE_DATE, type LegalSlug } from '@/lib/legal-service-updates';
+import { API_PRIVACY_SUMMARY, API_INTEGRATIONS_PRIVACY } from '@/lib/developers/terms';
 
-const LEGAL_KEYS = [
+const LEGAL_KEYS: {key:LegalSlug;label:string}[] = [
   { key: 'privacy', label: 'Privacy Policy' },
   { key: 'terms', label: 'Terms of Service' },
   { key: 'disclaimer', label: 'Disclaimer' },
@@ -30,7 +32,7 @@ function parseSections(body: string) {
 }
 
 export default function LegalAdminPage() {
-  const [selected, setSelected] = useState('privacy');
+  const [selected, setSelected] = useState<LegalSlug>('privacy');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [loading, setLoading] = useState(true);
@@ -86,7 +88,7 @@ export default function LegalAdminPage() {
           </div>
           <h1 className="text-3xl font-semibold tracking-tight">Legal</h1>
           <p className="mt-2 text-sm text-foreground-muted">
-            Edit the legal content displayed on the public website.
+            Edit the original legal content. Published service clarifications are appended automatically and remain separate from this editor.
           </p>
         </div>
 
@@ -161,15 +163,18 @@ export default function LegalAdminPage() {
                 <h2 className="font-semibold">Live public preview</h2>
                 <p className="mt-1 text-xs text-foreground-muted">Bold, italic, links, and lists render exactly as they will on the public legal page.</p>
               </div>
-              <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{parseSections(body).length} sections</span>
+              <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{parseSections(body).length + LEGAL_SERVICE_UPDATES[selected].length} sections + service-specific notices</span>
             </div>
             <div className="space-y-8 rounded-xl border border-border bg-background p-5">
-              {parseSections(body).map((section, index) => (
+              {[...parseSections(body), ...LEGAL_SERVICE_UPDATES[selected]].map((section, index) => (
                 <section key={`${section.heading}-${index}`}>
                   <h3 className="mb-3 text-lg font-semibold tracking-tight">{section.heading}</h3>
                   <LegalRichText value={section.body} />
                 </section>
               ))}
+              <p className="text-xs text-foreground-muted">Service clarifications added {LEGAL_SERVICE_UPDATE_DATE}; editable original text remains unchanged.</p>
+              {selected==='privacy'&&<section><h3 className="mb-3 text-lg font-semibold">AIO developer accounts, API and payment records</h3><LegalRichText value={API_PRIVACY_SUMMARY+'\n\n'+API_INTEGRATIONS_PRIVACY}/></section>}
+              {selected==='terms'&&<section><h3 className="mb-3 text-lg font-semibold">AIO API, prepaid credits and manual payment approval</h3><LegalRichText value="See the separate [API Terms](/aio/developers/terms) for developer access, prices, billing, refunds and privacy."/></section>}
             </div>
           </div>
         )}
