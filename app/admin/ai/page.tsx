@@ -27,7 +27,7 @@ export default function AdminAIPage() {
   const [replySettings, setReplySettings] = useState({
     aioReplyLength: "adaptive",
     aioTone: "professional",
-    aioMaxResponseTokens: 1600,
+    aioMaxResponseTokens: 2400,
     aioRetrievalLimit: 4,
     aioTemperature: 0.25,
     aioEconomyMode: true,
@@ -354,7 +354,7 @@ export default function AdminAIPage() {
                   Model & fallback configuration
                 </summary>
                 <div className="grid sm:grid-cols-2 gap-5 mt-5">
-                  <label className="sm:col-span-2 flex items-start gap-3 rounded-xl border border-border p-3"><input type="checkbox" className="mt-1" checked={replySettings.aioEconomyMode} onChange={e=>setReplySettings(v=>({...v,aioEconomyMode:e.target.checked}))}/><span><strong>Economy model routing (recommended)</strong><small className="block text-foreground-muted mt-1">Uses GPT-OSS 20B for all website chat modes, with GPT-OSS 120B as fallback. Turn off to use the custom model settings below. Does not change developer API models or pricing.</small></span></label>
+                  <label className="sm:col-span-2 flex items-start gap-3 rounded-xl border border-border p-3"><input type="checkbox" className="mt-1" checked={replySettings.aioEconomyMode} onChange={e=>setReplySettings(v=>({...v,aioEconomyMode:e.target.checked}))}/><span><strong>Economy model routing (recommended)</strong><small className="block text-foreground-muted mt-1">Uses GPT-OSS 20B for all website chat modes (including AIO 3), with GPT-OSS 120B as fallback. Turn off to use the custom model settings below. Does not change developer API models or pricing.</small></span></label>
                   <label className="grid gap-2">
                     Primary model
                     <input
@@ -396,7 +396,7 @@ export default function AdminAIPage() {
                       }
                     />
                   </label>
-                  <label className="grid gap-2">AIO One model<input className="px-3 py-2" disabled={replySettings.aioEconomyMode} value={replySettings.aioOneModel} onChange={e=>setReplySettings(v=>({...v,aioOneModel:e.target.value}))}/></label>
+                  <label className="grid gap-2">AIO One / AIO 3 considered model<input className="px-3 py-2" disabled={replySettings.aioEconomyMode} value={replySettings.aioOneModel} onChange={e=>setReplySettings(v=>({...v,aioOneModel:e.target.value}))}/></label>
                   <p className="sm:col-span-2 text-xs leading-6 text-foreground-muted">
                     Use valid IDs supported by the configured provider. Leave
                     blank to inherit hosting settings. Fallback is tried before
