@@ -215,6 +215,7 @@ class GroqAioProvider implements AIProvider {
             { signal: request.signal, timeout },
           ),
           request.signal,
+          attempt=>request.onAttempt?.({...attempt,model}),
         );
         if ("choices" in completion) {
           const text = completion.choices?.[0]?.message?.content?.trim() || "";
@@ -265,6 +266,7 @@ class GroqAioProvider implements AIProvider {
             { signal: request.signal, timeout },
           ),
           request.signal,
+          attempt=>request.onAttempt?.({...attempt,model}),
         );
 
         for await (const chunk of stream) {
