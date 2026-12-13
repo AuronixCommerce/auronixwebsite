@@ -1,9 +1,9 @@
 import {aioThreeLaunched} from './launch';
 export const AIO_MODELS = [
-  { id: "aio-one", name: "AIO One", label: "Considered · final chapter", description: "More preparation and a focused answer. Retires from website chat on December 20, 2026." },
-  { id: "aio-3", name: "AIO 3", label: "Advanced reasoning", description: "A more considered website chat mode with high reasoning effort and a larger bounded response budget." },
-  { id: "aio-2", name: "AIO 2", label: "Balanced", description: "For explanations, comparisons, and thoughtful guidance." },
-  { id: "aio-2-fast", name: "AIO 2 Fast", label: "Quick answers", description: "For navigation, short questions, and everyday support." },
+  { id: "aio-one", name: "AIO One", label: "Considered · final chapter", description: "The original Auronix intelligence experience, designed for considered, concise answers. Retires from website chat on December 20, 2026." },
+  { id: "aio-3", name: "AIO 3", label: "Advanced reasoning", description: "The next chapter of Auronix Intelligence, designed for deeper reasoning and more considered answers." },
+  { id: "aio-2", name: "AIO 2", label: "Balanced", description: "Auronix’s balanced intelligence experience for explanations, comparisons, and thoughtful guidance." },
+  { id: "aio-2-fast", name: "AIO 2 Fast", label: "Quick answers", description: "Auronix’s streamlined intelligence experience for quick questions, navigation, and everyday assistance." },
 ] as const;
 export type AioModelId = (typeof AIO_MODELS)[number]["id"];
 export function availableAioModels(launched:boolean){
