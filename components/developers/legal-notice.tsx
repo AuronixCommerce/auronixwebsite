@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   API_PRIVACY_SUMMARY,
   API_INTEGRATIONS_PRIVACY,
+  API_TERMS_CLARIFICATION_DATE,
 } from "@/lib/developers/terms";
 export function DeveloperLegalNotice({
   privacy = false,
@@ -13,7 +14,7 @@ export function DeveloperLegalNotice({
       <div className="dev-wrap">
         <article className="dev-card">
           <span className="dev-kicker">
-            AIO DEVELOPER SERVICE · UPDATED NOVEMBER 13, 2026
+            AIO DEVELOPER SERVICE · CLARIFIED {API_TERMS_CLARIFICATION_DATE.toUpperCase()}
           </span>
           <h2>
             {privacy
