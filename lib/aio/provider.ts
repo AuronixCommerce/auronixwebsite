@@ -29,6 +29,7 @@ export class AioProviderError extends Error {
       | "timeout"
       | "context_too_long"
       | "unknown" = "unknown",
+    public retryAfterMs?: number,
   ) {
     super(message);
   }
@@ -98,10 +99,11 @@ function normalizeProviderError(error: unknown): AioProviderError {
   const message = error instanceof Error ? error.message : String(error || "");
   const lower = message.toLowerCase();
 
-  if (lower.includes("429") || lower.includes("rate limit")) {
+  if ((error as {status?:unknown}|null)?.status===429 || lower.includes("429") || lower.includes("rate limit")) {
     return new AioProviderError(
       `AIO is temporarily busy. Please try again in ${retryDelay(error)} seconds.`,
       "rate_limited",
+      retryDelay(error)*1000,
     );
   }
   if (
@@ -170,13 +172,13 @@ class GroqAioProvider implements AIProvider {
   private coolingDown(model:string){
     const key=this.quotaScope+':'+model,until=modelCooldowns.get(key)||0;
     if(until<=Date.now()){modelCooldowns.delete(key);return null;}
-    return new AioProviderError(`AIO is temporarily busy. Please try again in ${Math.ceil((until-Date.now())/1000)} seconds.`,'rate_limited');
+    return new AioProviderError(`AIO is temporarily busy. Please try again in ${Math.ceil((until-Date.now())/1000)} seconds.`,'rate_limited',until-Date.now());
   }
   private failed(model:string,error:unknown){
     const normalized=normalizeProviderError(error);
     if(normalized.code==='rate_limited'){
       if(modelCooldowns.size>128)modelCooldowns.forEach((until,key)=>{if(until<=Date.now())modelCooldowns.delete(key);});
-      if(modelCooldowns.size<256)modelCooldowns.set(this.quotaScope+':'+model,Date.now()+retryDelay(error)*1000);
+      if(modelCooldowns.size<256)modelCooldowns.set(this.quotaScope+':'+model,Date.now()+(normalized.retryAfterMs ?? retryDelay(error)*1000));
     }
     return normalized;
   }
