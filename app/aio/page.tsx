@@ -31,8 +31,7 @@ export default function AioPage() {
           <br />A better next step.
         </h1>
         <p>
-          AIO is the AI platform developed by Auronix Commerce: a unified chat
-          experience, Auronix knowledge tools, and a developer API for practical workflows.
+          Meet Auronix Intelligence, our AI product family built for thoughtful answers, connected knowledge, and practical workflows. Explore our distinct AIO experiences, designed and developed by Auronix Commerce.
         </p>
         <div>
           <Link href="/aio/chat" className="ax-btn">Open full-page chat <ArrowRight size={16}/></Link>
@@ -44,9 +43,7 @@ export default function AioPage() {
           </a>
         </div>
         <span className="aio-model-disclosure">
-          Auronix develops the AIO application, model-routing layer, and integrations.
-          Underlying foundation-model inference currently uses third-party infrastructure;
-          AIO is not presented as a foundation model trained or hosted by Auronix.
+          Designed and developed by Auronix Commerce. AIO combines Auronix knowledge, reasoning configurations, and integrations with third-party foundation models. <Link href="/aio/developers#technical-specs" className="underline">Technical details</Link>.
         </span>
       </section>
       <div className="ax-wrap"><SpatialStage kind="intelligence" className="spatial-aio-hero"/><AioNextPreview /></div>
@@ -64,6 +61,7 @@ export default function AioPage() {
               <span className="ax-kicker">{model.label}</span>
               <AuronixMark />
               <h3>{model.name}</h3>
+              <span className="text-xs font-medium text-foreground-muted">Auronix Intelligence · Developed by Auronix</span>
               <p>{model.description}</p>
               <AioTryButton model={model.id}>Try {model.name}</AioTryButton>
             </article>
