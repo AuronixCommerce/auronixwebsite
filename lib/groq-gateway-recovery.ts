@@ -22,19 +22,26 @@ export async function withGroqGatewayRecovery<T>(
   timeoutMs: number,
   run: (client: Groq, remainingMs: number) => Promise<T>,
   signal?: AbortSignal,
+  onAttempt?: (attempt: {slot:number;status:number;durationMs:number}) => void,
 ): Promise<T> {
   if (!primary.trim()) throw new Error("Primary Groq credential is not configured.");
   const keys = groqGatewayKeys(primary);
   const deadline = Date.now() + timeoutMs;
   let lastError: unknown;
-  for (const key of keys) {
+  for (let index=0; index<keys.length; index++) {
+    const key=keys[index];
+    const slot=key===primary.trim()?1: Array.from({length:5},(_,i)=>process.env['GROQ_API_KEY_'+(i+1)]?.trim()).indexOf(key)+2;
     if (signal?.aborted) throw signal.reason ?? new Error("Request cancelled.");
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
+    const start=Date.now();
     try {
-      return await run(new Groq({ apiKey: key, maxRetries: 0, timeout: remaining }), remaining);
+      const result=await run(new Groq({ apiKey: key, maxRetries: 0, timeout: remaining }), remaining);
+      onAttempt?.({slot,status:200,durationMs:Date.now()-start});
+      return result;
     } catch (error) {
       lastError = error;
+      onAttempt?.({slot,status:Number((error as {status?:unknown}|null)?.status)||0,durationMs:Date.now()-start});
       if (signal?.aborted || !isGroqGatewayError(error)) throw error;
     }
   }
