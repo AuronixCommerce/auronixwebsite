@@ -52,6 +52,7 @@ const stopWords=new Set(['i','me','my','we','our','a','an','the','to','for','of'
 const intentRoutes:{pattern:RegExp;paths:string[]}[]=[
  {pattern:/\b(?:forgot|reset|recover)\b.*\b(?:password|account)\b|\bpassword\b.*\b(?:forgot|reset|recover)\b/i,paths:['/forgot-password','/account','/help']},
  {pattern:/\b(?:api|developer|token|credit|sdk|webhook|key)\b/i,paths:['/aio/developers','/aio/developers/console','/aio/developers/terms']},
+ {pattern:/\b(?:api|developer)\b.*\b(?:key|credit|billing|wallet|console)\b|\b(?:key|credit|billing|wallet|console)\b.*\b(?:api|developer)\b/i,paths:['/aio/developers/console','/aio/developers']},
  {pattern:/\b(?:track|status|progress|resume|document|upload)\b.*\b(?:supplier|application|onboarding)\b|\b(?:supplier|application|onboarding)\b.*\b(?:track|status|progress|resume|document|upload)\b/i,paths:['/supplier/track','/seller/application/track']},
  {pattern:/\b(?:book|schedule|appointment|meeting|call)\b/i,paths:['/partnership-call','/support/contact']},
  {pattern:/\b(?:wholesale|supplier|distributor|manufacturer|vendor)\b/i,paths:['/supplier','/become-a-supplier','/partners']},
@@ -69,6 +70,7 @@ export function rankSite(query:string,category='All',managed:SiteSearchItem[]=[]
  const q=normalizeSearch(query.trim().slice(0,200));
  const terms=Array.from(new Set(q.split(' ').filter(t=>t&&!stopWords.has(t))));
  const phrase=terms.join(' ');
+ if(!q&&query.trim())return [];
  if(!q)return (category==='All'?popular.flatMap(path=>items.find(r=>r.href===path)||[]):items).map(r=>({item:r,score:1}));
  const boosts=new Map<string,number>();
  for(const rule of intentRoutes)if(rule.pattern.test(query))rule.paths.forEach((p,i)=>boosts.set(p,(boosts.get(p)||0)+Math.max(3,12-i*4)));
