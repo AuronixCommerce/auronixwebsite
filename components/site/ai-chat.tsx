@@ -9,7 +9,8 @@ import { VerificationCode } from "@/components/ui/verification-code";
 import { CustomerActionSecurity } from "./customer-action-security";
 import { CustomerActionPanel,type CustomerActionSelection } from './customer-action-panel';
 import { isCustomerActionKind,type CustomerActionKind,CUSTOMER_ACTIONS } from '@/lib/aio/customer-actions';
-import { AIO_MODELS, normalizeAioModelId } from "@/lib/aio/models";
+import { availableAioModels, normalizeAioModelId } from "@/lib/aio/models";
+import {useAioLaunchState, AioLaunchStrip} from "./aio-launch";
 import { AIMessageContent } from "./ai-message-content";
 import { AISearchActivity } from "./ai-search-activity";
 import { DeveloperLogo } from "@/components/developers/brand";
@@ -176,6 +177,9 @@ export function AIChat({
   const [preferences, setPreferences] = useState<ChatPreferences>(
     DEFAULT_CHAT_PREFERENCES,
   );
+  const launched=useAioLaunchState();
+  const AIO_MODELS=availableAioModels(launched);
+  useEffect(()=>{if(launched)setPreferences(current=>current.model==='aio-one'?{...current,model:'aio-3'}:current);},[launched]);
   const [copiedId, setCopiedId] = useState("");
   const [feedback, setFeedback] = useState<Record<string, string>>({});
   const [stickToBottom, setStickToBottom] = useState(true);
@@ -1173,7 +1177,7 @@ export function AIChat({
                     <span className="sr-only">AIO model</span>
                     <select
                       aria-label="AIO model"
-                      value={preferences.model}
+                      value={normalizeAioModelId(preferences.model,launched)}
                       disabled={loading}
                       onChange={(event) =>
                         preference(
@@ -1192,7 +1196,7 @@ export function AIChat({
                   </label>
                   <small>
                     {
-                      AIO_MODELS.find((model) => model.id === preferences.model)
+                      AIO_MODELS.find((model) => model.id === normalizeAioModelId(preferences.model,launched))
                         ?.label
                     }
                   </small>
@@ -1246,6 +1250,7 @@ export function AIChat({
                 )}
               </div>
             </header>
+            {presentation==='page'&&<AioLaunchStrip/>}
             <div className="aio-toolbar">
               {presentation!=='page'&&<button type="button" onClick={()=>setBrowserHistoryOpen(true)} aria-label="Open chat history"><History size={14}/><span>History</span></button>}
               <button type="button" onClick={()=>{setCustomerAction({kind:null,key:makeId()});setSettingsOpen(false);setTranscriptOpen(false);}} aria-label="Open customer actions"><ShieldCheck size={14}/><span>Actions</span></button>
@@ -1419,13 +1424,13 @@ export function AIChat({
                 <div className="aio-model-description">
                   <strong>
                     {
-                      AIO_MODELS.find((model) => model.id === preferences.model)
+                      AIO_MODELS.find((model) => model.id === normalizeAioModelId(preferences.model,launched))
                         ?.name
                     }
                   </strong>
                   <p>
                     {
-                      AIO_MODELS.find((model) => model.id === preferences.model)
+                      AIO_MODELS.find((model) => model.id === normalizeAioModelId(preferences.model,launched))
                         ?.description
                     }
                   </p>
