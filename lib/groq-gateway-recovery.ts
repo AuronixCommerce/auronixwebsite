@@ -2,9 +2,9 @@ import Groq from "groq-sdk";
 
 /** Server-side gateway recovery; never rotate credentials on quota or auth errors. */
 export function groqGatewayKeys(primary: string): string[] {
-  return [...new Set([primary, ...Array.from({ length: 5 }, (_, i) =>
+  return Array.from(new Set([primary, ...Array.from({ length: 5 }, (_, i) =>
     process.env["GROQ_API_KEY_" + (i + 1)] || ""
-  )].map(key => key.trim()).filter(Boolean))];
+  )].map(key => key.trim()).filter(Boolean)));
 }
 
 export function isGroqGatewayError(error: unknown): boolean {
