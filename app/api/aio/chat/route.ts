@@ -383,7 +383,7 @@ export async function POST(request: Request) {
 
   const saveHistory = !farewell && parsed.data.preferences?.saveHistory !== false;
   const titlePromise = () => saveHistory && parsed.data.preferences?.generateTitle === true
-    ? generateConversationTitle(messages,request.signal).catch(()=>null) : Promise.resolve(null);
+    ? generateConversationTitle(messages,request.signal,startedAt+55000).catch(()=>null) : Promise.resolve(null);
   if(parsed.data.preferences?.titleOnly){
     if(!saveHistory || parsed.data.preferences.generateTitle!==true)return NextResponse.json({error:'Invalid title request.'},{status:400});
     return NextResponse.json({title:await titlePromise()},{headers:{'Cache-Control':'private, no-store'}});
@@ -468,6 +468,7 @@ export async function POST(request: Request) {
           allRelevant: false,
           limit: decision.requiresRetrieval ? safeNumber(settings.aioRetrievalLimit,4,1,6) : 1,
           maxContextChars: 9500,
+          requiredRecordIds: ['live:partner-directory-unavailable'],
           requiredRoutes: ["/", "/aio/developers"],
           allowAuthenticated: Boolean(identity),
         })
@@ -612,6 +613,7 @@ export async function POST(request: Request) {
         maxTokens: maxResponseTokens,
         reasoningEffort: consideredMode ? 'high' : mode==='aio-2-fast' && replyLength!=='detailed'?'low':'medium',
         signal,
+        deadlineMs: deadline,
         onAttempt:attempt=>attempts.push(attempt),
         temperature:
           typeof settings.aioTemperature === "number"

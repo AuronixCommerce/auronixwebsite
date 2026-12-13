@@ -30,6 +30,7 @@ export const PAGE_SCENES:Record<string,PageScene>={
  '/aio':scene('aio-answer-workspace','From a question to a useful next step','References and context connect to the answer.',['Question','Sources','Answer'],'network',[actor('books',-1.4,0,-.3,.8,'still'),actor('nodes',0,.3,.15,1,'pulse'),actor('document',1.4,.1,-.1,.9,'lift')],'#9994d6'),
  '/aio/chat':scene('aio-conversation-cards','A space for your next question','Context stays with the conversation.',['Question','Context','Answer'],'desk',[actor('document',-.9,.05,-.2,.8,'sway'),actor('document',.8,.2,.3,1,'lift')],'#9994d6'),
  '/aio/3':scene('aio-next-workshop','The next chapter, taking shape','A preview of ideas for the next AIO experience.',['Explore','Develop','Refine'],'platform',[actor('nodes',-.85,.4,0,1.25,'pulse'),actor('code',1.1,.1,.25,.9,'sway')],'#a995d5'),
+ '/aio/one/goodbye':scene('aio-one-farewell','A final conversation','AIO One reflections and the transition to the next chapter.',['Reflect','Ask','Continue'],'desk',[actor('books',-.85,0,0,1,'still'),actor('nodes',1,.25,.2,1,'pulse')],'#d9a75f'),
  '/aio/developers':scene('api-request-pipeline','Your app. AIO. A response.','A request passes through the API and returns to your application.',['Your app','AIO API','Response'],'route',[actor('code',-1.55,.05,-.2,.9,'still'),actor('server',0,.1,.15,.85,'pulse'),actor('document',1.55,.05,-.2,.85,'lift')],'#82a7dd'),
  '/aio/developers/console':scene('developer-workbench','The tools behind your integration','Keys, usage and your development workspace.',['Keys','Workspace','Usage'],'desk',[actor('key',-1.4,0,.25,.7,'turn'),actor('monitor',0,0,-.2,1.1,'still'),actor('chart',1.4,.1,.25,.7,'lift')],'#82a7dd'),
  '/aio/developers/terms':scene('api-agreement','Understand the API relationship','Terms, prepaid usage and responsibilities, together.',['Terms','Credits','Responsibilities'],'desk',[actor('document',-.85,.05,-.1,1.1,'still'),actor('receipt',.9,0,.25,.9,'sway')],'#82a7dd'),
@@ -67,6 +68,8 @@ const objectLabels:Record<BusinessObject,string>={warehouse:'Operations',parcel:
 const privateBriefs:[string,string,string,BusinessObject,BusinessObject,PageScene['floor']][]=[
  ['/admin','operations-overview','The operations workspace','warehouse','chart','network'],
  ['/admin/ai','aio-operations','Knowledge and conversation tools','nodes','settings','desk'],
+ ['/admin/aio/model/usage','aio-usage-observatory','AIO request diagnostics','chart','shield','desk'],
+ ['/admin/snuzeiiii/model/usage','snuzeiiii-usage-observatory','Snuzeiiii request diagnostics','browser','chart','desk'],
  ['/admin/audit','audit-records','A record of important actions','document','shield','route'],
  ['/admin/blog','editorial-desk','Ideas ready for publication','books','browser','desk'],
  ['/admin/careers','careers-desk','People and opportunities','people','folder','steps'],

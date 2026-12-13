@@ -50,3 +50,19 @@ test('AI search stays usable without provider capacity',async()=>{
  const response=await h.load('app/api/site-search/route.ts').POST(new Request('https://auronixcommerce.com/api/site-search',{method:'POST',body:JSON.stringify({query:'where do I go',force:true})}));
  assert.deepEqual(await response.json(),{mode:'local',ids:[]});
 });
+
+test('sensitive searches never reach inference, including bare keys and forced AI matching',async()=>{
+ const h=harness();let inference=0,protectedCalls=0;
+ h.mocks['@/lib/server-protection']={protectPublicRequest:async()=>{protectedCalls++;}};
+ h.mocks['@/lib/aio/provider']={isAioConfigured:()=>true,createAioProvider:()=>({generate:async()=>{inference++;return {text:'[]'};}})};
+ const {containsPrivateSearchData}=h.load('lib/search-privacy.ts');
+ for(const query of ['sk-proj-FAKEabcdefghijklmnop','sk-FAKEabcdefghijklmnop','gsk_FAKEabcdefghijklmnop','pk_test_FAKEabcdefghijklmnop','Bearer synthetic-test-token','eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.synthetic-signature','reader@example.test','otp: 456789','123456789']){
+  assert.equal(containsPrivateSearchData(query),true);
+  for(const force of [false,true]){
+   const r=await h.load('app/api/site-search/route.ts').POST(new Request('https://auronixcommerce.com/api/site-search',{method:'POST',body:JSON.stringify({query,force})}));
+   assert.deepEqual(await r.json(),{mode:'local',ids:[]});
+  }
+ }
+ assert.equal(inference,0);assert.equal(protectedCalls,0);
+ for(const query of ['How do I get an API key?','I forgot my password','When does AIO 3 launch?'])assert.equal(containsPrivateSearchData(query),false);
+});

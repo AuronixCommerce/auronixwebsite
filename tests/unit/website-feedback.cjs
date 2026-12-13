@@ -36,10 +36,17 @@ test('legacy feedback remains reviewable and a supplied location must name its a
  assert.equal((await h.send({...base,email:'bad email',contactConsent:true})).status,400);
  assert.equal((await h.send({...base,location,contactConsent:true,email:'reader@example.test'})).status,201);
 });
-test('AIO 3 is announced in public knowledge without being exposed as a callable model',()=>{
- const h=harness(),{AIO_MODELS}=h.load('lib/aio/models.ts'),{PUBLIC_SITE_KNOWLEDGE}=h.load('lib/ai-site-knowledge.ts');
- assert.ok(!AIO_MODELS.some(m=>m.id==='aio-3'));
- const next=PUBLIC_SITE_KNOWLEDGE.find(p=>p.path==='/aio/3');assert.ok(next);assert.match(next.summary,/coming soon/);assert.match(next.summary,/not currently selectable/);assert.match(next.summary,/invitation is not guaranteed/);
+test('the AIO launch deadline gates website modes and is reflected in public knowledge',()=>{
+ const h=harness(),models=h.load('lib/aio/models.ts'),{PUBLIC_SITE_KNOWLEDGE}=h.load('lib/ai-site-knowledge.ts'),launch=h.load('lib/aio/launch.ts');
+ assert.ok(!models.availableAioModels(false).some(m=>m.id==='aio-3'));
+ assert.ok(models.availableAioModels(false).some(m=>m.id==='aio-one'));
+ assert.ok(models.availableAioModels(true).some(m=>m.id==='aio-3'));
+ assert.ok(!models.availableAioModels(true).some(m=>m.id==='aio-one'));
+ assert.equal(launch.aioThreeLaunched(launch.AIO_LAUNCH_AT-1),false);
+ assert.equal(launch.aioThreeLaunched(launch.AIO_LAUNCH_AT),true);
+ assert.equal(models.normalizeAioModelId('aio-3',false),'aio-one');
+ assert.equal(models.normalizeAioModelId('aio-one',true),'aio-3');
+ const next=PUBLIC_SITE_KNOWLEDGE.find(p=>p.path==='/aio/3');assert.ok(next);assert.ok(next.summary.includes(launch.AIO_LAUNCH_LABEL));assert.match(next.summary,/developer API.*unchanged/i);
 });
 test('element picking records a reproducible position without reading field values or page content',()=>{
  const {describeFeedbackElement}=harness().load('lib/feedback-location.ts');

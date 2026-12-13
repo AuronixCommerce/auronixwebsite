@@ -35,6 +35,63 @@ export class AioProviderError extends Error {
   }
 }
 
+// One deadline covers credential recovery, model fallback and streamed content.
+// Race reads as well as requests: an upstream stream can stall after its headers.
+function providerBudget(request: AioProviderRequest) {
+  const deadline = Math.min(request.deadlineMs ?? Infinity, Date.now() + 45000);
+  const controller = new AbortController();
+  const timeout = () => new AioProviderError('AIO took too long to respond. Please retry.', 'timeout');
+  const cancel = () => controller.abort(request.signal?.reason);
+  if (request.signal?.aborted) cancel();
+  else request.signal?.addEventListener('abort', cancel, {once: true});
+  const timer = setTimeout(() => controller.abort(timeout()), Math.max(0, deadline - Date.now()));
+  function check() {
+    if (!controller.signal.aborted && Date.now() >= deadline) controller.abort(timeout());
+    if (controller.signal.aborted) throw controller.signal.reason;
+  }
+  function run<T>(operation: PromiseLike<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const finish = (action: (value: any) => void, value: unknown) => {
+        controller.signal.removeEventListener('abort', aborted);
+        action(value);
+      };
+      const aborted = () => finish(reject, controller.signal.reason);
+      controller.signal.addEventListener('abort', aborted, {once: true});
+      // Attach both handlers even if already aborted, so late failures are consumed.
+      Promise.resolve(operation).then(value => {
+        try {check(); finish(resolve, value);} catch (error) {finish(reject, error);}
+      }, error => finish(reject, error));
+      try {check();} catch (error) {finish(reject, error);}
+    });
+  }
+  return {
+    signal: controller.signal,
+    remaining() {check(); return deadline - Date.now();},
+    check,
+    run,
+    dispose() {
+      clearTimeout(timer);
+      request.signal?.removeEventListener('abort', cancel);
+      controller.abort();
+    },
+  };
+}
+
+async function* timedChunks<T>(source: AsyncIterable<T>, budget: ReturnType<typeof providerBudget>) {
+  const iterator = source[Symbol.asyncIterator]();
+  try {
+    while (true) {
+      budget.check();
+      const next = await budget.run(iterator.next());
+      if (next.done) return;
+      yield next.value;
+    }
+  } finally {
+    // Do not wait on a return queued behind a stalled upstream read.
+    void Promise.resolve(iterator.return?.()).catch(() => undefined);
+  }
+}
+
 // Best-effort per-instance backpressure. Never store prompts, answers or raw keys.
 const modelCooldowns=new Map<string,number>();
 function retryDelay(error:unknown){
@@ -196,6 +253,8 @@ class GroqAioProvider implements AIProvider {
   }
 
   async generate(request: AioProviderRequest) {
+    const budget = providerBudget(request);
+    try {
     const models = [
       request.model || this.model,
       request.fallbackModel || this.fallbackModel,
@@ -210,15 +269,15 @@ class GroqAioProvider implements AIProvider {
       const model = models[index];
       const cooldown=this.coolingDown(model);if(cooldown){lastError=cooldown;continue;}
       try {
-        const completion = await withGroqGatewayRecovery(
-          this.apiKey, 45000,
+        const completion = await budget.run(withGroqGatewayRecovery(
+          this.apiKey, budget.remaining(),
           (client, timeout) => client.chat.completions.create(
             { ...this.commonArgs(request, model), stream: false },
-            { signal: request.signal, timeout },
+            { signal: budget.signal, timeout },
           ),
-          request.signal,
+          budget.signal,
           attempt=>request.onAttempt?.({...attempt,model}),
-        );
+        ));
         if ("choices" in completion) {
           const text = completion.choices?.[0]?.message?.content?.trim() || "";
           if (text) {
@@ -235,16 +294,19 @@ class GroqAioProvider implements AIProvider {
         }
         lastError = new Error("Provider returned an empty response.");
       } catch (error) {
-        if (request.signal?.aborted) throw error;
+        budget.check();
         lastError = this.failed(model,error);
         if((lastError as AioProviderError).code==='auth')break;
       }
     }
 
     throw normalizeProviderError(lastError);
+    } finally {budget.dispose();}
   }
 
   async *stream(request: AioProviderRequest) {
+    const budget = providerBudget(request);
+    try {
     const models = [
       request.model || this.model,
       request.fallbackModel || this.fallbackModel,
@@ -261,17 +323,17 @@ class GroqAioProvider implements AIProvider {
       let emitted = false;
 
       try {
-        const stream = await withGroqGatewayRecovery(
-          this.apiKey, 45000,
+        const stream = await budget.run(withGroqGatewayRecovery(
+          this.apiKey, budget.remaining(),
           (client, timeout) => client.chat.completions.create(
             { ...this.commonArgs(request, model), stream: true },
-            { signal: request.signal, timeout },
+            { signal: budget.signal, timeout },
           ),
-          request.signal,
+          budget.signal,
           attempt=>request.onAttempt?.({...attempt,model}),
-        );
+        ));
 
-        for await (const chunk of stream) {
+        for await (const chunk of timedChunks(stream, budget)) {
           const token = chunk.choices?.[0]?.delta?.content || "";
           const finishReason = chunk.choices?.[0]?.finish_reason;
           if (!token && !finishReason) continue;
@@ -291,7 +353,7 @@ class GroqAioProvider implements AIProvider {
         if (emitted) return;
         lastError = new Error("Provider returned an empty stream.");
       } catch (error) {
-        if (request.signal?.aborted) throw error;
+        budget.check();
         lastError = this.failed(model,error);
         if (emitted) {
           throw lastError;
@@ -301,6 +363,7 @@ class GroqAioProvider implements AIProvider {
     }
 
     throw normalizeProviderError(lastError);
+    } finally {budget.dispose();}
   }
 }
 

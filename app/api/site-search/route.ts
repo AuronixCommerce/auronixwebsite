@@ -3,6 +3,7 @@ import {adminDb} from '@/lib/firebase-admin';
 import {publicFaqSearchItems,rankSite,SITE_SEARCH_ITEMS,uniqueSearchItems} from '@/lib/design/site-search';
 import {createAioProvider,isAioConfigured} from '@/lib/aio/provider';
 import {protectPublicRequest} from '@/lib/server-protection';
+import {containsPrivateSearchData} from '@/lib/search-privacy';
 export const dynamic='force-dynamic';
 export const maxDuration=15;
 export const runtime='nodejs';
@@ -22,7 +23,7 @@ export async function POST(request:Request){
  const category=typeof input?.category==='string'&&categories.includes(input.category)?input.category:'All';
  if(query.length<3)return reply({mode:'local',ids:[]});
  // Do not pass apparent credentials, emails, long identifiers or account information to inference.
- if(/\S+@\S+|\b(?:password|passcode|otp|api[_ -]?key|secret|token)\s*[:=]\s*\S+|\b\d{7,}\b|\b(?:sk|gsk|pk)_[A-Za-z0-9_-]{12,}/i.test(query))return reply({mode:'local',ids:[]});
+ if(containsPrivateSearchData(query))return reply({mode:'local',ids:[]});
  const ranked=rankSite(query,category);
  if(input?.force!==true&&ranked[0]?.score>=16&&ranked[0].score-(ranked[1]?.score||0)>=6)return reply({mode:'local',ids:ranked.slice(0,8).map(x=>x.item.id)});
  if(!isAioConfigured())return reply({mode:'local',ids:[]});

@@ -228,7 +228,8 @@ test("provider uses model-compatible options and exposes completion limits witho
     assert.equal(calls.length, 2);
     assert.equal("reasoning_effort" in calls[0].args, false);
     assert.equal(calls[1].args.reasoning_effort, "medium");
-    assert.equal(calls[1].options.signal, signal);
+    assert.ok(calls[1].options.signal instanceof AbortSignal);
+    assert.equal(signal.aborted, false);
     assert.equal(chunks.map((x) => x.token).join(""), "Answer");
     assert.equal(chunks.at(-1).finishReason, "length");
     assert.equal(chunks[0].info.usedFallback, true);
@@ -382,8 +383,8 @@ test("provider never falls back after partial output or request cancellation", a
         signal: controller.signal,
       }))
         void x;
-    }, /cancelled/);
-    assert.equal(calls, 1);
+    }, error => error.name === 'AbortError');
+    assert.equal(calls, 0);
   } finally {
     if (original === undefined) delete process.env.AIO_API_KEY;
     else process.env.AIO_API_KEY = original;
@@ -1051,3 +1052,50 @@ test('a 429 without fallback reports the reset delay and does not retry the same
  } finally {if(before===undefined)delete process.env.AIO_API_KEY;else process.env.AIO_API_KEY=before;}
 });
 test('admin AI settings return an authentication error before touching settings',async()=>{const h=harness();h.setAdmin(false);const route=h.load('app/api/admin/ai-settings/route.ts');for(const method of ['GET','POST']){const r=await route[method](new Request('http://localhost/api/admin/ai-settings',{method,...(method==='POST'?{headers:{'Content-Type':'application/json'},body:'{}'}:{})}));assert.equal(r.status,401);assert.equal(r.headers.get('cache-control'),'private, no-store');assert.equal(h.accesses.includes('settings/ai'),false);}});
+
+for(const mode of ['generate','stream'])test(`provider ${mode} shares its remaining time across model fallback`,async()=>{
+ const originalNow=Date.now,originalKey=process.env.AIO_API_KEY,backups=Array.from({length:5},(_,i)=>process.env['GROQ_API_KEY_'+(i+1)]);
+ let now=1000000;const calls=[];
+ class Groq{constructor(){this.chat={completions:{create:async(args,options)=>{
+  calls.push({model:args.model,timeout:options.timeout});
+  if(calls.length===1){now+=40000;throw Object.assign(new Error('503 unavailable'),{status:503});}
+  if(mode==='generate')return {choices:[{message:{content:'Answer'}}]};
+  return(async function*(){yield {choices:[{delta:{content:'Answer'}}]};})();
+ }}};}}
+ Date.now=()=>now;process.env.AIO_API_KEY='deadline-fixture';for(let i=1;i<=5;i++)delete process.env['GROQ_API_KEY_'+i];
+ try{
+  const provider=load('lib/aio/provider.ts',{'groq-sdk':{default:Groq}}).createAioProvider({model:'primary',fallbackModel:'fallback'}),request={messages:[user('Hello')],maxTokens:200};
+  if(mode==='generate')assert.equal((await provider.generate(request)).text,'Answer');else{let text='';for await(const chunk of provider.stream(request))text+=chunk.token;assert.equal(text,'Answer');}
+  assert.deepEqual(calls,[{model:'primary',timeout:45000},{model:'fallback',timeout:5000}]);
+ }finally{Date.now=originalNow;if(originalKey===undefined)delete process.env.AIO_API_KEY;else process.env.AIO_API_KEY=originalKey;backups.forEach((v,i)=>{if(v===undefined)delete process.env['GROQ_API_KEY_'+(i+1)];else process.env['GROQ_API_KEY_'+(i+1)]=v;});}
+});
+
+test('a stalled upstream stream times out and aborts without starting fallback',async()=>{
+ const original=process.env.AIO_API_KEY;process.env.AIO_API_KEY='stalled-stream-fixture';let calls=0,returned=0,signal;
+ class Groq{constructor(){this.chat={completions:{create:async(args,options)=>{calls++;signal=options.signal;return {[Symbol.asyncIterator]:()=>({next:()=>new Promise(()=>{}),return:async()=>{returned++;return {done:true};}})};}}};}}
+ try{
+  const provider=load('lib/aio/provider.ts',{'groq-sdk':{default:Groq}}).createAioProvider({model:'primary',fallbackModel:'fallback'});
+  await assert.rejects(async()=>{for await(const chunk of provider.stream({messages:[user('Hello')],maxTokens:200,deadlineMs:Date.now()+35})){}},error=>error.code==='timeout');
+  assert.equal(calls,1);assert.equal(signal.aborted,true);assert.equal(returned,1);
+ }finally{if(original===undefined)delete process.env.AIO_API_KEY;else process.env.AIO_API_KEY=original;}
+});
+
+test('an expired request deadline never starts provider inference',async()=>{
+ const original=process.env.AIO_API_KEY;process.env.AIO_API_KEY='expired-fixture';let calls=0;
+ class Groq{constructor(){this.chat={completions:{create:async()=>{calls++;throw Error('Unexpected inference');}}};}}
+ try{
+  const provider=load('lib/aio/provider.ts',{'groq-sdk':{default:Groq}}).createAioProvider({model:'primary',fallbackModel:'fallback'});
+  for(const mode of ['generate','stream'])await assert.rejects(async()=>{const request={messages:[user('Hello')],maxTokens:200,deadlineMs:Date.now()-1};if(mode==='generate')await provider.generate(request);else for await(const part of provider.stream(request)){}},error=>error.code==='timeout');
+  assert.equal(calls,0);
+ }finally{if(original===undefined)delete process.env.AIO_API_KEY;else process.env.AIO_API_KEY=original;}
+});
+
+test('cancelling a live reply aborts a stalled read and never starts fallback',async()=>{
+ const original=process.env.AIO_API_KEY;process.env.AIO_API_KEY='cancelled-stream-fixture';let calls=0,reads=0,signal;const controller=new AbortController();
+ class Groq{constructor(){this.chat={completions:{create:async(args,options)=>{calls++;signal=options.signal;return {[Symbol.asyncIterator]:()=>({next:async()=>++reads===1?{done:false,value:{choices:[{delta:{content:'Partial'}}]}}:new Promise(()=>{}),return:async()=>({done:true})})};}}};}}
+ try{
+  const provider=load('lib/aio/provider.ts',{'groq-sdk':{default:Groq}}).createAioProvider({model:'primary',fallbackModel:'fallback'});let answer='';
+  await assert.rejects(async()=>{for await(const part of provider.stream({messages:[user('Hello')],maxTokens:200,signal:controller.signal})){answer+=part.token;controller.abort();}},error=>error.name==='AbortError');
+  assert.equal(answer,'Partial');assert.equal(calls,1);assert.equal(signal.aborted,true);
+ }finally{if(original===undefined)delete process.env.AIO_API_KEY;else process.env.AIO_API_KEY=original;}
+});

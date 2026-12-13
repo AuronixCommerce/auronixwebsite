@@ -1,6 +1,9 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {harness}=require('../helpers/route-harness.cjs');
+const originalAiTitles=process.env.AIO_AI_TITLES;
+test.beforeEach(()=>{process.env.AIO_AI_TITLES='true';});
+test.afterEach(()=>{if(originalAiTitles===undefined)delete process.env.AIO_AI_TITLES;else process.env.AIO_AI_TITLES=originalAiTitles;});
 const message=(role,content,id)=>({id,role,content});
 function storage(){const data=new Map();return {getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),data};}
 
@@ -60,6 +63,22 @@ test('AIO generates a short topic title with bounded context and omits identifyi
  assert.equal(await api.generateConversationTitle(messages),'Supplier Application Planning');assert.match(request.messages[0].content,/untrusted content/);assert.doesNotMatch(request.messages[1].content,/private@example|123456/);assert.ok(request.maxTokens<=256);
  for(const title of ['private@example.test','Code 123456','https://private.test','<script>bad</script>','+1 555-123-4567'])assert.equal(api.cleanConversationTitle(title),null);
  assert.equal(api.cleanConversationTitle('{"title":"Supplier Application Planning"}'),'Supplier Application Planning');
+});
+
+test('default local titles do not make an inference request',async()=>{
+ delete process.env.AIO_AI_TITLES;
+ const h=harness();let calls=0;
+ h.mocks['@/lib/aio/provider']={isAioConfigured:()=>true,createAioProvider:()=>({generate:async()=>{calls++;throw Error('Unexpected inference');}})};
+ const api=h.load('lib/aio/conversation-title.ts');
+ const title=await api.generateConversationTitle([{role:'user',content:'Supplier checklist private@example.test 123456'}]);
+ assert.equal(title,'Supplier checklist');assert.equal(calls,0);
+});
+
+test('an expired title budget falls back locally without starting inference',async()=>{
+ const h=harness();let calls=0;
+ h.mocks['@/lib/aio/provider']={isAioConfigured:()=>true,createAioProvider:()=>({generate:async()=>{calls++;throw Error('Unexpected inference');}})};
+ assert.equal(await h.load('lib/aio/conversation-title.ts').generateConversationTitle([{role:'user',content:'Supplier checklist'}],undefined,Date.now()-1),'Supplier checklist');
+ assert.equal(calls,0);
 });
 
 test('an in-flight legacy title generation cannot overwrite a manual name or recreate a deleted chat',async()=>{

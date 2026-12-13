@@ -81,6 +81,7 @@ export type AioProviderRequest = {
   model?: string;
   fallbackModel?: string;
   signal?: AbortSignal;
+  deadlineMs?: number;
   onAttempt?: (attempt:{slot:number;model:string;status:number;durationMs:number})=>void;
 };
 

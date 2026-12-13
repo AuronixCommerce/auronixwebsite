@@ -266,6 +266,7 @@ export function retrieveAioKnowledge(
     limit?: number;
     allRelevant?: boolean;
     requiredRoutes?: string[];
+    requiredRecordIds?: string[];
     allowAuthenticated?: boolean;
     maxContextChars?: number;
   },
@@ -288,10 +289,14 @@ export function retrieveAioKnowledge(
     .slice(0, options.allRelevant ? undefined : limit);
 
   // Required brand pages are consulted each turn; other pages still need relevance.
-  const required = (options.requiredRoutes || []).flatMap(route => {
+  const requiredIds = (options.requiredRecordIds || []).flatMap(id => {
+    const record = visible.find(item => item.id === id);
+    return record ? [{record, score: 1}] : [];
+  });
+  const required = [...requiredIds, ...(options.requiredRoutes || []).flatMap(route => {
     const record = visible.find(item => item.route === route);
     return record ? [{ record, score: 1 }] : [];
-  });
+  })].filter((entry, index, list) => list.findIndex(item => item.record.id === entry.record.id) === index);
   const combined = [...required, ...ranked.filter(entry => !required.some(item => item.record.id === entry.record.id))];
   // Bound model context by text size, never hide a consulted source behind a display limit.
   let remaining = options.maxContextChars ?? 32000;
