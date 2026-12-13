@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {ArrowRight,ArrowUpRight,Clock3,Sparkles} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,Clock3} from 'lucide-react';
 import {AuronixMark} from './auronix-mark';
 import {AIO_LAUNCH_AT,AIO_LAUNCH_ISO,AIO_LAUNCH_LABEL,aioLaunchCountdown,aioThreeLaunched} from '@/lib/aio/launch';
 
@@ -52,7 +52,7 @@ export function AioLaunchExperience({kind}:{kind:'farewell'|'welcome'}){
     <div className="aio-launch-progress" aria-hidden="true"><span style={{width:((remaining?.progress||0)*100)+'%'}}/></div>
     <time dateTime={AIO_LAUNCH_ISO}>{AIO_LAUNCH_LABEL}</time>
    </div>
-   <div className="aio-launch-ctas"><Link className="aio-launch-primary" href={farewell?'/aio/3':launched?'/aio/chat':'/support/contact?from=aio3'}>{farewell?'Discover AIO 3':launched?'Open AIO chat':'Request early access'} <ArrowRight size={17}/></Link><Link className="aio-launch-secondary" href={farewell?'/aio/chat':'/aio/one/goodbye'}>{farewell?(launched?'Open AIO chat':'Use AIO One before the transition'):'Say goodbye to AIO One'} <ArrowUpRight size={16}/></Link></div>
+   <div className="aio-launch-ctas"><Link className="aio-launch-primary" href={farewell?'/aio/3':launched?'/aio/chat':'/aio'}>{farewell?'Discover AIO 3':launched?'Open AIO chat':'Explore AIO today'} <ArrowRight size={17}/></Link><Link className="aio-launch-secondary" href={farewell?'/aio/chat':'/aio/one/goodbye'}>{farewell?(launched?'Open AIO chat':'Open AIO chat before the transition'):'Say goodbye to AIO One'} <ArrowUpRight size={16}/></Link></div>
    <p className="aio-launch-footnote">{farewell?'Your saved conversations remain in your history. Existing developer API contracts are not changed by the website chat transition.':'AIO 3 is an Auronix application mode powered by existing third-party inference infrastructure, not a newly trained foundation model. Developer API availability is separate.'}</p>
   </section>
   <section className="ax-wrap aio-launch-story">
