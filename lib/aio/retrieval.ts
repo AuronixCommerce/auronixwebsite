@@ -267,6 +267,7 @@ export function retrieveAioKnowledge(
     allRelevant?: boolean;
     requiredRoutes?: string[];
     allowAuthenticated?: boolean;
+    maxContextChars?: number;
   },
 ) {
   const pathname = options.pathname || "/";
@@ -293,11 +294,11 @@ export function retrieveAioKnowledge(
   });
   const combined = [...required, ...ranked.filter(entry => !required.some(item => item.record.id === entry.record.id))];
   // Bound model context by text size, never hide a consulted source behind a display limit.
-  let remaining = 32000;
+  let remaining = options.maxContextChars ?? 32000;
   const selected: typeof ranked = [];
   for (const entry of combined) {
     if (remaining < 300) break;
-    const content = entry.record.content.slice(0, Math.min(4000, remaining));
+    const content = entry.record.content.slice(0, Math.min(options.maxContextChars ? 2200 : 4000, remaining));
     selected.push({ ...entry, record: { ...entry.record, content } });
     remaining -= content.length + entry.record.title.length + 180;
   }
