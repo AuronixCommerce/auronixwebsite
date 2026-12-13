@@ -9,6 +9,7 @@ export type ChatPreferences = {
   tone: ReplyTone;
   followReplyDefaults: boolean;
   rememberHistory: boolean;
+  shareDiagnostics: boolean;
   useContext: boolean;
   showSources: boolean;
   enterToSend: boolean;
@@ -19,6 +20,7 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   tone: "professional",
   followReplyDefaults: true,
   rememberHistory: true,
+  shareDiagnostics: false,
   useContext: true,
   showSources: true,
   enterToSend: true,
@@ -40,6 +42,7 @@ export function normalizeChatPreferences(raw: unknown): ChatPreferences {
     ...Object.fromEntries(
       [
         "rememberHistory",
+        "shareDiagnostics",
         "useContext",
         "showSources",
         "enterToSend",
