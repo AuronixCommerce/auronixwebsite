@@ -1,0 +1,42 @@
+import Groq from "groq-sdk";
+
+/** Server-side gateway recovery; never rotate credentials on quota or auth errors. */
+export function groqGatewayKeys(primary: string): string[] {
+  return [...new Set([primary, ...Array.from({ length: 5 }, (_, i) =>
+    process.env["GROQ_API_KEY_" + (i + 1)] || ""
+  )].map(key => key.trim()).filter(Boolean))];
+}
+
+export function isGroqGatewayError(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return status === 502 || status === 503 || status === 504;
+}
+
+/**
+ * Retry only explicit upstream gateway/service failures before a result is
+ * returned. Respect quota and authentication responses without switching keys.
+ * The total timeout budget is shared across attempts.
+ */
+export async function withGroqGatewayRecovery<T>(
+  primary: string,
+  timeoutMs: number,
+  run: (client: Groq, remainingMs: number) => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  if (!primary.trim()) throw new Error("Primary Groq credential is not configured.");
+  const keys = groqGatewayKeys(primary);
+  const deadline = Date.now() + timeoutMs;
+  let lastError: unknown;
+  for (const key of keys) {
+    if (signal?.aborted) throw signal.reason ?? new Error("Request cancelled.");
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    try {
+      return await run(new Groq({ apiKey: key, maxRetries: 0, timeout: remaining }), remaining);
+    } catch (error) {
+      lastError = error;
+      if (signal?.aborted || !isGroqGatewayError(error)) throw error;
+    }
+  }
+  throw lastError ?? new Error("Groq gateway request timed out.");
+}
