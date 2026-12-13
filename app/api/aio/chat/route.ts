@@ -534,9 +534,11 @@ export async function POST(request: Request) {
     selectedText: parsed.data.context?.selectedText,
   });
 
-  const selectedModel=resolveAioModel(preferences?.model,settings);
+  // Economy is the default for public chat, even if an old admin or hosting setting selects 120B.
+  const economyMode=settings.aioEconomyMode!==false;
+  const selectedModel=economyMode?'openai/gpt-oss-20b':resolveAioModel(preferences?.model,settings);
   const effectiveModel=selectedModel || process.env.AIO_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
-  const fallbackModel=typeof settings.aioFallbackModel==='string' && settings.aioFallbackModel.trim() || process.env.AIO_FALLBACK_MODEL || (effectiveModel==='openai/gpt-oss-20b'?'openai/gpt-oss-120b':'openai/gpt-oss-20b');
+  const fallbackModel=economyMode?'openai/gpt-oss-120b':(typeof settings.aioFallbackModel==='string' && settings.aioFallbackModel.trim() || process.env.AIO_FALLBACK_MODEL || (effectiveModel==='openai/gpt-oss-20b'?'openai/gpt-oss-120b':'openai/gpt-oss-20b'));
   const provider = createAioProvider({model:selectedModel,fallbackModel});
 
   // Keep the latest user request intact; trim older context from the front.
