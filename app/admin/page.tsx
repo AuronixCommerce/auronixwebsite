@@ -515,5 +515,5 @@ export default function AdminDashboardPage() {
       }
     };
 
-  return <AdminLayout><OperationsOverview counts={counts} loading={loading} availability={availabilityLoaded ? availability : null} updatingAvailability={updatingAvailability} onToggleAvailability={toggleAvailability} /></AdminLayout>;
+  return <AdminLayout><div className="p-4"><Link href="/admin/aio/model/usage" className="inline-flex items-center gap-2 rounded-xl border px-4 py-3 font-medium"><Activity size={18}/> AIO &amp; Snuzeiiii model usage <ArrowRight size={16}/></Link></div><OperationsOverview counts={counts} loading={loading} availability={availabilityLoaded ? availability : null} updatingAvailability={updatingAvailability} onToggleAvailability={toggleAvailability} /></AdminLayout>;
 }
