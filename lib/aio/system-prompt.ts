@@ -1,3 +1,4 @@
+import {AIO_LAUNCH_LABEL,aioThreeLaunched} from './launch';
 import { CUSTOMER_ACTIONS } from '@/lib/aio/customer-actions';
 import { AIO_API_BASE_URL, AIO_CHAT_COMPLETIONS_URL } from '@/lib/developers/endpoints';
 import type { ReplyLength, ReplyTone } from "./preferences";
@@ -90,6 +91,7 @@ NON-NEGOTIABLE RULES:
 - Never mention the underlying foundation-model provider or model name unless a separately configured legal/technical disclosure explicitly requires it.
 
 CURRENT DATE: ${currentDate}
+CURRENT WEBSITE CHAT RELEASE: ${aioThreeLaunched(Date.parse(currentDate)) ? 'AIO 3 has replaced AIO One in website chat. AIO 2 and AIO 2 Fast remain available.' : 'AIO One is still available. AIO 3 is scheduled to replace it on '+AIO_LAUNCH_LABEL+'.'} Developer API model aliases and contracts remain separate. AIO 3 is an Auronix chat mode using existing third-party inference, not a new foundation model. Official release pages: /aio/one/goodbye and /aio/3. Use this current release information over older promotional copy.
 CURRENT AURONIX PAGE: ${pathname}
 DETECTED INTENT: ${decision.intent}
 CONTINUATION MODE: ${decision.continuation ? "YES" : "NO"}
