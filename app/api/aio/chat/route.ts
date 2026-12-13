@@ -7,7 +7,7 @@ import {
   SUPPORT_NAMES,
   supportPersonaInstructions,
 } from "@/lib/support/personas";
-import { resolveAioModel } from "@/lib/aio/models";
+import { resolveAioModel, normalizeAioModelId } from "@/lib/aio/models";
 import { DEFAULT_AIO_SETTINGS } from "@/lib/aio/settings";
 import { randomUUID } from "crypto";
 import { setTimeout as wait } from "node:timers/promises";
@@ -64,7 +64,7 @@ const requestSchema = z.object({
   messages: z.array(messageSchema).min(1).max(40),
   preferences: z
     .object({
-      model: z.enum(["aio-one", "aio-2", "aio-2-fast"]).optional(),
+      model: z.enum(["aio-one", "aio-2", "aio-2-fast", "aio-3"]).optional(),
       replyLength: z.enum(["adaptive", "brief", "detailed"]).optional(),
       tone: z.enum(["professional", "friendly", "direct"]).optional(),
       saveHistory: z.boolean().optional(),
@@ -417,9 +417,10 @@ export async function POST(request: Request) {
   }
 
   const preferences = parsed.data.preferences;
-  const consideredMode = preferences?.model === 'aio-one';
+  const mode=normalizeAioModelId(preferences?.model);
+  const consideredMode = mode === 'aio-one' || mode === 'aio-3';
   const replyLength =
-    (consideredMode && preferences?.replyLength !== 'detailed' ? 'brief' : preferences?.replyLength) ||
+    (mode==='aio-one' && preferences?.replyLength !== 'detailed' ? 'brief' : preferences?.replyLength) ||
     (["adaptive", "brief", "detailed"].includes(String(settings.aioReplyLength))
       ? (settings.aioReplyLength as "adaptive" | "brief" | "detailed")
       : "adaptive");
@@ -431,12 +432,12 @@ export async function POST(request: Request) {
   const decision = routeAioQuery(latestUserMessage, messages, pathname);
   const configuredResponseTokens = safeNumber(
     settings.aioMaxResponseTokens,
-    1600,
+    2400,
     200,
     3000,
   );
   // Reasoning and final text share the provider's completion budget; honor the administrator's limit.
-  const maxResponseTokens = Math.min(configuredResponseTokens, replyLength==='detailed'?2200:consideredMode?1200:replyLength==='brief'?650:1000);
+  const maxResponseTokens = Math.min(configuredResponseTokens, mode==='aio-3'?2600:mode==='aio-one'?2000:replyLength==='detailed'?2200:mode==='aio-2-fast'?1000:replyLength==='brief'?1000:1700);
   const knowledgeEnabled = settings.knowledgeEnabled !== false;
 
   const records = buildDynamicRecords(
@@ -536,7 +537,7 @@ export async function POST(request: Request) {
 
   // Economy is the default for public chat, even if an old admin or hosting setting selects 120B.
   const economyMode=settings.aioEconomyMode!==false;
-  const selectedModel=economyMode?'openai/gpt-oss-20b':resolveAioModel(preferences?.model,settings);
+  const selectedModel=economyMode?'openai/gpt-oss-20b':resolveAioModel(mode,settings);
   const effectiveModel=selectedModel || process.env.AIO_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
   const fallbackModel=economyMode?'openai/gpt-oss-120b':(typeof settings.aioFallbackModel==='string' && settings.aioFallbackModel.trim() || process.env.AIO_FALLBACK_MODEL || (effectiveModel==='openai/gpt-oss-20b'?'openai/gpt-oss-120b':'openai/gpt-oss-20b'));
   const provider = createAioProvider({model:selectedModel,fallbackModel});
@@ -594,7 +595,7 @@ export async function POST(request: Request) {
         label: "Application verification required",
       });
     } else {
-      send({ type: "status", label: consideredMode ? "Preparing a concise answer…" : "AIO is analyzing…" });
+      send({ type: "status", label: mode==='aio-3' ? "AIO 3 is preparing a considered answer…" : consideredMode ? "Preparing a concise answer…" : "AIO is analyzing…" });
     }
 
     try {
@@ -604,7 +605,7 @@ export async function POST(request: Request) {
       for await (const part of provider.stream({
         messages: providerMessages,
         maxTokens: maxResponseTokens,
-        reasoningEffort: consideredMode ? 'high' : replyLength==='detailed'?'medium':'low',
+        reasoningEffort: consideredMode ? 'high' : mode==='aio-2-fast' && replyLength!=='detailed'?'low':'medium',
         signal,
         onAttempt:attempt=>attempts.push(attempt),
         temperature:
