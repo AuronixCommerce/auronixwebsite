@@ -8,6 +8,7 @@ import {
   supportPersonaInstructions,
 } from "@/lib/support/personas";
 import { resolveAioModel, normalizeAioModelId } from "@/lib/aio/models";
+import { aioThreeLaunched } from "@/lib/aio/launch";
 import { DEFAULT_AIO_SETTINGS } from "@/lib/aio/settings";
 import { randomUUID } from "crypto";
 import { setTimeout as wait } from "node:timers/promises";
@@ -71,6 +72,7 @@ const requestSchema = z.object({
       shareDiagnostics: z.boolean().optional(),
       generateTitle: z.boolean().optional(),
       titleOnly: z.boolean().optional(),
+      farewell: z.boolean().optional(),
     })
     .optional(),
   context: z
@@ -263,6 +265,8 @@ export async function POST(request: Request) {
 
   const requestId = parsed.data.requestId || randomUUID();
   const pathname = cleanPathname(parsed.data.pathname);
+  const farewell=parsed.data.preferences?.farewell===true && pathname==='/aio/one/goodbye';
+  if(farewell&&aioThreeLaunched())return NextResponse.json({error:'The AIO One farewell conversation has closed. AIO 3 is now available.'},{status:410});
   const messages = parsed.data.messages.slice(-18) as AioChatMessage[];
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === "user")
@@ -277,7 +281,7 @@ export async function POST(request: Request) {
 
   const channel=pathname==="/snuzeiiii" || pathname.startsWith("/snuzeiiii/") ? "snuzeiiii" as const : "aio" as const;
   const attempts:AioAttempt[]=[];
-  const allowContent=parsed.data.preferences?.shareDiagnostics===true && parsed.data.preferences?.saveHistory!==false;
+  const allowContent=!farewell && parsed.data.preferences?.shareDiagnostics===true && parsed.data.preferences?.saveHistory!==false;
   const diagnostic=(response:string)=>({channel,requestedModel:parsed.data.preferences?.model || "default",attempts,...(allowContent?{question:latestUserMessage,response}:{})});
   const logLocal=(response:string,model:string,success:boolean,errorCode?:string)=>writeAioLog({...diagnostic(response),requestId,intent:model,sourceIds:[],provider:"local",model,latencyMs:Date.now()-startedAt,success,errorCode,authenticated:Boolean(identity),createdAt:Date.now()});
   let maintenance;
@@ -377,7 +381,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const saveHistory = parsed.data.preferences?.saveHistory !== false;
+  const saveHistory = !farewell && parsed.data.preferences?.saveHistory !== false;
   const titlePromise = () => saveHistory && parsed.data.preferences?.generateTitle === true
     ? generateConversationTitle(messages,request.signal).catch(()=>null) : Promise.resolve(null);
   if(parsed.data.preferences?.titleOnly){
@@ -394,7 +398,7 @@ export async function POST(request: Request) {
     if(named)send({type:'conversation_title',...named});
   };
 
-  const customerKind = parsed.data.context?.supportPersona ? null : suggestCustomerAction(latestUserMessage);
+  const customerKind = farewell || parsed.data.context?.supportPersona ? null : suggestCustomerAction(latestUserMessage);
   const customerEnabled = settings.customerActionsEnabled !== false && customerKind &&
     (!customerKind.startsWith('newsletter_') || settings.customerNewsletterEnabled !== false) &&
     (!['supplier_apply','seller_apply','application_track'].includes(customerKind) || settings.customerApplicationsEnabled !== false) &&
@@ -417,7 +421,7 @@ export async function POST(request: Request) {
   }
 
   const preferences = parsed.data.preferences;
-  const mode=normalizeAioModelId(preferences?.model);
+  const mode=farewell?'aio-one':normalizeAioModelId(preferences?.model);
   const consideredMode = mode === 'aio-one' || mode === 'aio-3';
   const replyLength =
     (mode==='aio-one' && preferences?.replyLength !== 'detailed' ? 'brief' : preferences?.replyLength) ||
@@ -425,7 +429,7 @@ export async function POST(request: Request) {
       ? (settings.aioReplyLength as "adaptive" | "brief" | "detailed")
       : "adaptive");
   const tone =
-    preferences?.tone ||
+    (farewell ? 'friendly' : preferences?.tone) ||
     (["professional", "friendly", "direct"].includes(String(settings.aioTone))
       ? (settings.aioTone as "professional" | "friendly" | "direct")
       : "professional");
@@ -552,6 +556,7 @@ export async function POST(request: Request) {
       role: "system" as const,
       content:
         systemPrompt +
+        (farewell ? "\n\nFAREWELL EXPERIENCE: The user is asking a final question to the retiring AIO One website chat mode. Respond directly, gently and with a reflective, appreciative tone, in the user’s language. Offer a thoughtful farewell when relevant, not a generic customer-service template. Thank people for their curiosity and the opportunity to help; celebrate their own progress and future. You may write poetic or heartfelt language, but do not claim to experience emotions, consciousness, fear, death, personal memories, love or attachment. Do not pressure anyone to return or imply a relationship or obligation. If asked whether you feel sad or will miss them, be honest that you are an AI mode without feelings and offer a warm message of appreciation. Do not invent shared experiences, historical milestones or future capabilities. No account actions are available from this farewell panel. Answer other questions normally with a warm tone; keep all existing safety and accuracy requirements. This is a product transition, not the loss of a person." : "") +
         (parsed.data.context?.supportPersona &&
         (pathname === "/support/chat" || pathname.startsWith("/seller/"))
           ? "\n\n" +
