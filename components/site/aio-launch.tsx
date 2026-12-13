@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {ArrowRight,ArrowUpRight,Clock3} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,ArrowDown,Clock3,BrainCircuit,Layers3,MessageSquare,History,CheckCircle2} from 'lucide-react';
 import {AuronixMark} from './auronix-mark';
 import {AioFarewellChat} from './aio-farewell-chat';
 import {AIO_LAUNCH_AT,AIO_LAUNCH_ISO,AIO_LAUNCH_LABEL,aioLaunchCountdown,aioThreeLaunched} from '@/lib/aio/launch';
@@ -21,45 +21,90 @@ function useCountdown(){
  useEffect(()=>{
   let timer:ReturnType<typeof setTimeout>;
   const tick=()=>{clearTimeout(timer);const t=Date.now();setNow(t);if(t<AIO_LAUNCH_AT)timer=setTimeout(tick,1000-(t%1000));};
-  tick();document.addEventListener('visibilitychange',tick);return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',tick);};
+  tick();document.addEventListener('visibilitychange',tick);window.addEventListener('focus',tick);
+  return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('focus',tick);};
  },[]);
  return now===null?null:aioLaunchCountdown(now);
 }
+type Countdown=ReturnType<typeof aioLaunchCountdown>|null;
 const pad=(n:number)=>String(n).padStart(2,'0');
-function LaunchClock({compact=false}:{compact?:boolean}){
- const remaining=useCountdown();
+function LaunchClock({compact=false,remaining}:{compact?:boolean;remaining:Countdown}){
  const values=remaining?[remaining.days,remaining.hours,remaining.minutes,remaining.seconds]:null;
  const labels=['Days','Hours','Minutes','Seconds'];
- return <div className={compact?'aio-launch-clock compact':'aio-launch-clock'} aria-label="Countdown to the AIO transition" role="timer" aria-live="off">{labels.map((label,i)=><div className="aio-launch-unit" key={label}><span>{values?pad(values[i]):'--'}</span><small>{compact?label[0].toLowerCase():label}</small></div>)}</div>;
+ return <div className={compact?'aio-launch-clock compact':'aio-launch-clock'} aria-label="Countdown to the AIO transition" role="timer" aria-live="off">{labels.map((label,i)=><div className="aio-launch-unit" key={label}><span key={values?values[i]:-1}>{values?pad(values[i]):'--'}</span><small>{compact?['d','h','m','s'][i]:label}</small></div>)}</div>;
 }
 
 export function AioLaunchStrip(){
- const launched=useAioLaunchState();
- return <aside className="aio-launch-strip" aria-label="AIO release announcement"><div className="aio-launch-strip-inner"><span className="aio-launch-strip-copy"><span className="aio-launch-live-dot"/><span>{launched?'A new chapter. AIO 3 is here.':'AIO One is saying goodbye.'}</span></span>{!launched&&<LaunchClock compact/>}<div className="aio-launch-strip-links"><Link href="/aio/one/goodbye">{launched?'Remember AIO One':'Say goodbye'} <ArrowUpRight size={13}/></Link><Link href="/aio/3">{launched?'Meet AIO 3':'Meet what’s next'} <ArrowRight size={14}/></Link></div></div></aside>;
+ const remaining=useCountdown(),launched=remaining?.total===0;
+ return <aside className="aio-launch-strip" data-launched={launched} aria-label="AIO release announcement">
+  <div className="aio-launch-strip-inner">
+   <Link href="/aio/one/goodbye" className="aio-launch-strip-farewell"><span className="aio-strip-mark"><AuronixMark/></span><span className="aio-strip-label"><small>{launched?'THE FIRST CHAPTER':'THE FINAL CHAPTER'}</small><strong>{launched?'Remember AIO One':'Goodbye, AIO One.'}</strong></span><ArrowUpRight size={14}/></Link>
+   <div className="aio-strip-center">{launched?<span className="aio-strip-live"><span className="aio-launch-live-dot"/>The next chapter is here</span>:<><span className="aio-strip-until">Transition in</span><LaunchClock compact remaining={remaining}/></>}</div>
+   <Link href="/aio/3" className="aio-launch-strip-welcome"><span className="aio-strip-label"><small>{launched?'AVAILABLE IN CHAT':'THE NEXT CHAPTER'}</small><strong>Hello, AIO 3.</strong></span><span className="aio-strip-arrow"><ArrowRight size={16}/></span></Link>
+  </div>
+  {!launched&&<div className="aio-strip-progress" aria-hidden="true"><span style={{width:((remaining?.progress||0)*100)+'%'}}/></div>}
+ </aside>;
+}
+
+function LaunchArtwork({farewell}:{farewell:boolean}){
+ return <div className="aio-launch-art" aria-hidden="true">
+  <div className="aio-art-field"/>
+  <div className="aio-art-rings">
+   {Array.from({length:7},(_,i)=><i key={i} style={{inset:(i*5.7)+'%',opacity:0.22+i*.085}}/>)}
+  </div>
+  <div className="aio-art-meridian meridian-a"/><div className="aio-art-meridian meridian-b"/>
+  <div className="aio-art-orbit"><span/><span/></div>
+  <div className="aio-art-core"><div className="aio-art-core-surface"/><div className="aio-art-signature"><AuronixMark/><span>AIO</span></div><strong>{farewell?'01':'03'}</strong></div>
+  <div className="aio-art-caption"><span>{farewell?'THE ORIGINAL INTELLIGENCE':'THE NEXT INTELLIGENCE'}</span><span> AURONIX / {farewell?'01':'03'}</span></div>
+ </div>;
+}
+
+function LaunchTimer({farewell}:{farewell:boolean}){
+ const remaining=useCountdown(),launched=remaining?.total===0;
+ return <section className="aio-launch-timer-panel" aria-label="Release countdown">
+  <div className="aio-timer-top"><span><Clock3 size={15}/>{launched?(farewell?'The farewell is complete':'Available in website chat'):(farewell?'Time until the farewell':'Time until launch')}</span><span className="aio-timer-state"><i/>{launched?'COMPLETE':'LIVE COUNTDOWN'}</span></div>
+  {launched?<div className="aio-timer-complete"><CheckCircle2 size={26}/><strong>{farewell?'Thank you for the journey.':'Welcome to AIO 3.'}</strong></div>:<LaunchClock remaining={remaining}/>}
+  <div className="aio-launch-progress" aria-hidden="true"><span style={{width:((remaining?.progress||0)*100)+'%'}}/></div>
+  <div className="aio-timer-bottom"><time dateTime={AIO_LAUNCH_ISO}>{AIO_LAUNCH_LABEL}</time><span>01 <ArrowRight size={12}/> 03</span></div>
+ </section>;
 }
 
 export function AioLaunchExperience({kind}:{kind:'farewell'|'welcome'}){
- const farewell=kind==='farewell',launched=useAioLaunchState(),remaining=useCountdown();
+ const farewell=kind==='farewell',launched=useAioLaunchState();
+ const cards=farewell?[
+ {icon:MessageSquare,title:'Every question mattered.',text:'AIO One was built around considered, concise answers. Thank you to everyone who explored it, challenged it and brought their curiosity.'},
+ {icon:History,title:'Your work carries forward.',text:'Your saved conversations stay in your history. The model transition does not delete your previous chats.'},
+ {icon:Layers3,title:'The next chapter.',text:'AIO 3 takes the place of AIO One in website chat. AIO 2 and AIO 2 Fast remain available.'}
+ ]:[
+ {icon:BrainCircuit,title:'More considered reasoning.',text:'Higher reasoning effort and a larger bounded response budget support more deliberate answers.'},
+ {icon:Layers3,title:'Context with purpose.',text:'AIO’s knowledge integrations and relevant conversation context help make responses more useful.'},
+ {icon:History,title:'A seamless transition.',text:'At the shared deadline, AIO 3 replaces AIO One in website chat. Your saved conversations and other modes remain.'}
+ ];
  return <div className={'aio-launch-experience '+(farewell?'farewell':'welcome')}>
   <section className="aio-launch-stage">
    <div className="aio-launch-grid" aria-hidden="true"/><div className="aio-launch-halo" aria-hidden="true"/>
-   <div className="aio-launch-eyebrow"><span className="aio-launch-live-dot"/>{farewell?(launched?'THE CHAPTER IS CLOSED':'THE FINAL CHAPTER'):(launched?'THE NEXT CHAPTER BEGINS':'COUNTDOWN TO THE NEXT CHAPTER')}</div>
-   <div className="aio-launch-art" aria-hidden="true"><div className="aio-launch-orbit orbit-1"/><div className="aio-launch-orbit orbit-2"/><div className="aio-launch-orbit orbit-3"/><div className="aio-launch-wordmark"><AuronixMark/><span>{farewell?'One':'3'}</span></div></div>
-   <h1>{farewell?<>Goodbye,<br/><em>AIO One.</em></>:<>Hello,<br/><em>AIO 3.</em></>}</h1>
-   <p className="aio-launch-lead">{farewell?'Every beginning deserves a beautiful ending. To every person who brought a question, a little curiosity, or an idea to AIO One: thank you. This chapter is ending, but yours is still being written.': 'The next chapter of Auronix Intelligence. Designed for more considered answers, thoughtful reasoning, and a focus on what matters.'}</p>
-   <div className="aio-launch-timer-panel">
-    <div className="aio-launch-timer-heading"><Clock3 size={15}/><span>{launched?(farewell?'AIO One has retired from website chat':'AIO 3 is available in website chat'):(farewell?'Until we say goodbye':'Until the new chapter begins')}</span></div>
-    {!launched&&<LaunchClock/>}
-    <div className="aio-launch-progress" aria-hidden="true"><span style={{width:((remaining?.progress||0)*100)+'%'}}/></div>
-    <time dateTime={AIO_LAUNCH_ISO}>{AIO_LAUNCH_LABEL}</time>
+   <div className="aio-launch-hero-inner">
+    <div className="aio-launch-topline"><Link href="/aio"><AuronixMark/><span>AURONIX INTELLIGENCE</span></Link><span>CHAPTER {farewell?'01 / FAREWELL':'03 / ARRIVAL'}</span></div>
+    <div className="aio-launch-hero-grid">
+     <div className="aio-launch-copy">
+      <div className="aio-launch-eyebrow"><span className="aio-launch-live-dot"/>{farewell?(launched?'THE CHAPTER IS CLOSED':'THE FINAL CHAPTER'):(launched?'THE NEXT CHAPTER BEGINS':'COUNTDOWN TO THE NEXT CHAPTER')}</div>
+      <h1>{farewell?<>Goodbye,<br/><em>AIO One.</em></>:<>Hello,<br/><em>AIO 3.</em></>}</h1>
+      <p className="aio-launch-subline">{farewell?'Some endings are the beginning of something more.':'Intelligence, with a little more thought.'}</p>
+      <p className="aio-launch-lead">{farewell?'To every person who brought a question, a little curiosity, or an idea to AIO One: thank you. This chapter is ending, but yours is still being written.':'A new expression of Auronix Intelligence. Designed for more considered answers, thoughtful reasoning, and a focus on what matters.'}</p>
+      <div className="aio-launch-ctas"><Link className="aio-launch-primary" href={farewell?(launched?'/aio/3':'#last-questions'):launched?'/aio/chat':'#launch-details'}>{farewell?(launched?'Meet AIO 3':'Ask one last question'):launched?'Open AIO chat':'Explore what’s next'} {launched?<ArrowRight size={18}/>:<ArrowDown size={18}/>}</Link><Link className="aio-launch-secondary" href={farewell?'/aio/3':'/aio/one/goodbye'}>{farewell?'Discover AIO 3':'Remember AIO One'} <ArrowUpRight size={16}/></Link></div>
+     </div>
+     <LaunchArtwork farewell={farewell}/>
+    </div>
+    <LaunchTimer farewell={farewell}/>
+    <div className="aio-launch-stage-footer"><span>DESIGNED BY AURONIX COMMERCE</span><span>{farewell?'01 — THE ORIGINAL':'03 — THE NEXT CHAPTER'}</span></div>
    </div>
-   <div className="aio-launch-ctas"><Link className="aio-launch-primary" href={farewell?'/aio/3':launched?'/aio/chat':'/aio'}>{farewell?'Discover AIO 3':launched?'Open AIO chat':'Explore AIO today'} <ArrowRight size={17}/></Link><Link className="aio-launch-secondary" href={farewell?(launched?'/aio/chat':'#last-questions'):'/aio/one/goodbye'}>{farewell?(launched?'Open AIO chat':'Ask one last question'):'Say goodbye to AIO One'} <ArrowUpRight size={16}/></Link></div>
-   <p className="aio-launch-footnote">{farewell?'Your saved conversations remain in your history. Existing developer API contracts are not changed by the website chat transition.':'Designed by Auronix Commerce using third-party foundation models. Developer API availability is separate.'}</p>
   </section>
   {farewell&&<AioFarewellChat launched={launched}/>}
-  <section className="ax-wrap aio-launch-story">
-   <div><span className="ax-kicker">{farewell?'01 / LOOKING BACK':'01 / WHAT’S NEXT'}</span><h2>{farewell?'The first step was never the last.':'Built for a more considered reply.'}</h2><p>{farewell?'AIO One introduced a considered, concise approach to the Auronix assistant. Its retirement makes room for a new website chat mode, while your conversations and the existing AIO 2 modes remain.':'AIO 3 brings Auronix’s considered reasoning experience to the next chapter, with higher reasoning settings and a larger bounded response budget. It is designed to prepare carefully, preserve useful context, and deliver clear answers without unnecessary filler.'}</p></div>
-   <div><span className="ax-kicker">{farewell?'02 / MOVING FORWARD':'02 / THE TRANSITION'}</span><h2>{farewell?'Thank you for the journey.':'One transition. Your history stays.'}</h2><p>{farewell?'The model selector will move AIO One users to AIO 3 at the shared deadline. No additional signup is needed for the website mode.':'At the deadline, AIO 3 replaces AIO One in website chat. AIO 2 and AIO 2 Fast stay available. Upstream capacity, accuracy and availability remain subject to provider limits.'}</p><Link className="ax-text-link" href={farewell?'/aio/3':'/aio'}>{farewell?'Explore the next chapter':'Explore AIO modes'} <ArrowUpRight size={16}/></Link></div>
+  <section className="ax-wrap aio-launch-editorial" id="launch-details">
+   <div className="aio-launch-editorial-head"><span className="aio-launch-section-index">{farewell?'01 / THE LEGACY':'03 / THE EXPERIENCE'}</span><div><h2>{farewell?'What we carry forward.':'More room for better answers.'}</h2><p>{farewell?'A farewell to a product, not to the things you discovered with it.':'An evolution of the Auronix assistant experience, focused on clarity and useful reasoning.'}</p></div></div>
+   <div className="aio-launch-feature-grid">{cards.map(({icon:Icon,title,text},i)=><article key={title}><div className="aio-feature-top"><Icon size={25} strokeWidth={1.5}/><span>0{i+1}</span></div><h3>{title}</h3><p>{text}</p></article>)}</div>
+   <div className="aio-launch-transition"><div className="aio-transition-model"><AuronixMark/><span><small>CHAPTER 01</small><strong>AIO One</strong></span></div><div className="aio-transition-line"><span/><ArrowRight size={19}/><span/></div><div className="aio-transition-model next"><AuronixMark/><span><small>CHAPTER 03</small><strong>AIO 3</strong></span></div><Link href={farewell?'/aio/3':'/aio/one/goodbye'}>{farewell?'Meet the next chapter':'Visit the farewell'} <ArrowUpRight size={15}/></Link></div>
+   <p className="aio-launch-disclosure">{farewell?'Existing developer API contracts are not changed by the website chat transition.':'Designed by Auronix Commerce using third-party foundation models. Availability and response quality depend on provider capacity and configuration. Developer API availability is separate.'} <Link href="/aio/developers#technical-specs">Technical details</Link></p>
   </section>
  </div>;
 }
