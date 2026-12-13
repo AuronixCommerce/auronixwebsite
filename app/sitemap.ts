@@ -33,6 +33,7 @@ const PUBLIC_ROUTES: Array<{
   {path:'/aio/developers/terms',changeFrequency:'monthly',priority:0.6},
   {path:'/aio/developers',changeFrequency:'monthly',priority:0.8},
   {path:'/aio/3',changeFrequency:'weekly',priority:0.8},
+  {path:'/aio/one/goodbye',changeFrequency:'weekly',priority:0.7},
   {path:'/aio',changeFrequency:'monthly',priority:0.8},
   {
     path: '/',
