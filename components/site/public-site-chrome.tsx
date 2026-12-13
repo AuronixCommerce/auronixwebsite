@@ -6,6 +6,7 @@ import {
 } from 'next/navigation';
 
 import { SearchHost } from '@/components/design/search-trigger';
+import { AioLaunchStrip } from './aio-launch';
 import {
   Header,
 } from './header';
@@ -60,6 +61,7 @@ export function PublicSiteChrome({
       <SearchHost />
 
       <main id="main-content" tabIndex={-1} className="ac-shell">
+        <AioLaunchStrip />
         {children}
       </main>
 
