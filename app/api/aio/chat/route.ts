@@ -24,7 +24,7 @@ import {
 import { buildAioActions } from "@/lib/aio/actions";
 import { generateConversationTitle } from "@/lib/aio/conversation-title";
 import { saveAuthenticatedAioTurn } from "@/lib/aio/history";
-import { writeAioLog } from "@/lib/aio/observability";
+import { writeAioLog, type AioAttempt } from "@/lib/aio/observability";
 import {
   AioProviderError,
   createAioProvider,
@@ -66,6 +66,7 @@ const requestSchema = z.object({
       replyLength: z.enum(["adaptive", "brief", "detailed"]).optional(),
       tone: z.enum(["professional", "friendly", "direct"]).optional(),
       saveHistory: z.boolean().optional(),
+      shareDiagnostics: z.boolean().optional(),
       generateTitle: z.boolean().optional(),
       titleOnly: z.boolean().optional(),
     })
@@ -272,6 +273,10 @@ export async function POST(request: Request) {
     );
   }
 
+  const channel=pathname==="/snuzeiiii" || pathname.startsWith("/snuzeiiii/") ? "snuzeiiii" as const : "aio" as const;
+  const attempts:AioAttempt[]=[];
+  const allowContent=parsed.data.preferences?.shareDiagnostics===true && parsed.data.preferences?.saveHistory!==false;
+  const diagnostic=(response:string)=>({channel,requestedModel:parsed.data.preferences?.model || "default",attempts,...(allowContent?{question:latestUserMessage,response}:{})});
   let maintenance;
   try {
     maintenance = await getMaintenanceContext(pathname);
@@ -401,6 +406,7 @@ export async function POST(request: Request) {
       send({type:'customer_action',kind:customerKind,seed});
       await finishHistory(send,reply,'customer-action-router');
       send({type:'message_complete',requestId,answerSource:'auronix'});
+      await writeAioLog({...diagnostic(reply),requestId,intent:'action',sourceIds:[],provider:'customer-action-router',model:'deterministic',latencyMs:Date.now()-startedAt,success:true,authenticated:Boolean(identity),createdAt:Date.now()});
     });
   }
 
@@ -482,6 +488,7 @@ export async function POST(request: Request) {
       });
 
       await writeAioLog({
+        ...diagnostic(memoryMatch.answer),
         requestId,
         intent: decision.intent,
         sourceIds: sources.map((source) => source.id),
@@ -584,6 +591,7 @@ export async function POST(request: Request) {
         maxTokens: maxResponseTokens,
         reasoningEffort: consideredMode ? 'high' : 'medium',
         signal,
+        onAttempt:attempt=>attempts.push(attempt),
         temperature:
           typeof settings.aioTemperature === "number"
             ? Math.min(1, Math.max(0, settings.aioTemperature))
@@ -620,6 +628,7 @@ export async function POST(request: Request) {
 
     } catch (error) {
       const safe = safeProviderError(error);
+      success=false;
       errorCode = safe.code;
       send({
         type: "error",
@@ -628,6 +637,7 @@ export async function POST(request: Request) {
       });
     } finally {
       await writeAioLog({
+        ...diagnostic(fullText),
         requestId,
         intent: decision.intent,
         sourceIds: sources.map((source) => source.id),
