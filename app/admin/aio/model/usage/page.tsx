@@ -1,0 +1,35 @@
+'use client';
+import { useState,useEffect,useCallback } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { AdminLayout } from '@/components/admin/admin-layout';
+type Row={id:string;createdAt:number;model?:string;requestedModel?:string;provider?:string;success:boolean;errorCode?:string;latencyMs:number;question?:string;hasContent?:boolean;attempts?:{slot:number;model:string;status:number;durationMs:number}[]};
+async function api(params: URLSearchParams){
+  const token=await auth.currentUser?.getIdToken();
+  if(!token)throw new Error('Sign in to view usage.');
+  const res=await fetch('/api/admin/aio/model/usage?'+params.toString(),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  if(!res.ok)throw new Error('Unable to access usage logs.');
+  return res.json();
+}
+export default function ModelUsage(){
+  const [channel,setChannel]=useState('aio'),[rows,setRows]=useState<Row[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[next,setNext]=useState<number|null>(null),[detail,setDetail]=useState<{id:string;response:string}|null>(null);
+  const load=useCallback(async(before?:number)=>{
+    setBusy(true);setError('');try{
+      const p=new URLSearchParams({channel});if(before)p.set('before',String(before));
+      const data=await api(p);setRows(old=>before?[...old,...data.logs]:data.logs);setNext(data.nextBefore);
+    }catch(e){setError(e instanceof Error?e.message:'Unable to load logs.');}finally{setBusy(false);}
+  },[channel]);
+  useEffect(()=>{setRows([]);setDetail(null);const stop=onAuthStateChanged(auth,u=>{if(u)void load();});return stop;},[load]);
+  async function show(id:string){try{const data=await api(new URLSearchParams({id}));setDetail({id,response:data.content?.response || 'No response content retained.'});}catch{setError('Response expired or unavailable.');}}
+  return <AdminLayout><main className="space-y-5 p-4 md:p-8">
+    <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm text-muted-foreground">AIO / Observability</p><h1 className="text-3xl font-semibold">Model usage</h1><p className="text-sm text-muted-foreground">Rolling 48 hours · Admin only · Optional redacted conversation diagnostics</p></div><button className="rounded-lg border px-4 py-2" onClick={()=>void load()} disabled={busy}>Refresh</button></header>
+    <div className="flex flex-wrap gap-2">{[['aio','AIO website'],['snuzeiiii','Snuzeiiii'],['developer','Developer API']].map(([value,label])=><button key={value} onClick={()=>setChannel(value)} className={'rounded-lg border px-4 py-2 '+(channel===value?'bg-primary text-primary-foreground':'')}>{label}</button>)}</div>
+    {error&&<p role="alert" className="text-red-500">{error}</p>}
+    <div className="grid gap-3 sm:grid-cols-3">{[['Loaded requests',rows.length],['Successful',rows.filter(r=>r.success).length],['Failed',rows.filter(r=>!r.success).length]].map(([label,value])=><div key={label} className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold">{value}</p></div>)}</div>
+    {busy&&<p>Loading usage…</p>}{!busy&&!rows.length&&<p>No requests in this view.</p>}
+    {rows.map(r=><article key={r.id} className="rounded-xl border p-4 space-y-3"><div className="flex flex-wrap justify-between gap-2"><strong>{r.question||'Question not retained'}</strong><span className={r.success?'text-green-600':'text-red-500'}>{r.success?'Completed':r.errorCode||'Failed'}</span></div><p className="text-sm text-muted-foreground">{new Date(r.createdAt).toLocaleString()} · {r.requestedModel||'Default'} → {r.model||'No model result'} · {r.provider||'Unknown provider'} · {r.latencyMs} ms</p>
+    <div className="flex flex-wrap gap-2">{(r.attempts||[]).map((a,i)=><span key={i} className="rounded-lg border px-2 py-1 text-xs">API {a.slot} · {a.status===200?'Accepted':a.status||'Error'} · {a.model} · {a.durationMs} ms</span>)}</div>
+    {r.hasContent&&<button className="rounded-lg border px-3 py-1 text-sm" onClick={()=>detail?.id===r.id?setDetail(null):void show(r.id)}>{detail?.id===r.id?'Hide response':'Show response'}</button>}{detail?.id===r.id&&<pre className="whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-sm">{detail.response}</pre>}</article>)}
+    {next&&<button className="rounded-lg border px-4 py-2" onClick={()=>void load(next)} disabled={busy}>Load older</button>}
+  </main></AdminLayout>;
+}
