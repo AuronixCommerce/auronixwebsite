@@ -172,7 +172,6 @@ export function AIChat({
   const [transcriptSent, setTranscriptSent] = useState(false);
   const [customerAction,setCustomerAction]=useState<CustomerActionSelection|null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [shareDiagnostics,setShareDiagnostics]=useState(false);
   const [expanded, setExpanded] = useState(false);
   const [preferences, setPreferences] = useState<ChatPreferences>(
     DEFAULT_CHAT_PREFERENCES,
@@ -779,7 +778,7 @@ export function AIChat({
               ? undefined
               : preferences.tone,
             saveHistory: preferences.rememberHistory,
-            shareDiagnostics: shareDiagnostics && preferences.rememberHistory,
+            shareDiagnostics: preferences.shareDiagnostics && preferences.rememberHistory,
             generateTitle:preferences.rememberHistory && titleSourceRef.current!=='manual' && (titleSourceRef.current==='pending' || titleTurnsRef.current<1 || (nextMessages.filter(m=>m.role==='user').length>=4 && titleTurnsRef.current<4)),
           },
           context: {
@@ -1524,9 +1523,9 @@ export function AIChat({
                 <div className="aio-setting-row">
                   <div>
                     <strong id="aio-setting-diagnostics">Share troubleshooting diagnostics</strong>
-                    <p>Allow authorized Auronix admins to review redacted questions and answers for up to 48 hours. Off by default. <Link href="/privacy">Privacy policy</Link></p>
+                    <p>Allow authorized Auronix admins to review redacted questions and answers for up to 48 hours. Off by default; your choice is remembered in this browser. <Link href="/privacy">Privacy policy</Link></p>
                   </div>
-                  <button type="button" role="switch" aria-checked={shareDiagnostics && preferences.rememberHistory} aria-labelledby="aio-setting-diagnostics" disabled={!preferences.rememberHistory} onClick={()=>setShareDiagnostics(value=>!value)}><span/></button>
+                  <button type="button" role="switch" aria-checked={preferences.shareDiagnostics && preferences.rememberHistory} aria-labelledby="aio-setting-diagnostics" disabled={!preferences.rememberHistory} onClick={()=>preference('shareDiagnostics',!preferences.shareDiagnostics)}><span/></button>
                 </div>
                 <div className="aio-privacy-note">
                   <ShieldCheck size={17} />
