@@ -1,3 +1,4 @@
+import type { AioAttempt } from "@/lib/aio/observability";
 import { withGroqGatewayRecovery } from "@/lib/groq-gateway-recovery";
 import { AIO_API_IDENTITY_PROMPT } from "@/lib/aio/api-identity";
 import { adminDb } from "@/lib/firebase-admin";
@@ -27,6 +28,7 @@ export async function providerModel(model: string) {
 export async function complete(
   input: ReturnType<typeof parseCompletion>,
   model: string,
+  onAttempt?: (attempt:AioAttempt)=>void,
 ) {
   const result = await withGroqGatewayRecovery(
     process.env.GROQ_API_KEY?.trim() || "", 45_000,
@@ -43,6 +45,7 @@ export async function complete(
     temperature: input.temperature,
     stream: false,
     }, { timeout }),
+    undefined, attempt=>onAttempt?.({...attempt,model}),
   );
   const usage = result.usage,
     message = result.choices?.[0]?.message?.content;
