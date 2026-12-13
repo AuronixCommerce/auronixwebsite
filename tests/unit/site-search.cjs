@@ -29,3 +29,24 @@ test('public search endpoint returns only approved public FAQ fields',async()=>{
  assert.equal(body.items.length,1);assert.equal(body.items[0].internalNote,undefined);
  assert.equal(h.accesses.some(p=>/users|tickets|aioDeveloper/.test(p)),false);
 });
+
+test('natural language search prioritizes actionable public destinations',()=>{
+ const s=harness().load('lib/design/site-search.ts');
+ const cases=[['Where do I track my supplier application?','/supplier/track'],['I forgot my password','/forgot-password'],['Can I schedule a meeting?','/partnership-call'],['How do I get an API key?','/aio/developers/console'],['Say goodbye to AIO One','/aio/one/goodbye'],['When does AIO 3 launch?','/aio/3']];
+ for(const [query,path] of cases)assert.ok(s.searchSite(query).slice(0,3).some(r=>r.href===path),query);
+ assert.ok(s.searchSite('privacy','Policies').every(r=>r.category==='Policies'));
+});
+test('AI matching validates model indices and never uses generated URLs',async()=>{
+ const h=harness();
+ h.mocks['@/lib/server-protection']={protectPublicRequest:async()=>{}};
+ h.mocks['@/lib/aio/provider']={isAioConfigured:()=>true,createAioProvider:()=>({generate:async()=>({text:'[0,0,-1,999,"https://evil.example/"]'})})};
+ const response=await h.load('app/api/site-search/route.ts').POST(new Request('https://auronixcommerce.com/api/site-search',{method:'POST',body:JSON.stringify({query:'a place to start',force:true})}));
+ const body=await response.json();assert.equal(body.mode,'ai');assert.equal(body.ids.length,1);assert.ok(h.load('lib/design/site-search.ts').SITE_SEARCH_ITEMS.some(x=>x.id===body.ids[0]));
+});
+test('AI search stays usable without provider capacity',async()=>{
+ const h=harness();
+ h.mocks['@/lib/server-protection']={protectPublicRequest:async()=>{}};
+ h.mocks['@/lib/aio/provider']={isAioConfigured:()=>true,createAioProvider:()=>({generate:async()=>{throw Error('rate limited')}})};
+ const response=await h.load('app/api/site-search/route.ts').POST(new Request('https://auronixcommerce.com/api/site-search',{method:'POST',body:JSON.stringify({query:'where do I go',force:true})}));
+ assert.deepEqual(await response.json(),{mode:'local',ids:[]});
+});
