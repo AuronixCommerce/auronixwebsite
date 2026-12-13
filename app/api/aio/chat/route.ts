@@ -277,6 +277,7 @@ export async function POST(request: Request) {
   const attempts:AioAttempt[]=[];
   const allowContent=parsed.data.preferences?.shareDiagnostics===true && parsed.data.preferences?.saveHistory!==false;
   const diagnostic=(response:string)=>({channel,requestedModel:parsed.data.preferences?.model || "default",attempts,...(allowContent?{question:latestUserMessage,response}:{})});
+  const logLocal=(response:string,model:string,success:boolean,errorCode?:string)=>writeAioLog({...diagnostic(response),requestId,intent:model,sourceIds:[],provider:"local",model,latencyMs:Date.now()-startedAt,success,errorCode,authenticated:Boolean(identity),createdAt:Date.now()});
   let maintenance;
   try {
     maintenance = await getMaintenanceContext(pathname);
@@ -317,6 +318,7 @@ export async function POST(request: Request) {
         requestId,
         answerSource: "auronix",
       });
+      await logLocal(response,"maintenance",false,"maintenance");
     });
   }
 
@@ -330,6 +332,7 @@ export async function POST(request: Request) {
     ]);
   } catch (error) {
     console.error("[AIO] Knowledge/settings load failed:", error);
+    await logLocal("AIO could not reach Auronix knowledge right now.","settings",false,"settings_unavailable");
     return NextResponse.json(
       {
         success: false,
@@ -368,6 +371,7 @@ export async function POST(request: Request) {
         requestId,
         answerSource: "auronix",
       });
+      await logLocal("Auronix Intelligence One is temporarily unavailable. You can still use Auronix Support.","disabled",false,"disabled");
     });
   }
 
@@ -506,6 +510,7 @@ export async function POST(request: Request) {
   }
 
   if (!isAioConfigured()) {
+    await logLocal("Auronix Intelligence One is not configured.","configuration",false,"not_configured");
     return NextResponse.json(
       { success: false, error: "Auronix Intelligence One is not configured." },
       { status: 503 },
