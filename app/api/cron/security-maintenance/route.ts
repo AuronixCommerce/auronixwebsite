@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const now = Date.now();
   const removed: Record<string, number> = {};
   try {
-    removed.aioLogs=await purgeExpiredAioLogs(now);
+    try { removed.aioLogs=await purgeExpiredAioLogs(now); } catch { console.error('[AIO] Scheduled usage cleanup failed'); }
     const [draftsSnap, requestsSnap, confirmationsSnap, tokenIndexSnap, rateSnap, sessionsSnap, applicationsSnap, dealRoomsSnap, suppliersSnap] = await Promise.all([
       adminDb.ref('sellerApplicationDrafts').get(), adminDb.ref('newsletterUnsubscribeRequests').get(), adminDb.ref('newsletterConfirmationIndex').get(), adminDb.ref('newsletterUnsubscribeTokenIndex').get(), adminDb.ref('securityRateLimits').get(), adminDb.ref('adminSessions').get(), adminDb.ref('sellerApplications').get(), adminDb.ref('partnerDealRooms').get(), adminDb.ref('suppliers').get(),
     ]);
