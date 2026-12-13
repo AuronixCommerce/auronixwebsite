@@ -1,3 +1,4 @@
+import { writeAioLog, type AioAttempt } from "@/lib/aio/observability";
 import { adminDb } from "@/lib/firebase-admin";
 import { scheduleAccountEvents } from "@/lib/developers/events";
 import { randomBytes } from "crypto";
@@ -24,6 +25,9 @@ export async function executeCompletion(
 ) {
   const started = Date.now();
   let selectedModel = "unknown";
+  let actualModel="", success=false, errorCode="";
+  const attempts:AioAttempt[]=[];
+  const diagnosticId=randomBytes(20).toString("hex");
   let hadReservation = false;
   let reservation: { uid: string; id: string } | null = null;
   try {
@@ -53,6 +57,7 @@ export async function executeCompletion(
       );
     const model = await providerModel(input.model),
       rate = pricing.rates[input.model];
+    actualModel=model;
     const key = request.headers.get("idempotency-key");
     if (key && !/^[a-zA-Z0-9_-]{8,128}$/.test(key))
       throw new DeveloperError(
@@ -73,7 +78,7 @@ export async function executeCompletion(
     hadReservation = true;
     let answer;
     try {
-      answer = await complete(input, model);
+      answer = await complete(input, model, attempt=>attempts.push(attempt));
     } catch {
       throw new DeveloperError(
         "The model provider could not complete this request. The credit hold will be released.",
@@ -96,6 +101,7 @@ export async function executeCompletion(
     } catch {
       /* Delivery failures never change a settled API charge or result. */
     }
+    success=true;
     return json(
       {
         id: `aio-${id}`,
@@ -124,6 +130,7 @@ export async function executeCompletion(
       { "X-Request-ID": `aio-${id}` },
     );
   } catch (e) {
+    errorCode=e instanceof DeveloperError?e.code:"service_unavailable";
     if (reservation) {
       try {
         await settle(reservation.uid, reservation.id, undefined, 0, {
@@ -160,5 +167,7 @@ export async function executeCompletion(
       await scheduleAccountEvents(u.uid);
     } catch {}
     return fail(e);
+  } finally {
+    await writeAioLog({requestId:diagnosticId,intent:"developer-completion",sourceIds:[],channel:"developer",requestedModel:selectedModel,model:actualModel,provider:"groq",attempts,latencyMs:Date.now()-started,success,errorCode:errorCode||undefined,authenticated:true,createdAt:Date.now()});
   }
 }
