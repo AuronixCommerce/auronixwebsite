@@ -1,4 +1,4 @@
-import Groq from "groq-sdk";
+import { withGroqGatewayRecovery } from "@/lib/groq-gateway-recovery";
 import { AIO_API_IDENTITY_PROMPT } from "@/lib/aio/api-identity";
 import { adminDb } from "@/lib/firebase-admin";
 import { resolveAioModel } from "@/lib/aio/models";
@@ -28,12 +28,9 @@ export async function complete(
   input: ReturnType<typeof parseCompletion>,
   model: string,
 ) {
-  const client = new Groq({
-    apiKey: process.env.GROQ_API_KEY!.trim(),
-    maxRetries: 0,
-    timeout: 45_000,
-  });
-  const result = await client.chat.completions.create({
+  const result = await withGroqGatewayRecovery(
+    process.env.GROQ_API_KEY?.trim() || "", 45_000,
+    (client, timeout) => client.chat.completions.create({
     model,
     messages: [
       { role: "system", content: AIO_API_IDENTITY_PROMPT },
@@ -45,7 +42,8 @@ export async function complete(
       : {}),
     temperature: input.temperature,
     stream: false,
-  });
+    }, { timeout }),
+  );
   const usage = result.usage,
     message = result.choices?.[0]?.message?.content;
   if (
