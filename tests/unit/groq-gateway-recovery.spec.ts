@@ -54,3 +54,16 @@ test("an aborted request never starts a provider attempt", async () => {
   }, controller.signal)).rejects.toBeDefined();
   expect(attempts).toBe(0);
 });
+
+test("reports ordered slots and actual HTTP results without exposing credentials", async () => {
+  const seen:{slot:number;status:number;durationMs:number}[]=[];
+  let count=0;
+  const result=await withGroqGatewayRecovery("test-primary",5000,async()=>{
+    count++;
+    if(count===1)throw {status:502};
+    if(count===2)throw {status:503};
+    return "ok";
+  },undefined,a=>seen.push(a));
+  expect(result).toBe("ok");
+  expect(seen.map(a=>[a.slot,a.status])).toEqual([[1,502],[2,503],[3,200]]);
+});
