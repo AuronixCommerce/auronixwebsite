@@ -1,4 +1,4 @@
-import Groq from "groq-sdk";
+import { withGroqGatewayRecovery } from "@/lib/groq-gateway-recovery";
 import {createHash} from "node:crypto";
 import type { AioProviderInfo, AioProviderRequest } from "@/lib/aio/types";
 
@@ -130,6 +130,7 @@ function normalizeProviderError(error: unknown): AioProviderError {
   if (
     lower.includes("503") ||
     lower.includes("502") ||
+    lower.includes("504") ||
     lower.includes("unavailable")
   ) {
     return new AioProviderError(
@@ -149,7 +150,7 @@ class GroqAioProvider implements AIProvider {
   readonly supportsTools = false;
   readonly supportsVision = false;
 
-  private client: Groq;
+  private apiKey: string;
   private quotaScope: string;
   private model: string;
   private fallbackModel?: string;
@@ -160,7 +161,7 @@ class GroqAioProvider implements AIProvider {
     }
 
     // The model fallback below owns retries; avoid the SDK retrying a 429 first.
-    this.client = new Groq({ apiKey: config.apiKey, maxRetries: 0 });
+    this.apiKey = config.apiKey;
     this.quotaScope=createHash('sha256').update(config.apiKey).digest('hex').slice(0,24);
     this.model = config.model;
     this.fallbackModel = config.fallbackModel;
@@ -207,12 +208,14 @@ class GroqAioProvider implements AIProvider {
       const model = models[index];
       const cooldown=this.coolingDown(model);if(cooldown){lastError=cooldown;continue;}
       try {
-        const completion = await this.client.chat.completions.create(
-          {
-            ...this.commonArgs(request, model),
-            stream: false,
-          },
-          { signal: request.signal, timeout: 45000 },
+        const completion = await withGroqGatewayRecovery(
+          this.apiKey, 45000,
+          (client, timeout) => client.chat.completions.create(
+            { ...this.commonArgs(request, model), stream: false },
+            { signal: request.signal, timeout },
+          ),
+          request.signal,
+          attempt=>request.onAttempt?.({...attempt,model}),
         );
         if ("choices" in completion) {
           const text = completion.choices?.[0]?.message?.content?.trim() || "";
@@ -256,12 +259,14 @@ class GroqAioProvider implements AIProvider {
       let emitted = false;
 
       try {
-        const stream = await this.client.chat.completions.create(
-          {
-            ...this.commonArgs(request, model),
-            stream: true,
-          },
-          { signal: request.signal, timeout: 45000 },
+        const stream = await withGroqGatewayRecovery(
+          this.apiKey, 45000,
+          (client, timeout) => client.chat.completions.create(
+            { ...this.commonArgs(request, model), stream: true },
+            { signal: request.signal, timeout },
+          ),
+          request.signal,
+          attempt=>request.onAttempt?.({...attempt,model}),
         );
 
         for await (const chunk of stream) {

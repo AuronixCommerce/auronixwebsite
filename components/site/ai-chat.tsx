@@ -171,6 +171,7 @@ export function AIChat({
   const [transcriptSent, setTranscriptSent] = useState(false);
   const [customerAction,setCustomerAction]=useState<CustomerActionSelection|null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shareDiagnostics,setShareDiagnostics]=useState(false);
   const [expanded, setExpanded] = useState(false);
   const [preferences, setPreferences] = useState<ChatPreferences>(
     DEFAULT_CHAT_PREFERENCES,
@@ -774,6 +775,7 @@ export function AIChat({
               ? undefined
               : preferences.tone,
             saveHistory: preferences.rememberHistory,
+            shareDiagnostics: shareDiagnostics && preferences.rememberHistory,
             generateTitle:preferences.rememberHistory && titleSourceRef.current!=='manual' && (titleSourceRef.current==='pending' || titleTurnsRef.current<1 || (nextMessages.filter(m=>m.role==='user').length>=4 && titleTurnsRef.current<4)),
           },
           context: {
@@ -1935,6 +1937,7 @@ export function AIChat({
                       </button>
                     )}
                   </form>
+                  <label className="flex items-start gap-2 text-xs text-muted-foreground px-2 py-1"><input type="checkbox" checked={shareDiagnostics && preferences.rememberHistory} disabled={!preferences.rememberHistory} onChange={e=>setShareDiagnostics(e.target.checked)}/> Share redacted questions and replies with Auronix admins for troubleshooting (48 hours, optional). Do not share passwords or private credentials.</label>
                   <div className="aio-composer-footer">
                     <span>AI assistant · Verify important details.</span>
                     <button type="button" onClick={() => setSettingsOpen(true)}>

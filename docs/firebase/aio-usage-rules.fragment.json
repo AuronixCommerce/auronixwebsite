@@ -1,0 +1,9 @@
+{
+  "rules": {
+    "aioLogs": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": ["createdAt"]
+    }
+  }
+}
