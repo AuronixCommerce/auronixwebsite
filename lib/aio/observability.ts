@@ -34,6 +34,7 @@ export function openAioLogContent(value: unknown): {question:string;response:str
     return JSON.parse(Buffer.concat([decipher.update(data),decipher.final()]).toString('utf8'));
   } catch { return null; }
 }
+let lastPurge=0;
 export async function writeAioLog(entry: AioLogEntry) {
   try {
     const {question,response,...metadata}=entry;
@@ -42,13 +43,20 @@ export async function writeAioLog(entry: AioLogEntry) {
     // Do not trust client-supplied request IDs as Firebase paths.
     const id=String(entry.createdAt)+'-'+randomBytes(12).toString('hex');
     await adminDb.ref('aioLogs/'+id).set(safe);
+    if(Date.now()-lastPurge>15*60*1000){lastPurge=Date.now();await purgeExpiredAioLogs().catch(()=>{lastPurge=0;});}
   } catch { console.error('[AIO observability] Failed to write log'); }
 }
 export async function purgeExpiredAioLogs(now=Date.now()) {
   const ref=adminDb.ref('aioLogs');
-  const snapshot=await ref.orderByChild('createdAt').endAt(now-AIO_LOG_TTL).limitToFirst(500).get();
-  const updates: Record<string,null>={};
-  snapshot.forEach(child=>{if(child.key)updates[child.key]=null;});
-  if(Object.keys(updates).length)await ref.update(updates);
-  return Object.keys(updates).length;
+  let count=0;
+  for(let batch=0;batch<10;batch++){
+    const snapshot=await ref.orderByChild('createdAt').endAt(now-AIO_LOG_TTL).limitToFirst(500).get();
+    const updates: Record<string,null>={};
+    snapshot.forEach(child=>{if(child.key)updates[child.key]=null;});
+    const size=Object.keys(updates).length;
+    if(size)await ref.update(updates);
+    count+=size;
+    if(size<500)break;
+  }
+  return count;
 }
