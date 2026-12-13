@@ -50,9 +50,12 @@ export async function purgeExpiredAioLogs(now=Date.now()) {
   const ref=adminDb.ref('aioLogs');
   let count=0;
   for(let batch=0;batch<10;batch++){
-    const snapshot=await ref.orderByChild('createdAt').endAt(now-AIO_LOG_TTL).limitToFirst(500).get();
+    const cutoff=now-AIO_LOG_TTL;
+    let snapshot;
+    try {snapshot=await ref.orderByChild('createdAt').endAt(cutoff).limitToFirst(500).get();}
+    catch {snapshot=await ref.orderByKey().startAt('1000000000000-').endAt(String(cutoff)+'-\uf8ff').limitToFirst(500).get();}
     const updates: Record<string,null>={};
-    snapshot.forEach(child=>{if(child.key)updates[child.key]=null;});
+    snapshot.forEach(child=>{const time=Number(child.val()?.createdAt);if(child.key&&Number.isFinite(time)&&time>0&&time<=cutoff)updates[child.key]=null;});
     const size=Object.keys(updates).length;
     if(size)await ref.update(updates);
     count+=size;
