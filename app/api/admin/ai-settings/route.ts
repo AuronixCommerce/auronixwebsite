@@ -27,6 +27,7 @@ const settingsSchema = z
     aioMaxResponseTokens: z.number().int().min(200).max(3000),
     aioRetrievalLimit: z.number().int().min(1).max(6),
     aioTemperature: z.number().min(0).max(1),
+    aioEconomyMode: z.boolean(),
     aioModel: model,
     aioFastModel: model,
     aioOneModel: model,
