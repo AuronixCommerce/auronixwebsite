@@ -437,7 +437,7 @@ export async function POST(request: Request) {
     3000,
   );
   // Reasoning and final text share the provider's completion budget; honor the administrator's limit.
-  const maxResponseTokens = Math.min(configuredResponseTokens, mode==='aio-3'?2600:mode==='aio-one'?2000:replyLength==='detailed'?2200:mode==='aio-2-fast'?1000:replyLength==='brief'?1000:1700);
+  const maxResponseTokens = Math.min(configuredResponseTokens, mode==='aio-3'?2600:mode==='aio-one'?(replyLength==='detailed'?2200:2000):replyLength==='detailed'?2200:mode==='aio-2-fast'?1000:replyLength==='brief'?1000:1700);
   const knowledgeEnabled = settings.knowledgeEnabled !== false;
 
   const records = buildDynamicRecords(
