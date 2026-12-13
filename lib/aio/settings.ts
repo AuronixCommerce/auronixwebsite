@@ -13,7 +13,7 @@ export const DEFAULT_AIO_SETTINGS = {
   customInstructions: DEFAULT_AI_INSTRUCTIONS,
   aioReplyLength: "adaptive" as const,
   aioTone: "professional" as const,
-  aioMaxResponseTokens: 1600,
+  aioMaxResponseTokens: 2400,
   aioRetrievalLimit: 4,
   aioTemperature: 0.25,
   aioEconomyMode: true,
