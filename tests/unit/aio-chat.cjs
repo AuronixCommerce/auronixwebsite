@@ -244,6 +244,7 @@ test("chat endpoint applies settings, streams truncation metadata, and honors hi
       ai: {
         aioMaxResponseTokens: 2100,
         aioTemperature: 0.35,
+        aioEconomyMode: false,
         aioOneModel: "configured-classic",
         customInstructions: "Give practical examples.",
         aioTone: "direct",
