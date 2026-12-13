@@ -3,7 +3,8 @@ import { SpatialStage } from '@/components/site/spatial-stage';
 import Link from "next/link";
 import { AuronixMark } from "@/components/site/auronix-mark";
 import { AioTryButton } from "@/components/site/aio-try-button";
-import { AIO_MODELS } from "@/lib/aio/models";
+import { availableAioModels } from "@/lib/aio/models";
+import { aioThreeLaunched } from "@/lib/aio/launch";
 import { buildSeo } from "@/lib/seo";
 import {
   ArrowRight,
@@ -18,6 +19,7 @@ export const metadata = buildSeo({
     "Meet AIO 2, the Auronix assistant experience with selectable modes, conversation context, and reply preferences.",
   path: "/aio",
 });
+export const dynamic = "force-dynamic";
 export default function AioPage() {
   return (
     <div className="aio-model-page">
@@ -57,7 +59,7 @@ export default function AioPage() {
           <p>Choose a mode from the selector inside chat.</p>
         </div>
         <div className="aio-model-cards">
-          {AIO_MODELS.map((model, i) => (
+          {availableAioModels(aioThreeLaunched()).map((model) => (
             <article className="ax-panel" key={model.id}>
               <span className="ax-kicker">{model.label}</span>
               <AuronixMark />
