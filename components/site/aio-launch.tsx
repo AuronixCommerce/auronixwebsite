@@ -100,11 +100,19 @@ export function AioLaunchExperience({kind}:{kind:'farewell'|'welcome'}){
    </div>
   </section>
   {farewell&&<AioFarewellChat launched={launched}/>}
-  <section className="ax-wrap aio-launch-editorial" id="launch-details">
+  {farewell?<section className="aio-legacy-v2" id="launch-details"><div className="ax-wrap aio-legacy-inner">
+   <div className="aio-legacy-heading"><span className="aio-reflection-kicker">02 — THE LEGACY</span><h2>The chapter ends.<br/><em>The story continues.</em></h2><p>What began with AIO One carries forward in the things you discovered, created and learned.</p></div>
+   <div className="aio-legacy-rows">{cards.map(({icon:Icon,title,text},i)=><article key={title}><span className="aio-legacy-number">0{i+1}</span><div className="aio-legacy-icon"><Icon size={24} strokeWidth={1.4}/></div><div><h3>{title}</h3><p>{text}</p></div></article>)}</div>
+   <div className="aio-legacy-transition"><div className="aio-legacy-transition-top"><span>AURONIX INTELLIGENCE</span><span>{launched?'THE TRANSITION IS COMPLETE':'THE NEXT CHAPTER AWAITS'}</span></div>
+    <div className="aio-legacy-models"><div className="aio-legacy-model original"><span className="aio-legacy-emblem"><i/><i/><AuronixMark/></span><small>CHAPTER 01</small><strong>AIO One.</strong><span>{launched?'Retired from website chat':'The final chapter'}</span></div><div className="aio-legacy-bridge"><i/><ArrowRight size={24} strokeWidth={1.3}/><i/></div><div className="aio-legacy-model arrival"><span className="aio-legacy-emblem"><i/><i/><AuronixMark/></span><small>CHAPTER 03</small><strong>AIO 3.</strong><span>{launched?'Available in website chat':'The next chapter'}</span></div></div>
+    <div className="aio-legacy-transition-bottom"><div><h3>Here’s to what comes next.</h3><time dateTime={AIO_LAUNCH_ISO}>{AIO_LAUNCH_LABEL}</time></div><Link href="/aio/3">Discover AIO 3 <ArrowUpRight size={18}/></Link></div>
+   </div>
+   <p className="aio-launch-disclosure">Existing developer API contracts remain unchanged by the website chat transition. <Link href="/aio/developers#technical-specs">Technical details</Link></p>
+  </div></section>:<section className="ax-wrap aio-launch-editorial" id="launch-details">
    <div className="aio-launch-editorial-head"><span className="aio-launch-section-index">{farewell?'01 / THE LEGACY':'03 / THE EXPERIENCE'}</span><div><h2>{farewell?'What we carry forward.':'More room for better answers.'}</h2><p>{farewell?'A farewell to a product, not to the things you discovered with it.':'An evolution of the Auronix assistant experience, focused on clarity and useful reasoning.'}</p></div></div>
    <div className="aio-launch-feature-grid">{cards.map(({icon:Icon,title,text},i)=><article key={title}><div className="aio-feature-top"><Icon size={25} strokeWidth={1.5}/><span>0{i+1}</span></div><h3>{title}</h3><p>{text}</p></article>)}</div>
    <div className="aio-launch-transition"><div className="aio-transition-model"><AuronixMark/><span><small>CHAPTER 01</small><strong>AIO One</strong></span></div><div className="aio-transition-line"><span/><ArrowRight size={19}/><span/></div><div className="aio-transition-model next"><AuronixMark/><span><small>CHAPTER 03</small><strong>AIO 3</strong></span></div><Link href={farewell?'/aio/3':'/aio/one/goodbye'}>{farewell?'Meet the next chapter':'Visit the farewell'} <ArrowUpRight size={15}/></Link></div>
    <p className="aio-launch-disclosure">{farewell?'Existing developer API contracts are not changed by the website chat transition.':'Designed by Auronix Commerce using third-party foundation models. Availability and response quality depend on provider capacity and configuration. Developer API availability is separate.'} <Link href="/aio/developers#technical-specs">Technical details</Link></p>
-  </section>
+  </section>}
  </div>;
 }
