@@ -1,4 +1,4 @@
-﻿import Groq from "groq-sdk";
+﻿import { withGroqGatewayRecovery } from "@/lib/groq-gateway-recovery";
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY?.trim() || "";
 
@@ -7,12 +7,6 @@ const GROQ_MODEL = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
 if (!GROQ_API_KEY) {
   console.warn("[Auronix AI] GROQ_API_KEY is not configured.");
 }
-
-const groq = new Groq({
-  timeout: 15000,
-  maxRetries: 0,
-  apiKey: GROQ_API_KEY,
-});
 
 export async function generateGroqResponse(
   systemPrompt: string,
@@ -35,7 +29,8 @@ export async function generateGroqResponse(
 
   try {
     const request = async (reasoningEffort: "low" | "medium") =>
-      groq.chat.completions.create({
+      withGroqGatewayRecovery(GROQ_API_KEY, 15000,
+        (client, timeout) => client.chat.completions.create({
         model: GROQ_MODEL,
 
         messages: [
@@ -67,7 +62,7 @@ export async function generateGroqResponse(
         /*
          * Keep reasoning hidden from visitors.
          */
-      });
+      }, { timeout }));
 
     let completion = await request("low");
 
@@ -87,7 +82,9 @@ export async function generateGroqResponse(
 
     return content.trim();
   } catch (error) {
-    console.error("[Auronix AI] Groq request failed:", error);
+    console.error("[Auronix AI] Groq request failed", {
+      status: (error as { status?: unknown } | null)?.status,
+    });
 
     if (error instanceof Error) {
       throw new Error(`AI service request failed: ${error.message}`);
