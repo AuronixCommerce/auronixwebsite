@@ -30,7 +30,7 @@ export default function SellerPolicyPage() {
           </p>
 
           <div className="mt-5 text-sm text-foreground-muted">
-            <strong>Last Updated:</strong> August 15, 2026
+            <strong>Original policy:</strong> August 15, 2026 · <strong>Service clarifications:</strong> December 13, 2026
           </div>
         </div>
 
@@ -314,8 +314,13 @@ export default function SellerPolicyPage() {
             </p>
           </PolicySection>
 
+          <PolicySection number="14" title="Digital accounts, documents and AI-assisted support">
+            <p>Use authorized business accounts and upload only documents you are entitled to provide. Protect sign-in credentials and verification codes. Automated screening or support messages are not final approval, a purchase order, a binding price quotation or confirmation of a commercial agreement. Verify significant actions through the official seller dashboard or an authorized Auronix representative.</p>
+            <p>Application records and supporting documents are separate from short-lived AIO troubleshooting logs and are handled under the applicable business and privacy requirements. Applicants may contact support to correct inaccurate information or request review of an automated assessment. See the <Link href="/privacy" className="underline">Privacy Policy</Link> for data handling details. Existing approval criteria and commercial terms remain unchanged.</p>
+          </PolicySection>
+
           <PolicySection
-            number="14"
+            number="15"
             title="Contact"
           >
             <p>
