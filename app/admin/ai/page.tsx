@@ -30,6 +30,7 @@ export default function AdminAIPage() {
     aioMaxResponseTokens: 1600,
     aioRetrievalLimit: 4,
     aioTemperature: 0.25,
+    aioEconomyMode: true,
     aioModel: "",
     aioFastModel: "openai/gpt-oss-20b",
   aioOneModel: "openai/gpt-oss-20b",
@@ -353,11 +354,12 @@ export default function AdminAIPage() {
                   Model & fallback configuration
                 </summary>
                 <div className="grid sm:grid-cols-2 gap-5 mt-5">
+                  <label className="sm:col-span-2 flex items-start gap-3 rounded-xl border border-border p-3"><input type="checkbox" className="mt-1" checked={replySettings.aioEconomyMode} onChange={e=>setReplySettings(v=>({...v,aioEconomyMode:e.target.checked}))}/><span><strong>Economy model routing (recommended)</strong><small className="block text-foreground-muted mt-1">Uses GPT-OSS 20B for all website chat modes, with GPT-OSS 120B as fallback. Turn off to use the custom model settings below. Does not change developer API models or pricing.</small></span></label>
                   <label className="grid gap-2">
                     Primary model
                     <input
                       className="px-3 py-2"
-                      value={replySettings.aioModel}
+                      disabled={replySettings.aioEconomyMode} value={replySettings.aioModel}
                       placeholder="Use hosting configuration"
                       onChange={(e) =>
                         setReplySettings((v) => ({
@@ -371,7 +373,7 @@ export default function AdminAIPage() {
                     Fallback model
                     <input
                       className="px-3 py-2"
-                      value={replySettings.aioFallbackModel}
+                      disabled={replySettings.aioEconomyMode} value={replySettings.aioFallbackModel}
                       placeholder="Use hosting configuration"
                       onChange={(e) =>
                         setReplySettings((v) => ({
@@ -385,7 +387,7 @@ export default function AdminAIPage() {
                     AIO 2 Fast model
                     <input
                       className="px-3 py-2"
-                      value={replySettings.aioFastModel}
+                      disabled={replySettings.aioEconomyMode} value={replySettings.aioFastModel}
                       onChange={(e) =>
                         setReplySettings((v) => ({
                           ...v,
@@ -394,7 +396,7 @@ export default function AdminAIPage() {
                       }
                     />
                   </label>
-                  <label className="grid gap-2">AIO One model<input className="px-3 py-2" value={replySettings.aioOneModel} onChange={e=>setReplySettings(v=>({...v,aioOneModel:e.target.value}))}/></label>
+                  <label className="grid gap-2">AIO One model<input className="px-3 py-2" disabled={replySettings.aioEconomyMode} value={replySettings.aioOneModel} onChange={e=>setReplySettings(v=>({...v,aioOneModel:e.target.value}))}/></label>
                   <p className="sm:col-span-2 text-xs leading-6 text-foreground-muted">
                     Use valid IDs supported by the configured provider. Leave
                     blank to inherit hosting settings. Fallback is tried before
