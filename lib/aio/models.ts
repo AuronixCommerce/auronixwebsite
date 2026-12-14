@@ -15,6 +15,6 @@ export function normalizeAioModelId(value:unknown,launched=aioThreeLaunched()):A
 }
 export function resolveAioModel(value:unknown,settings:Record<string,unknown>):string|undefined{
  const mode=normalizeAioModelId(value);
- const candidate=mode==='aio-3'?(settings.aioOneModel||'openai/gpt-oss-20b'):mode==='aio-one'?(settings.aioOneModel||'openai/gpt-oss-20b'):mode==='aio-2-fast'?(settings.aioFastModel||'openai/gpt-oss-20b'):settings.aioModel;
+ const candidate=mode==='aio-3'?(settings.aioThreeModel||'openai/gpt-oss-120b'):mode==='aio-one'?(settings.aioOneModel||'openai/gpt-oss-20b'):mode==='aio-2-fast'?(settings.aioFastModel||'openai/gpt-oss-20b'):settings.aioModel;
  return typeof candidate==='string'&&candidate.trim()?candidate.trim():undefined;
 }

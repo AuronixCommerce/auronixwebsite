@@ -266,7 +266,9 @@ export async function POST(request: Request) {
   const requestId = parsed.data.requestId || randomUUID();
   const pathname = cleanPathname(parsed.data.pathname);
   const farewell=parsed.data.preferences?.farewell===true && pathname==='/aio/one/goodbye';
-  if(farewell&&aioThreeLaunched())return NextResponse.json({error:'The AIO One farewell conversation has closed. AIO 3 is now available.'},{status:410});
+  const launched=aioThreeLaunched();
+  if((farewell||parsed.data.preferences?.model==='aio-one')&&launched)return NextResponse.json({error:'AIO One has been discontinued. Select AIO 3 to continue.',code:'AIO_ONE_RETIRED'},{status:410,headers:{'Cache-Control':'no-store'}});
+  if(parsed.data.preferences?.model==='aio-3'&&!launched)return NextResponse.json({error:'AIO 3 is locked until launch.',code:'AIO_THREE_LOCKED'},{status:423,headers:{'Cache-Control':'no-store'}});
   const messages = parsed.data.messages.slice(-18) as AioChatMessage[];
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === "user")
@@ -441,7 +443,7 @@ export async function POST(request: Request) {
     3000,
   );
   // Reasoning and final text share the provider's completion budget; honor the administrator's limit.
-  const maxResponseTokens = Math.min(configuredResponseTokens, mode==='aio-3'?2600:mode==='aio-one'?(replyLength==='detailed'?2200:2000):replyLength==='detailed'?2200:mode==='aio-2-fast'?1000:replyLength==='brief'?1000:1700);
+  const maxResponseTokens = mode==='aio-3'?safeNumber(settings.aioThreeMaxResponseTokens,3600,200,4000):Math.min(configuredResponseTokens, mode==='aio-one'?(replyLength==='detailed'?2200:2000):replyLength==='detailed'?2200:mode==='aio-2-fast'?1000:replyLength==='brief'?1000:1700);
   const knowledgeEnabled = settings.knowledgeEnabled !== false;
 
   const records = buildDynamicRecords(
@@ -540,11 +542,11 @@ export async function POST(request: Request) {
     selectedText: parsed.data.context?.selectedText,
   });
 
-  // Economy is the default for public chat, even if an old admin or hosting setting selects 120B.
+  // AIO 3 has its own reasoning model; economy routing remains the default for other public modes.
   const economyMode=settings.aioEconomyMode!==false;
-  const selectedModel=economyMode?'openai/gpt-oss-20b':resolveAioModel(mode,settings);
+  const selectedModel=mode==='aio-3'?resolveAioModel(mode,settings):economyMode?'openai/gpt-oss-20b':resolveAioModel(mode,settings);
   const effectiveModel=selectedModel || process.env.AIO_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
-  const fallbackModel=economyMode?'openai/gpt-oss-120b':(typeof settings.aioFallbackModel==='string' && settings.aioFallbackModel.trim() || process.env.AIO_FALLBACK_MODEL || (effectiveModel==='openai/gpt-oss-20b'?'openai/gpt-oss-120b':'openai/gpt-oss-20b'));
+  const fallbackModel=mode==='aio-3'?'openai/gpt-oss-20b':economyMode?'openai/gpt-oss-120b':(typeof settings.aioFallbackModel==='string' && settings.aioFallbackModel.trim() || process.env.AIO_FALLBACK_MODEL || (effectiveModel==='openai/gpt-oss-20b'?'openai/gpt-oss-120b':'openai/gpt-oss-20b'));
   const provider = createAioProvider({model:selectedModel,fallbackModel});
 
   // Keep the latest user request intact; trim older context from the front.

@@ -20,5 +20,7 @@ export const DEFAULT_AIO_SETTINGS = {
   aioModel: "",
   aioFastModel: "openai/gpt-oss-20b",
   aioOneModel: "openai/gpt-oss-20b",
+  aioThreeModel: "openai/gpt-oss-120b",
+  aioThreeMaxResponseTokens: 3600,
   aioFallbackModel: "",
 };

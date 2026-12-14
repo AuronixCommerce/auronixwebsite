@@ -33,7 +33,9 @@ export default function AdminAIPage() {
     aioEconomyMode: true,
     aioModel: "",
     aioFastModel: "openai/gpt-oss-20b",
-  aioOneModel: "openai/gpt-oss-20b",
+    aioOneModel: "openai/gpt-oss-20b",
+    aioThreeModel: "openai/gpt-oss-120b",
+    aioThreeMaxResponseTokens: 3600,
     aioFallbackModel: "",
   });
   const [customerSettings,setCustomerSettings]=useState({customerActionsEnabled:true,customerEmailEnabled:true,customerApplicationsEnabled:true,customerNewsletterEnabled:true});
@@ -354,7 +356,7 @@ export default function AdminAIPage() {
                   Model & fallback configuration
                 </summary>
                 <div className="grid sm:grid-cols-2 gap-5 mt-5">
-                  <label className="sm:col-span-2 flex items-start gap-3 rounded-xl border border-border p-3"><input type="checkbox" className="mt-1" checked={replySettings.aioEconomyMode} onChange={e=>setReplySettings(v=>({...v,aioEconomyMode:e.target.checked}))}/><span><strong>Economy model routing (recommended)</strong><small className="block text-foreground-muted mt-1">Uses GPT-OSS 20B for all website chat modes (including AIO 3), with GPT-OSS 120B as fallback. Turn off to use the custom model settings below. Does not change developer API models or pricing.</small></span></label>
+                  <label className="sm:col-span-2 flex items-start gap-3 rounded-xl border border-border p-3"><input type="checkbox" className="mt-1" checked={replySettings.aioEconomyMode} onChange={e=>setReplySettings(v=>({...v,aioEconomyMode:e.target.checked}))}/><span><strong>Economy model routing (recommended)</strong><small className="block text-foreground-muted mt-1">Uses GPT-OSS 20B for AIO One, AIO 2 and AIO 2 Fast, with GPT-OSS 120B as fallback. Turn off to use the custom model settings below. AIO 3 uses its separate reasoning model and budget below. Does not change developer API models or pricing.</small></span></label>
                   <label className="grid gap-2">
                     Primary model
                     <input
@@ -396,7 +398,9 @@ export default function AdminAIPage() {
                       }
                     />
                   </label>
-                  <label className="grid gap-2">AIO One / AIO 3 considered model<input className="px-3 py-2" disabled={replySettings.aioEconomyMode} value={replySettings.aioOneModel} onChange={e=>setReplySettings(v=>({...v,aioOneModel:e.target.value}))}/></label>
+                  <label className="grid gap-2">AIO One considered model<input className="px-3 py-2" disabled={replySettings.aioEconomyMode} value={replySettings.aioOneModel} onChange={e=>setReplySettings(v=>({...v,aioOneModel:e.target.value}))}/></label>
+                  <label className="grid gap-2">AIO 3 reasoning model<input className="px-3 py-2" value={replySettings.aioThreeModel} onChange={e=>setReplySettings(v=>({...v,aioThreeModel:e.target.value}))}/><small className="text-foreground-muted">Separate from economy routing. High reasoning effort; may take longer and use more tokens.</small></label>
+                  <label className="grid gap-2">AIO 3 reasoning and reply budget<input className="px-3 py-2" type="number" min={200} max={4000} step={100} value={replySettings.aioThreeMaxResponseTokens} onChange={e=>setReplySettings(v=>({...v,aioThreeMaxResponseTokens:Number(e.target.value)}))}/><small className="text-foreground-muted">200–4000 tokens, shared between reasoning and the final answer.</small></label>
                   <p className="sm:col-span-2 text-xs leading-6 text-foreground-muted">
                     Use valid IDs supported by the configured provider. Leave
                     blank to inherit hosting settings. Fallback is tried before

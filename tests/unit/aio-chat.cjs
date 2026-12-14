@@ -1099,3 +1099,62 @@ test('cancelling a live reply aborts a stalled read and never starts fallback',a
   assert.equal(answer,'Partial');assert.equal(calls,1);assert.equal(signal.aborted,true);
  }finally{if(original===undefined)delete process.env.AIO_API_KEY;else process.env.AIO_API_KEY=original;}
 });
+
+test('website chat rejects locked AIO 3 and retired AIO One before knowledge or provider work', async () => {
+  for (const {launched, model, farewell, pathname, status, code} of [
+    {launched:false,model:'aio-3',pathname:'/aio/3',status:423,code:'AIO_THREE_LOCKED'},
+    {launched:false,model:'aio-3',pathname:'/support/chat',status:423,code:'AIO_THREE_LOCKED'},
+    {launched:true,model:'aio-one',pathname:'/aio/chat',status:410,code:'AIO_ONE_RETIRED'},
+    {launched:true,model:'aio-one',farewell:true,pathname:'/aio/one/goodbye',status:410,code:'AIO_ONE_RETIRED'},
+    {launched:true,model:'aio-2',farewell:true,pathname:'/aio/one/goodbye',status:410,code:'AIO_ONE_RETIRED'},
+  ]) {
+    const h=harness();
+    const route=load('app/api/aio/chat/route.ts',{
+      '@/lib/aio/launch':{aioThreeLaunched:()=>launched},
+      './launch':{aioThreeLaunched:()=>launched},
+      '@/lib/firebase-admin':{adminDb:{ref:()=>{throw Error('Blocked model must not access knowledge');}},adminAuth:{}},
+      '@/lib/server-protection':{protectPublicRequest:async()=>{},publicRequestErrorResponse:()=>null},
+      '@/lib/aio/provider':{createAioProvider:()=>{throw Error('Blocked model must not call provider');},isAioConfigured:()=>true,AioProviderError:class extends Error{}},
+    });
+    const response=await route.POST(new Request('http://localhost/api/aio/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pathname,conversationId:'launch-transition',messages:[user('Hello')],preferences:{model,farewell}})}));
+    assert.equal(response.status,status);assert.equal((await response.json()).code,code);
+    assert.equal(response.headers.get('Cache-Control'),'no-store');
+  }
+});
+
+test('launched AIO 3 uses its separate high reasoning model and larger bounded budget even in economy mode', async () => {
+  for (const [configuredBudget, expectedBudget] of [[undefined,3600],[100000,4000],[3000,3000]]) {
+    const h=harness({settings:{ai:{aioEconomyMode:true,aioMaxResponseTokens:600,aioThreeMaxResponseTokens:configuredBudget,aioOneModel:'classic-model'}}});
+    let options,request,saved=0;
+    const route=load('app/api/aio/chat/route.ts',{
+      '@/lib/aio/launch':{aioThreeLaunched:()=>true},
+      './launch':{aioThreeLaunched:()=>true},
+      '@/lib/firebase-admin':{adminDb:{ref:h.ref},adminAuth:{}},
+      '@/lib/server-protection':{protectPublicRequest:async()=>{},publicRequestErrorResponse:()=>null},
+      '@/lib/server-maintenance-context':{getMaintenanceContext:async()=>null},
+      '@/lib/ai-premade-memory':{findPremadeAnswer:()=>({answer:'A premade shortcut'})},
+      '@/lib/aio/history':{saveAuthenticatedAioTurn:async()=>{saved++;}},
+      '@/lib/aio/observability':{writeAioLog:async()=>{}},
+      '@/lib/aio/provider':{isAioConfigured:()=>true,AioProviderError:class extends Error{},createAioProvider:value=>{options=value;return{name:'test',async *stream(value){request=value;yield{token:'A considered reply.',info:{provider:'test',model:options.model,usedFallback:false}};}};}},
+    });
+    const response=await route.POST(new Request('http://localhost/api/aio/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pathname:'/aio/3',conversationId:'aio-three-launched',messages:[user('Explain a general concept')],preferences:{model:'aio-3',saveHistory:false}})}));
+    assert.equal(response.status,200);const body=await response.text();
+    assert.match(body,/A considered reply/);assert.doesNotMatch(body,/A premade shortcut|FAREWELL EXPERIENCE/);
+    assert.equal(options.model,'openai/gpt-oss-120b');assert.equal(options.fallbackModel,'openai/gpt-oss-20b');
+    assert.equal(request.reasoningEffort,'high');assert.equal(request.maxTokens,expectedBudget);assert.equal(saved,0);
+    assert.ok(request.deadlineMs>Date.now());assert.doesNotMatch(request.messages[0].content,/FAREWELL EXPERIENCE/);
+  }
+});
+
+test('AIO 3 provider selection and admin settings remain independent from the retired model', async () => {
+  const launchMock={'./launch':{aioThreeLaunched:()=>true}};
+  const models=load('lib/aio/models.ts',launchMock);
+  assert.equal(models.resolveAioModel('aio-3',{aioOneModel:'old-mode'}),'openai/gpt-oss-120b');
+  assert.equal(models.resolveAioModel('aio-3',{aioThreeModel:'custom/reasoner'}),'custom/reasoner');
+  const h=harness(),route=h.load('app/api/admin/ai-settings/route.ts');
+  const send=body=>route.POST(new Request('http://localhost/api/admin/ai-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+  assert.equal((await send({aioThreeModel:'openai/gpt-oss-120b',aioThreeMaxResponseTokens:3600})).status,200);
+  assert.equal(h.data.settings.ai.aioThreeModel,'openai/gpt-oss-120b');assert.equal(h.data.settings.ai.aioThreeMaxResponseTokens,3600);
+  assert.equal((await send({aioThreeMaxResponseTokens:4001})).status,400);
+  h.setAdmin(false);assert.equal((await send({aioThreeMaxResponseTokens:3000})).status,401);
+});

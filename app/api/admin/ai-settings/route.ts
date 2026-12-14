@@ -31,6 +31,8 @@ const settingsSchema = z
     aioModel: model,
     aioFastModel: model,
     aioOneModel: model,
+    aioThreeModel: model,
+    aioThreeMaxResponseTokens: z.number().int().min(200).max(4000),
     aioFallbackModel: model,
   })
   .partial();

@@ -770,7 +770,7 @@ export function AIChat({
           requestId: streamedRequestId,
           messages: currentChatContext(nextMessages, preferences.useContext),
           preferences: {
-            model: preferences.model,
+            model: normalizeAioModelId(preferences.model),
             replyLength: preferences.followReplyDefaults
               ? undefined
               : preferences.replyLength,
