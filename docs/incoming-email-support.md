@@ -25,3 +25,15 @@ The webhook body is only a wake-up; full messages are read from the mailbox. No 
 - Keep `emailThreadIndex`, `emailInboundEvents` and `workerHealth` server/admin-only under database rules; they are not public collections. Their record contents are not returned by public endpoints.
 
 Tests cover repeated reply rounds, duplicate delivery, online/offline handling, sender mismatch, automated loops, ambiguous legacy mail, source authentication, thread identity and webhook authentication. Live SMTP/IMAP and mailbox-to-ticket behavior must be checked after activation; mocked integration tests are not inbox-delivery proof.
+
+## Safe connection diagnostics
+
+Admin → Email delivery now separates **Check outgoing connection** from **Check incoming connection**. The incoming check only logs in to IMAP and opens INBOX read-only. It does not fetch messages, update the sync cursor, import tickets or send replies. Its last result is stored separately from the last actual sync attempt and last successful sync.
+
+The admin-only configuration shows the selected variable names, never password values. An explicit `IMAP_PASSWORD` overrides the existing SMTP password; without it, the original `SMTP_PASSWORD` → `SMTP_PASS` → `SMTP_APP_PASSWORD` precedence remains unchanged. No credential rotation or TLS verification bypass is part of this repair.
+
+A saved webhook secret is only configuration. Check the Hostinger webhook itself for `active` status; a paused webhook cannot deliver incoming events. Resolve the connection/sync failure before resuming a paused hook. Keep the existing secret; do not regenerate it just to retry a connection.
+
+Safe diagnostic categories identify configuration, login rejection, DNS, TLS, network timeouts, opening INBOX, reading messages, ticket processing, database indexes and storage failures. In particular, `INBOUND_DATABASE_INDEX_REQUIRED` points to the incoming query’s index (normally `tickets.email`); merge an index with existing database rules rather than replacing or opening permissions. `INBOUND_AUTH_REJECTED` means the incoming login was rejected, while `INBOUND_CONNECTION_TIMEOUT` means the server did not respond within the connection budget.
+
+Only fixed explanations, category codes and stages are logged or returned. Raw provider messages, commands, passwords and email bodies are excluded. An authenticated failing webhook still returns 503 with a safe code and Retry-After guidance; busy and incomplete batches are not silently acknowledged as complete. Unauthorized webhook requests cannot invoke mailbox operations. Diagnostic admin actions require the existing administrator checks.

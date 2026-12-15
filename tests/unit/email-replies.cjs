@@ -155,3 +155,106 @@ test('a webhook prioritizes the received reply rather than an unrelated old tick
   assert.equal(response.status,200);assert.deepEqual(replies,[]);await h.flushBackground();assert.deepEqual(replies,['new-customer-ticket']);
  }finally{if(old===undefined)delete process.env.INBOUND_EMAIL_WEBHOOK_SECRET;else process.env.INBOUND_EMAIL_WEBHOOK_SECRET=old;}
 });
+
+function mailboxEnvironment(run){
+ const keys=['IMAP_USER','IMAP_PASSWORD','IMAP_HOST','IMAP_PORT','SMTP_USER','SMTP_EMAIL','SMTP_PASSWORD','SMTP_PASS','SMTP_APP_PASSWORD'];
+ const prior=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ return Promise.resolve().then(()=>{keys.forEach(k=>delete process.env[k]);process.env.SMTP_EMAIL='business@example.test';process.env.SMTP_APP_PASSWORD='PRIVATE_TEST_PASSWORD';return run();}).finally(()=>{for(const k of keys)if(prior[k]===undefined)delete process.env[k];else process.env[k]=prior[k];});
+}
+
+test('credential-source diagnostics follow overrides without returning passwords',()=>mailboxEnvironment(async()=>{
+ const credentials=harness().load('lib/email/credentials.ts');
+ assert.deepEqual(credentials.imapCredentialSources(),{user:'SMTP_EMAIL',password:'SMTP_APP_PASSWORD'});
+ process.env.IMAP_PASSWORD='PRIVATE_OVERRIDE';process.env.IMAP_USER='incoming@example.test';
+ assert.deepEqual(credentials.imapCredentialSources(),{user:'IMAP_USER',password:'IMAP_PASSWORD'});
+ const config=harness().load('lib/email/mailbox.ts').inboundConfiguration();
+ assert.equal(config.host,'imap.hostinger.com');assert.equal(config.port,993);
+ assert.doesNotMatch(JSON.stringify(config),/PRIVATE_TEST_PASSWORD|PRIVATE_OVERRIDE/);
+}));
+
+test('incoming errors classify safe stages and never echo raw provider messages',()=>{
+ const {inboundFailure}=harness().load('lib/email/inbound-diagnostics.ts');
+ for(const [error,stage,code] of [
+  [{authenticationFailed:true,message:'PRIVATE_TEST_PASSWORD LOGIN'},'connect','INBOUND_AUTH_REJECTED'],
+  [{code:'ENOTFOUND',message:'PRIVATE_HOST'},'connect','INBOUND_DNS_FAILED'],
+  [{code:'ETIMEOUT',message:'PRIVATE_RESPONSE'},'connect','INBOUND_CONNECTION_TIMEOUT'],
+  [{tlsFailed:true,message:'PRIVATE_CERT'},'connect','INBOUND_TLS_FAILED'],
+  [{code:'ECONNRESET',message:'PRIVATE_RESPONSE'},'read','INBOUND_NETWORK_FAILED'],
+  [Error('Index not defined, add .indexOn email at /tickets PRIVATE_DATA'),'process','INBOUND_DATABASE_INDEX_REQUIRED'],
+  [Error('PRIVATE_DATABASE_RESPONSE'),'storage','INBOUND_STORAGE_FAILED'],
+  [Error('PRIVATE_MAIL_CONTENT'),'process','INBOUND_PROCESSING_FAILED'],
+  [Error('PRIVATE_MAILBOX_RESPONSE'),'mailbox','INBOUND_INBOX_UNAVAILABLE'],
+ ]){const result=inboundFailure(error,stage);assert.equal(result.code,code);assert.equal(result.stage,stage);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_/);}
+});
+
+test('the incoming connection check only logs in and opens INBOX read-only, without touching mail or the database',()=>mailboxEnvironment(async()=>{
+ const h=harness({workerHealth:{inboundEmail:{lastUid:19}}}),calls=[];
+ class Mailbox{
+  constructor(options){assert.equal(options.secure,true);this.mailbox={exists:25,uidValidity:42n};}
+  on(){}async connect(){calls.push('connect');}async logout(){calls.push('logout');}close(){calls.push('close');}
+  async getMailboxLock(name,options){calls.push({name,options});return{release(){calls.push('release');}};}
+  async fetchAll(){throw Error('Diagnostic must not read messages');}async fetchOne(){throw Error('Diagnostic must not read messages');}
+ }
+ h.mocks.imapflow={ImapFlow:Mailbox};const before=structuredClone(h.data);
+ assert.equal((await h.load('lib/email/mailbox.ts').verifyInboundMailbox()).status,'healthy');
+ assert.deepEqual(calls,['connect',{name:'INBOX',options:{readOnly:true}},'release','logout']);
+ assert.deepEqual(h.data,before);assert.deepEqual(h.accesses,[]);assert.deepEqual(h.mails,[]);
+}));
+
+test('failed authentication records a safe failure, preserves the cursor and releases the sync lease',()=>mailboxEnvironment(async()=>{
+ const h=harness({workerHealth:{inboundEmail:{lastUid:19}}});let closed=0;
+ class Mailbox{on(){}async connect(){throw Object.assign(Error('PRIVATE_TEST_PASSWORD server command'),{authenticationFailed:true});}close(){closed++;}async logout(){throw Error('No connection');}}
+ h.mocks.imapflow={ImapFlow:Mailbox};
+ await assert.rejects(h.load('lib/email/mailbox.ts').syncInboundMailbox(),error=>error.failure.code==='INBOUND_AUTH_REJECTED'&&error.failure.stage==='connect');
+ assert.equal(closed,1);assert.equal(h.data.workerHealth.inboundEmail.lastUid,19);
+ assert.equal(h.data.workerHealth.inboundEmail.errorCode,'INBOUND_AUTH_REJECTED');assert.equal(h.data.workerHealth.inboundEmailLease.until,0);
+ assert.doesNotMatch(JSON.stringify(h.data),/PRIVATE_TEST_PASSWORD|server command/);
+}));
+
+test('a missing ticket index is reported as processing failure rather than a bad mailbox password',()=>mailboxEnvironment(async()=>{
+ const h=harness({workerHealth:{inboundEmail:{lastUid:0,uidValidity:'42'}}});
+ class Mailbox{
+  constructor(){this.mailbox={exists:1,uidValidity:42n};}on(){}async connect(){}async logout(){}close(){}
+  async getMailboxLock(){return{release(){}};}async fetchAll(){return[{uid:1,size:100,internalDate:new Date()}];}
+  async fetchOne(){return{source:Buffer.from('From: customer@example.test\r\nSubject: Reply\r\nContent-Type: text/plain\r\n\r\nQuestion')};}
+ }
+ h.mocks.imapflow={ImapFlow:Mailbox};h.mocks['./inbound']={ingestSupportEmail:async()=>{throw Error('Index not defined, add .indexOn email at /tickets PRIVATE_QUERY');}};
+ await assert.rejects(h.load('lib/email/mailbox.ts').syncInboundMailbox(),error=>error.failure.code==='INBOUND_DATABASE_INDEX_REQUIRED'&&error.failure.stage==='process');
+ assert.equal(h.data.workerHealth.inboundEmail.lastUid,0);assert.equal(h.data.workerHealth.inboundEmailLease.until,0);
+ assert.doesNotMatch(JSON.stringify(h.data),/PRIVATE_QUERY/);
+}));
+
+test('invalid configuration is rejected before claiming a mailbox lease',()=>mailboxEnvironment(async()=>{
+ process.env.IMAP_HOST='PRIVATE_INVALID_HOST with spaces';
+ const h=harness();let constructed=false;
+ h.mocks.imapflow={ImapFlow:class{constructor(){constructed=true;}}};
+ const worker=h.load('lib/email/mailbox.ts');
+ await assert.rejects(worker.syncInboundMailbox(),error=>error.failure.code==='INBOUND_CONFIGURATION_INVALID');
+ assert.equal(constructed,false);assert.ok(!h.data.workerHealth?.inboundEmailLease);
+ assert.doesNotMatch(JSON.stringify(worker.inboundConfiguration()),/PRIVATE_INVALID_HOST/);
+}));
+
+test('admin-only incoming checks cannot trigger ingestion, offline responses or queued mail',()=>mailboxEnvironment(async()=>{
+ const h=harness({workerHealth:{inboundEmail:{lastUid:19}}});let probes=0;
+ h.mocks['@/lib/email/mailbox']={inboundConfiguration:()=>({mailboxConfigured:true,credentialSources:{password:'SMTP_APP_PASSWORD'}}),verifyInboundMailbox:async()=>{probes++;return{status:'healthy',checkedAt:123};},syncInboundMailbox:async()=>{throw Error('Must not sync in diagnostic');}};
+ h.mocks['@/lib/support/offline']={autoReplyToTicket:async()=>{throw Error('Must not send replies');},processOfflineSupport:async()=>{throw Error('Must not send replies');}};
+ h.mocks['@/lib/server-mail'].processEmailQueue=async()=>{throw Error('Must not send queued mail');};
+ h.setAdmin(false);assert.equal((await h.call('app/api/admin/email-delivery/route.ts',{action:'test-inbound'})).status,401);assert.equal(probes,0);
+ h.setAdmin(true);assert.equal((await h.call('app/api/admin/email-delivery/route.ts',{action:'test-inbound'})).status,200);assert.equal(probes,1);
+ assert.equal(h.data.workerHealth.inboundEmail.lastUid,19);assert.deepEqual(h.backgroundTasks,[]);assert.deepEqual(h.mails,[]);
+ assert.equal(h.data.workerHealth.inboundEmailConnection.status,'healthy');
+}));
+
+test('authenticated webhook failures retain retry status and expose only a safe error category',async()=>{
+ const old=process.env.INBOUND_EMAIL_WEBHOOK_SECRET;process.env.INBOUND_EMAIL_WEBHOOK_SECRET='TEST_HOOK_ONLY';
+ try{
+  for(const [mode,code,retry] of [['failed','INBOUND_AUTH_REJECTED','30'],['busy','INBOUND_SYNC_BUSY','10'],['more','INBOUND_MORE_MESSAGES','5']]){
+   const h=harness(),{InboundEmailError}=h.load('lib/email/inbound-diagnostics.ts');
+   h.mocks['@/lib/email/mailbox']={syncInboundMailbox:async()=>{if(mode==='failed')throw new InboundEmailError({code:'INBOUND_AUTH_REJECTED',stage:'connect',message:'Fixed safe message'});return{busy:mode==='busy',more:mode==='more',processed:1,synced:0,ticketIds:[]};}};
+   const response=await h.load('app/api/webhooks/email-inbound/route.ts').POST(new Request('https://auronixcommerce.com/api/webhooks/email-inbound',{method:'POST',headers:{Authorization:'Bearer TEST_HOOK_ONLY'}}));
+   assert.equal(response.status,503);assert.equal(response.headers.get('Retry-After'),retry);
+   const body=await response.json();assert.equal(body.code,code);assert.doesNotMatch(JSON.stringify(body),/TEST_HOOK_ONLY|credentialSources|Fixed safe message/);
+   if(mode!=='more')assert.deepEqual(h.backgroundTasks,[]);
+  }
+ }finally{if(old===undefined)delete process.env.INBOUND_EMAIL_WEBHOOK_SECRET;else process.env.INBOUND_EMAIL_WEBHOOK_SECRET=old;}
+});

@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "crypto";
+import { inboundFailure } from "@/lib/email/inbound-diagnostics";
 import { after, NextResponse } from "next/server";
 import { syncInboundMailbox } from "@/lib/email/mailbox";
 import { autoReplyToTicket, processOfflineSupport } from "@/lib/support/offline";
@@ -14,11 +15,11 @@ export async function POST(request:Request) {
   // The event is a wake-up only. Fetch authentic, complete messages from IMAP rather than trusting a truncated payload.
   try {
     const result=await syncInboundMailbox();
-    if (result.busy) return NextResponse.json({error:"Mailbox sync is busy. Retry delivery."},{status:503});
+    if (result.busy) return NextResponse.json({error:"Mailbox sync is busy. Retry delivery.",code:"INBOUND_SYNC_BUSY"},{status:503,headers:{"Retry-After":"10"}});
     after(async()=>{
       await Promise.allSettled(Array.from(new Set(result.ticketIds)).map(id=>autoReplyToTicket(id)));
       await processEmailQueue().catch(()=>undefined);
     });
-    return NextResponse.json({success:true,processed:result.processed,synced:result.synced},{status:result.more?503:200});
-  } catch { return NextResponse.json({error:"Mailbox sync failed; retry delivery."},{status:503}); }
+    return NextResponse.json({success:true,processed:result.processed,synced:result.synced,more:Boolean(result.more),...(result.more?{code:"INBOUND_MORE_MESSAGES"}:{})},{status:result.more?503:200,headers:result.more?{"Retry-After":"5"}:{}});
+  } catch(error) {const failure=inboundFailure(error);return NextResponse.json({error:"Mailbox sync failed; retry delivery.",code:failure.code},{status:503,headers:{"Retry-After":"30"}});}
 }

@@ -1,5 +1,6 @@
 import { after } from "next/server";
-import { inboundConfiguration, syncInboundMailbox } from "@/lib/email/mailbox";
+import { inboundFailure } from "@/lib/email/inbound-diagnostics";
+import { inboundConfiguration, syncInboundMailbox, verifyInboundMailbox } from "@/lib/email/mailbox";
 import { autoReplyToTicket, processOfflineSupport } from "@/lib/support/offline";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
@@ -101,11 +102,27 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  let admin;
+  try {admin=await requireAdmin(request);}catch{return NextResponse.json({error:'Administrator verification is required.'},{status:request.headers.get('authorization')?403:401,headers:{'Cache-Control':'private, no-store'}});}
   try {
-    const admin = await requireAdmin(request);
     const body = await request.json();
+    if(body.action==='test-inbound'){
+      let verified=false;
+      try{
+        const result=await verifyInboundMailbox();verified=true;
+        await adminDb.ref('workerHealth/inboundEmailConnection').update({...result,error:'',errorCode:'',errorStage:''});
+        return NextResponse.json({success:true,...result,configuration:inboundConfiguration()},{headers:{'Cache-Control':'private, no-store'}});
+      }catch(error){
+        const failure=inboundFailure(error,verified?'storage':'connect');
+        console.error('[Inbound connection check]',{code:failure.code,stage:failure.stage});
+        await Promise.resolve().then(()=>adminDb.ref('workerHealth/inboundEmailConnection').update({status:'failed',checkedAt:Date.now(),error:failure.message,errorCode:failure.code,errorStage:failure.stage})).catch(()=>undefined);
+        return NextResponse.json({success:false,error:failure.message,code:failure.code,stage:failure.stage,configuration:inboundConfiguration()},{status:503,headers:{'Cache-Control':'private, no-store'}});
+      }
+    }
     if (body.action === "sync-inbound") {
-      const result=await syncInboundMailbox();
+      let result:Awaited<ReturnType<typeof syncInboundMailbox>>;
+      try{result=await syncInboundMailbox();}
+      catch(error){const failure=inboundFailure(error);return NextResponse.json({error:failure.message,code:failure.code,stage:failure.stage,configuration:inboundConfiguration()},{status:503,headers:{'Cache-Control':'private, no-store'}});}
       if (result.busy) return NextResponse.json({error:"Incoming mail sync is already running. Refresh shortly."},{status:409});
       after(async()=>{
         await Promise.allSettled(Array.from(new Set(result.ticketIds)).map(id=>autoReplyToTicket(id)));

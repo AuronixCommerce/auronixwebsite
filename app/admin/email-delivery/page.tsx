@@ -26,8 +26,10 @@ async function call(init?: RequestInit) {
     cache: "no-store",
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok)
-    throw new Error(data.error || "Email delivery request failed.");
+  if (!response.ok){
+    const code=typeof data.code==='string'&&/^[A-Z0-9_]{1,64}$/.test(data.code)?` (${data.code})`:'';
+    throw new Error((data.error || "Email delivery request failed.")+code);
+  }
   return data;
 }
 
@@ -85,8 +87,15 @@ export default function EmailDeliveryPage() {
       setTesting(false);
     }
   };
+  const checkInbound = async () => {
+    setTesting(true);setError('');setNotice('');
+    let failure='';
+    try{await call({method:'POST',body:JSON.stringify({action:'test-inbound'})});setNotice('Incoming mailbox login and read-only INBOX access verified. This check did not import messages or send replies.');}
+    catch(error){failure=error instanceof Error?error.message:'Incoming connection check failed.';}
+    finally{await load();if(failure)setError(failure);setTesting(false);}
+  };
   const syncInbound = async () => {
-    setTesting(true);setError("");
+    setTesting(true);setError("");setNotice("");
     try {
       const result=await call({method:"POST",body:JSON.stringify({action:"sync-inbound"})});
       setNotice(`${result.synced} incoming replies added to support tickets.${result.more ? " More messages are waiting; sync again." : ""}`);
@@ -155,7 +164,7 @@ export default function EmailDeliveryPage() {
               ) : (
                 <Send className="h-4 w-4" />
               )}
-              Test connection
+              Check outgoing connection
             </button>
           </div>
         </header>
@@ -181,13 +190,24 @@ export default function EmailDeliveryPage() {
               <h2 className="text-xl font-semibold flex items-center gap-2"><Inbox size={22}/>Incoming replies</h2>
               <p className="text-sm text-foreground-muted">Customer email replies join the same support conversation. Your team handles them while online; AIO can respond while offline. Sender checks, duplicate detection and automated-email filters protect the thread.</p>
               <div className="flex flex-wrap gap-3 text-sm">
-                <span>Mailbox: {data.inbound?.mailboxConfigured ? "Configured" : "Not configured"}</span>
-                <span>Live webhook: {data.inbound?.webhookConfigured ? "Secret configured" : "Setup required"}</span>
-                <span>Last sync: {data.worker?.inboundEmail?.checkedAt ? new Date(data.worker.inboundEmail.checkedAt).toLocaleString() : "No sync recorded"}</span>
+                <span>Mailbox settings: {data.inbound?.mailboxConfigured ? "Present" : "Missing"}</span>
+                <span>Webhook secret: {data.inbound?.webhookConfigured ? "Configured" : "Missing"}</span>
+                <span>Last sync attempt: {data.worker?.inboundEmail?.checkedAt ? new Date(data.worker.inboundEmail.checkedAt).toLocaleString() : "No sync recorded"}</span>
+                <span>Last successful sync: {data.worker?.inboundEmail?.lastSuccessAt ? new Date(data.worker.inboundEmail.lastSuccessAt).toLocaleString() : "Not recorded"}</span>
               </div>
               {!data.inbound?.webhookConfigured && <p role="status" className="ac-alert">Live email replies are not connected yet. Register the Hostinger incoming-mail webhook and configure its matching secret on the deployment.</p>}
-              {data.worker?.inboundEmail?.error && <p role="alert" className="ac-alert ac-alert-error">{data.worker.inboundEmail.error}</p>}
-              <button type="button" onClick={syncInbound} disabled={testing || !data.inbound?.mailboxConfigured} className="ac-button ac-button-secondary"><RefreshCw size={16}/>Sync incoming replies</button>
+              <div className="rounded-xl border border-border p-4 text-sm space-y-2" aria-label="Incoming mailbox configuration">
+                <p>Mailbox: {data.inbound?.mailbox || 'Not configured'} · Server: {data.inbound?.host || 'Invalid hostname'}:{data.inbound?.port || 'Invalid port'} · TLS verification required</p>
+                <p>Username setting: <code>{data.inbound?.credentialSources?.user || 'Unknown'}</code> · Password setting: <code>{data.inbound?.credentialSources?.password || 'Unknown'}</code></p>
+                {data.inbound?.credentialSources?.password==='IMAP_PASSWORD'&&<p className="text-foreground-muted">IMAP_PASSWORD overrides the outgoing SMTP password. Check this override if outgoing mail works but incoming login is rejected.</p>}
+                <p className="text-foreground-muted">A saved webhook secret does not confirm live delivery. Check that the Hostinger message.received webhook is active. The connection check below verifies mailbox access without importing messages or sending replies.</p>
+              </div>
+              {data.worker?.inboundEmailConnection&&<div className={data.worker.inboundEmailConnection.status==='healthy'?'ac-alert ac-alert-success':'ac-alert ac-alert-error'} role="status"><strong>Connection check: {data.worker.inboundEmailConnection.status==='healthy'?'Verified':'Failed'}</strong><span> · {new Date(data.worker.inboundEmailConnection.checkedAt).toLocaleString()}</span>{data.worker.inboundEmailConnection.error&&<p>{data.worker.inboundEmailConnection.error} <code>{data.worker.inboundEmailConnection.errorCode}</code> · {data.worker.inboundEmailConnection.errorStage}</p>}</div>}
+              {data.worker?.inboundEmail?.error && <div role="alert" className="ac-alert ac-alert-error"><strong>Last sync attempt</strong><p>{data.worker.inboundEmail.error} <code>{data.worker.inboundEmail.errorCode}</code>{data.worker.inboundEmail.errorStage&&<> · {data.worker.inboundEmail.errorStage}</>}</p></div>}
+              <div className="flex flex-wrap gap-3">
+                <button type="button" onClick={checkInbound} disabled={testing} className="ac-button">{testing?<Spinner className="h-4 w-4"/>:<Inbox size={16}/>}Check incoming connection</button>
+                <button type="button" onClick={syncInbound} disabled={testing || !data.inbound?.mailboxConfigured} className="ac-button ac-button-secondary"><RefreshCw size={16}/>Sync incoming replies</button>
+              </div>
               {!!data.inboundEvents?.length && <div className="space-y-2">{data.inboundEvents.slice(0,15).map((event:any)=><div key={event.id} className="rounded-xl border border-border p-3 text-sm"><strong>{event.subject}</strong><p className="text-foreground-muted">{event.sender} · {event.status.replaceAll("-"," ")} · {new Date(event.createdAt).toLocaleString()}</p>{event.ticketId && <a className="underline" href={`/admin/tickets?item=${encodeURIComponent(event.ticketId)}`}>Open support conversation</a>}</div>)}</div>}
             </section>
             <section className="ac-content-panel p-5 space-y-3">
