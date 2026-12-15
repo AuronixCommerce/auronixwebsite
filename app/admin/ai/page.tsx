@@ -399,7 +399,7 @@ export default function AdminAIPage() {
                     />
                   </label>
                   <label className="grid gap-2">AIO One considered model<input className="px-3 py-2" disabled={replySettings.aioEconomyMode} value={replySettings.aioOneModel} onChange={e=>setReplySettings(v=>({...v,aioOneModel:e.target.value}))}/></label>
-                  <label className="grid gap-2">AIO 3 reasoning model<input className="px-3 py-2" value={replySettings.aioThreeModel} onChange={e=>setReplySettings(v=>({...v,aioThreeModel:e.target.value}))}/><small className="text-foreground-muted">Separate from economy routing. High reasoning effort; may take longer and use more tokens.</small></label>
+                  <label className="grid gap-2">AIO 3 reasoning model<input className="px-3 py-2" value={replySettings.aioThreeModel} onChange={e=>setReplySettings(v=>({...v,aioThreeModel:e.target.value}))}/><small className="text-foreground-muted">Separate from economy routing. Adaptive reasoning: medium for everyday questions, high for complex work and detailed replies.</small></label>
                   <label className="grid gap-2">AIO 3 reasoning and reply budget<input className="px-3 py-2" type="number" min={200} max={4000} step={100} value={replySettings.aioThreeMaxResponseTokens} onChange={e=>setReplySettings(v=>({...v,aioThreeMaxResponseTokens:Number(e.target.value)}))}/><small className="text-foreground-muted">200–4000 tokens, shared between reasoning and the final answer.</small></label>
                   <p className="sm:col-span-2 text-xs leading-6 text-foreground-muted">
                     Use valid IDs supported by the configured provider. Leave

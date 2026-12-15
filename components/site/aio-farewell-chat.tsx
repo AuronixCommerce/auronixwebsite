@@ -38,7 +38,7 @@ export function AioFarewellChat({launched,kind='farewell',lockDetails}:{launched
   if(!conversation.current)conversation.current=makeId();
   let text='',complete=false;
   try{
-   const response=await fetch('/api/aio/chat',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({pathname:welcome?'/aio/3':'/aio/one/goodbye',conversationId:conversation.current,requestId:makeId(),messages:next.slice(-12).map(({role,content})=>({role,content:content.slice(0,6000)})),preferences:{model:welcome?'aio-3':'aio-one',farewell:!welcome,tone:'friendly',replyLength:welcome?'adaptive':'brief',saveHistory:false,shareDiagnostics:false}})});
+   const response=await fetch('/api/aio/chat',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({pathname:welcome?'/aio/3':'/aio/one/goodbye',conversationId:conversation.current,requestId:makeId(),messages:next.slice(-12).map(({role,content})=>({role,content:content.slice(0,6000)})),preferences:{model:welcome?'aio-3':'aio-one',farewell:!welcome,tone:welcome?'professional':'friendly',replyLength:welcome?'adaptive':'brief',saveHistory:false,shareDiagnostics:false}})});
    if(!response.ok){const data=await response.json().catch(()=>null);throw new Error(typeof data?.error==='string'?data.error:modelName+' is temporarily unavailable.');}
    if(!response.body)throw new Error('The reply stream is unavailable.');
    for await(const event of readAioStream(response.body)){

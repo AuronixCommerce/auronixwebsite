@@ -76,7 +76,7 @@ export function AioLaunchExperience({kind}:{kind:'farewell'|'welcome'}){
  {icon:History,title:'Your work carries forward.',text:'Your saved conversations stay in your history. The model transition does not delete your previous chats.'},
  {icon:Layers3,title:'The next chapter.',text:'AIO 3 takes the place of AIO One in website chat. AIO 2 and AIO 2 Fast remain available.'}
  ]:[
- {icon:BrainCircuit,title:'More considered reasoning.',text:'Higher reasoning effort and a larger bounded response budget support more deliberate answers.'},
+ {icon:BrainCircuit,title:'Reasoning that fits the question.',text:'Responsive everyday answers, with deeper reasoning for complex work and detailed requests.'},
  {icon:Layers3,title:'Context with purpose.',text:'AIO’s knowledge integrations and relevant conversation context help make responses more useful.'},
  {icon:History,title:'A seamless transition.',text:'At the shared deadline, AIO 3 replaces AIO One in website chat. Your saved conversations and other modes remain.'}
  ];

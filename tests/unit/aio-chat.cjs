@@ -1122,7 +1122,7 @@ test('website chat rejects locked AIO 3 and retired AIO One before knowledge or 
   }
 });
 
-test('launched AIO 3 uses its separate high reasoning model and larger bounded budget even in economy mode', async () => {
+test('launched AIO 3 uses its separate model, deeper reasoning for complex work and larger bounded budget even in economy mode', async () => {
   for (const [configuredBudget, expectedBudget] of [[undefined,3600],[100000,4000],[3000,3000]]) {
     const h=harness({settings:{ai:{aioEconomyMode:true,aioMaxResponseTokens:600,aioThreeMaxResponseTokens:configuredBudget,aioOneModel:'classic-model'}}});
     let options,request,saved=0;
@@ -1137,12 +1137,12 @@ test('launched AIO 3 uses its separate high reasoning model and larger bounded b
       '@/lib/aio/observability':{writeAioLog:async()=>{}},
       '@/lib/aio/provider':{isAioConfigured:()=>true,AioProviderError:class extends Error{},createAioProvider:value=>{options=value;return{name:'test',async *stream(value){request=value;yield{token:'A considered reply.',info:{provider:'test',model:options.model,usedFallback:false}};}};}},
     });
-    const response=await route.POST(new Request('http://localhost/api/aio/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pathname:'/aio/3',conversationId:'aio-three-launched',messages:[user('Explain a general concept')],preferences:{model:'aio-3',saveHistory:false}})}));
+    const response=await route.POST(new Request('http://localhost/api/aio/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pathname:'/aio/3',conversationId:'aio-three-launched',messages:[user('Explain a complex idea step by step')],preferences:{model:'aio-3',saveHistory:false}})}));
     assert.equal(response.status,200);const body=await response.text();
     assert.match(body,/A considered reply/);assert.doesNotMatch(body,/A premade shortcut|FAREWELL EXPERIENCE/);
     assert.equal(options.model,'openai/gpt-oss-120b');assert.equal(options.fallbackModel,'openai/gpt-oss-20b');
     assert.equal(request.reasoningEffort,'high');assert.equal(request.maxTokens,expectedBudget);assert.equal(saved,0);
-    assert.ok(request.deadlineMs>Date.now());assert.doesNotMatch(request.messages[0].content,/FAREWELL EXPERIENCE/);
+    assert.ok(request.deadlineMs>Date.now());assert.doesNotMatch(request.messages[0].content,/FAREWELL EXPERIENCE/);assert.match(request.messages[0].content,/AIO 3 RESPONSE STANDARD/);
   }
 });
 
@@ -1157,4 +1157,33 @@ test('AIO 3 provider selection and admin settings remain independent from the re
   assert.equal(h.data.settings.ai.aioThreeModel,'openai/gpt-oss-120b');assert.equal(h.data.settings.ai.aioThreeMaxResponseTokens,3600);
   assert.equal((await send({aioThreeMaxResponseTokens:4001})).status,400);
   h.setAdmin(false);assert.equal((await send({aioThreeMaxResponseTokens:3000})).status,401);
+});
+
+
+test('AIO 3 balances everyday latency with deeper reasoning for demanding questions',()=>{
+ const {aioThreeReasoningEffort:effort}=harness().load('lib/aio/three-profile.ts');
+ assert.equal(effort('Hello','adaptive'),'medium');
+ assert.equal(effort('What is the capital of Pakistan?','brief'),'medium');
+ assert.equal(effort('Compare two stock replenishment plans and identify their risks.','brief'),'high');
+ assert.equal(effort('Explain this step-by-step.','adaptive'),'high');
+ assert.equal(effort('Explain this topic.','detailed'),'high');
+ assert.equal(effort('ان دو منصوبوں کا موازنہ کریں','adaptive'),'high');
+});
+
+test('everyday AIO 3 answers use the advanced model and professional guidance with medium reasoning',async()=>{
+ const h=harness({settings:{ai:{aioEconomyMode:true}}});let options,request;
+ const route=load('app/api/aio/chat/route.ts',{
+  '@/lib/aio/launch':{aioThreeLaunched:()=>true},'./launch':{aioThreeLaunched:()=>true},
+  '@/lib/firebase-admin':{adminDb:{ref:h.ref},adminAuth:{}},
+  '@/lib/server-protection':{protectPublicRequest:async()=>{},publicRequestErrorResponse:()=>null},
+  '@/lib/server-maintenance-context':{getMaintenanceContext:async()=>null},
+  '@/lib/ai-premade-memory':{findPremadeAnswer:()=>null},
+  '@/lib/aio/observability':{writeAioLog:async()=>{}},
+  '@/lib/aio/provider':{isAioConfigured:()=>true,AioProviderError:class extends Error{},createAioProvider:value=>{options=value;return{async *stream(value){request=value;yield{token:'A direct answer.',info:{provider:'test',model:options.model,usedFallback:false}};}};}},
+ });
+ const response=await route.POST(new Request('http://localhost/api/aio/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pathname:'/aio/3',conversationId:'aio-three-everyday',messages:[user('What is the capital of Pakistan?')],preferences:{model:'aio-3',saveHistory:false}})}));
+ assert.equal(response.status,200);assert.match(await response.text(),/A direct answer/);
+ assert.equal(options.model,'openai/gpt-oss-120b');assert.equal(request.reasoningEffort,'medium');
+ assert.match(request.messages[0].content,/clear, professional, conversational tone/i);
+ assert.match(request.messages[0].content,/AIO 3 RESPONSE STANDARD/);
 });

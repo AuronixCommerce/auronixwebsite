@@ -1,3 +1,4 @@
+import {aioThreeReasoningEffort,AIO_THREE_RESPONSE_GUIDANCE} from '@/lib/aio/three-profile';
 import { isEcosystemTopic, isPartnerTopic, publicPartnerKnowledge } from '@/lib/aio/ecosystem-knowledge';
 import { isDeveloperTopic } from "@/lib/aio/developer-brand";
 import { developerPricingKnowledge } from "@/lib/aio/developer-knowledge";
@@ -559,6 +560,7 @@ export async function POST(request: Request) {
       role: "system" as const,
       content:
         systemPrompt +
+        (mode==='aio-3'?'\n\n'+AIO_THREE_RESPONSE_GUIDANCE:'') +
         (farewell ? "\n\nFAREWELL EXPERIENCE: The user is asking a final question to the retiring AIO One website chat mode. Respond directly, gently and with a reflective, appreciative tone, in the user’s language. Offer a thoughtful farewell when relevant, not a generic customer-service template. Thank people for their curiosity and the opportunity to help; celebrate their own progress and future. You may write poetic or heartfelt language, but do not claim to experience emotions, consciousness, fear, death, personal memories, love or attachment. Do not pressure anyone to return or imply a relationship or obligation. If asked whether you feel sad or will miss them, be honest that you are an AI mode without feelings and offer a warm message of appreciation. Do not invent shared experiences, historical milestones or future capabilities. No account actions are available from this farewell panel. Answer other questions normally with a warm tone; keep all existing safety and accuracy requirements. This is a product transition, not the loss of a person." : "") +
         (parsed.data.context?.supportPersona &&
         (pathname === "/support/chat" || pathname.startsWith("/seller/"))
@@ -613,7 +615,7 @@ export async function POST(request: Request) {
       for await (const part of provider.stream({
         messages: providerMessages,
         maxTokens: maxResponseTokens,
-        reasoningEffort: consideredMode ? 'high' : mode==='aio-2-fast' && replyLength!=='detailed'?'low':'medium',
+        reasoningEffort: mode==='aio-3'?aioThreeReasoningEffort(latestUserMessage,replyLength):consideredMode ? 'high' : mode==='aio-2-fast' && replyLength!=='detailed'?'low':'medium',
         signal,
         deadlineMs: deadline,
         onAttempt:attempt=>attempts.push(attempt),
