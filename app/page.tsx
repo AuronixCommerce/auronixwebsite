@@ -1,3 +1,4 @@
+import { KesarLaneFeature } from '@/components/brands/kesar-lane-feature';
 import { SnuzeiiiiPromo } from '@/components/site/snuzeiiii-promo';
 import { SpatialStage } from '@/components/site/spatial-stage';
 import { AioNextPreview } from "@/components/site/aio-next";
@@ -19,6 +20,7 @@ export default function HomePage() {
       <SpatialStage size="hero"/>
     </div></section>
     <SnuzeiiiiPromo/>
+    <KesarLaneFeature/>
     <section className="ax-amazon-feature ax-wrap"><div><span className="ax-kicker">OUR AMAZON STOREFRONT</span><h2>AuronixDirect. Now on Amazon.</h2><p>Explore products offered by AuronixDirect, directly on Amazon.</p></div><div><AmazonLink /><Link href="/amazon-store" className="ax-text-link">Explore our Amazon store <ArrowRight size={16}/></Link></div></section>
     <section className="ax-wrap ax-section" aria-label="Operational facts"><div className="grid gap-4 md:grid-cols-3">{[{label:'U.S. business',value:'Florida LLC',detail:'Auronix Commerce LLC operates in the U.S. market.'},{label:'Marketplace channel',value:'Amazon.com',detail:'Explore the live AuronixDirect storefront.'},{label:'Partner access',value:'Supplier & seller portals',detail:'Applications, catalog workflows, and account tools.'}].map(x=><article key={x.label} className="rounded-2xl border border-border bg-card p-6"><span className="ax-kicker">{x.label}</span><h3 className="mt-3 text-xl font-semibold">{x.value}</h3><p className="mt-2 text-sm leading-6 text-foreground-muted">{x.detail}</p></article>)}</div></section>
     <section className="ax-pathways"><div className="ax-wrap"><span>YOUR NEXT CONNECTION</span>{[{title:'Explore AuronixDirect on Amazon',href:'/amazon-store'},{title:'Work with Auronix',href:'/partners'},{title:'Partner portal',href:'/partner-portal'},{title:'Track an application',href:'/seller/application/track'}].map(x=><Link href={x.href} key={x.href}>{x.title}<ArrowUpRight size={17}/></Link>)}</div></section>
