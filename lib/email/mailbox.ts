@@ -126,6 +126,8 @@ export async function syncInboundMailbox() {
     throw new InboundEmailError(failure);
   } finally {
     await closeMailbox(client,connected);
-    if(claimedLease&&leaseRef){try{await leaseRef.transaction(v=>v?.lease === lease?{lease:'',until:0}:undefined);}catch{console.error('[Inbound email]',{code:'INBOUND_LEASE_RELEASE_FAILED',stage:'storage'});}}
+    if(claimedLease&&leaseRef){try{// A cold Firebase transaction first sees null. Return null to reach the server,
+      // then retry against its real value; undefined would abort before releasing our lease.
+      await leaseRef.transaction(v=>v===null?null:v?.lease === lease?{lease:'',until:0}:undefined);}catch{console.error('[Inbound email]',{code:'INBOUND_LEASE_RELEASE_FAILED',stage:'storage'});}}
   }
 }

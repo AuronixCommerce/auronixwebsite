@@ -258,3 +258,32 @@ test('authenticated webhook failures retain retry status and expose only a safe 
   }
  }finally{if(old===undefined)delete process.env.INBOUND_EMAIL_WEBHOOK_SECRET;else process.env.INBOUND_EMAIL_WEBHOOK_SECRET=old;}
 });
+
+
+test('completed sync releases its lease from a cold Firebase cache without clearing another worker lease',()=>mailboxEnvironment(async()=>{
+ for(const replacement of [false,true]){
+  const h=harness();const db=h.mocks['@/lib/firebase-admin'].adminDb,originalRef=db.ref;let transactions=0,releaseReachedServer=false;
+  db.ref=(path)=>{
+   const ref=originalRef(path);
+   if(path!=='workerHealth/inboundEmailLease')return ref;
+   const originalTransaction=ref.transaction;
+   ref.transaction=async update=>{
+    transactions++;
+    if(transactions===1)return originalTransaction(update);
+    // Firebase can have discarded the local cache after its first transaction.
+    const initial=update(null);
+    if(initial===undefined)return {committed:false};
+    releaseReachedServer=true;
+    if(replacement)h.data.workerHealth.inboundEmailLease={lease:'another-worker',until:Date.now()+120000};
+    return originalTransaction(update);
+   };
+   return ref;
+  };
+  class Mailbox{constructor(){this.mailbox={exists:0,uidValidity:42n};}on(){}async connect(){}async logout(){}close(){}async getMailboxLock(){return{release(){}};}}
+  h.mocks.imapflow={ImapFlow:Mailbox};
+  assert.equal((await h.load('lib/email/mailbox.ts').syncInboundMailbox()).busy,false);
+  assert.equal(releaseReachedServer,true);
+  if(replacement)assert.equal(h.data.workerHealth.inboundEmailLease.lease,'another-worker');
+  else assert.deepEqual(h.data.workerHealth.inboundEmailLease,{lease:'',until:0});
+ }
+}));
