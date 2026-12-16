@@ -55,13 +55,17 @@ export async function ingestSupportEmail(mail:IncomingMail, ownAddresses:string[
   const key=`email-${eventId}`, now=Date.now();
   let reason="duplicate";
   const result=await adminDb.ref(`tickets/${ticketId}`).transaction(ticket=>{
+    // Firebase may first call this updater with an empty local cache. Returning
+    // null reaches the server and retries against the real ticket; undefined aborts.
+    if (ticket === null) {reason="sender-mismatch";return null;}
     if (!ticket || String(ticket.email || "").toLowerCase() !== sender) {reason="sender-mismatch";return;}
+    reason="duplicate";
     if (ticket.messages?.[key]) return;
     const receivedAt=Math.max(now,Number(ticket.updatedAt || 0)+1);
     const attachments=(mail.attachmentNames || []).slice(0,20).map(s=>s.slice(0,200));
     return {...ticket,messages:{...(ticket.messages || {}),[key]:{role:"customer",content,createdAt:receivedAt,source:"email",messageId:mail.messageId.slice(0,500),autoReplyAllowed,attachmentNames:attachments}},status:"open",lastCustomerReplyAt:receivedAt,updatedAt:receivedAt,lastInboundMessageId:mail.messageId.slice(0,500),lastInboundEmailAt:receivedAt};
   });
-  if (!result.committed) return {status:reason as "duplicate"|"sender-mismatch"};
+  if (!result.committed || !result.snapshot.exists()) return {status:reason as "duplicate"|"sender-mismatch"};
   await adminDb.ref(`emailInboundEvents/${eventId}`).set({status:autoReplyAllowed ? "synced" : "review-required",ticketId,sender,subject:mail.subject.slice(0,200),createdAt:now});
   return {status:"synced" as const,ticketId,autoReplyAllowed};
 }

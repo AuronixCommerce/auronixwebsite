@@ -287,3 +287,43 @@ test('completed sync releases its lease from a cold Firebase cache without clear
   else assert.deepEqual(h.data.workerHealth.inboundEmailLease,{lease:'',until:0});
  }
 }));
+
+test('incoming ticket updates survive an initially empty transaction cache and remain idempotent',async()=>{
+ const h=harness({tickets:{original:ticket}}),db=h.mocks['@/lib/firebase-admin'].adminDb,originalRef=db.ref;
+ let reachedServer=0;
+ db.ref=path=>{
+  const ref=originalRef(path);if(path!=='tickets/original')return ref;
+  const transaction=ref.transaction;
+  ref.transaction=async fn=>{
+   if(fn(null)===undefined)return {committed:false,snapshot:{exists:()=>false,val:()=>null}};
+   reachedServer++;return transaction(fn);
+  };return ref;
+ };
+ const inbound=h.load('lib/email/inbound.ts'),mail=incoming({subject:'Re: [AX:original] Supplier next steps'});
+ assert.equal((await inbound.ingestSupportEmail(mail,[])).status,'synced');
+ assert.equal(reachedServer,1);assert.equal(Object.keys(h.data.tickets.original.messages).length,1);
+ assert.equal((await inbound.ingestSupportEmail(mail,[])).status,'duplicate');
+ assert.equal(Object.keys(h.data.tickets.original.messages).length,1);
+});
+
+test('a ticket removed during incoming delivery never produces a false successful sync',async()=>{
+ const h=harness({emailThreadIndex:{},tickets:{original:ticket}}),db=h.mocks['@/lib/firebase-admin'].adminDb,originalRef=db.ref;
+ db.ref=path=>{
+  const ref=originalRef(path);if(path==='tickets/original')ref.transaction=async fn=>{delete h.data.tickets.original;const value=fn(null);return{committed:value!==undefined,snapshot:{exists:()=>false,val:()=>null}};};return ref;
+ };
+ const result=await h.load('lib/email/inbound.ts').ingestSupportEmail(incoming({subject:'Re: [AX:original] Supplier next steps'}),[]);
+ assert.equal(result.status,'sender-mismatch');assert.equal(h.data.tickets.original,undefined);assert.equal(h.data.emailInboundEvents,undefined);
+});
+
+test('receiver-added Hostinger authentication accepts its .io receiving servers without trusting lookalike or lower headers',()=>{
+ const previous=process.env.IMAP_AUTH_SERVER_SUFFIX;delete process.env.IMAP_AUTH_SERVER_SUFFIX;
+ try{
+  const {authenticatedInbound:verify}=harness().load('lib/email/mailbox.ts');
+  const line=s=>({key:'authentication-results',line:'Authentication-Results: '+s});
+  assert.equal(verify([line('de-fra-smtpin2.hostinger.io; dkim=pass header.d=gmail.com; dmarc=pass header.from=gmail.com')],'sender@gmail.com'),true);
+  assert.equal(verify([line('de-fra-smtpin2.hostinger.io; dmarc=fail; dkim=fail')],'sender@gmail.com'),false);
+  for(const server of ['evilhostinger.io','mx.hostinger.io.evil.test'])assert.equal(verify([line(server+'; dmarc=pass')],'sender@gmail.com'),false);
+  assert.equal(verify([line('untrusted.test; dmarc=pass'),line('mx.hostinger.io; dmarc=pass')],'sender@gmail.com'),false);
+  process.env.IMAP_AUTH_SERVER_SUFFIX='custom.example';assert.equal(verify([line('mx.hostinger.io; dmarc=pass')],'sender@gmail.com'),false);
+ }finally{if(previous===undefined)delete process.env.IMAP_AUTH_SERVER_SUFFIX;else process.env.IMAP_AUTH_SERVER_SUFFIX=previous;}
+});

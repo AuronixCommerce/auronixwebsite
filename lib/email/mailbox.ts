@@ -17,12 +17,12 @@ export function inboundConfiguration() {
 /** Only receiver-added authentication results may authorize an automatic reply. */
 export function authenticatedInbound(lines:readonly {key:string;line:string}[], sender:string) {
   const domain=sender.split("@")[1]?.toLowerCase();
-  const trusted=(process.env.IMAP_AUTH_SERVER_SUFFIX || "hostinger.com").toLowerCase();
+  const trusted=(process.env.IMAP_AUTH_SERVER_SUFFIX || "hostinger.com,hostinger.io").toLowerCase().split(",").map(value=>value.trim()).filter(Boolean);
   const results=lines.filter(h=>h.key.toLowerCase() === "authentication-results");
   const first=results[0]?.line.replace(/^authentication-results:\s*/i,"").replace(/\r?\n\s+/g," ");
   if (!first || !domain) return false;
   const server=first.split(";")[0].trim().toLowerCase();
-  if (!(server === trusted || server.endsWith(`.${trusted}`))) return false;
+  if (!trusted.some(suffix=>server === suffix || server.endsWith(`.${suffix}`))) return false;
   if (/\bdmarc\s*=\s*pass\b/i.test(first)) return true;
   const escaped=domain.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
   return new RegExp(`\\bdkim\\s*=\\s*pass\\b[^;]*\\bheader\\.d\\s*=\\s*(?:[\\w-]+\\.)*${escaped}(?:[;\\s]|$)`,"i").test(first);
