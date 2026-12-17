@@ -5,6 +5,7 @@ export const NAV_GROUPS = [
     note: "The people, principles, and processes behind Auronix.",
     paths: [
       "/about",
+      "/projects/kesar-lane",
       "/our-process",
       "/why-work-with-us",
       "/company-verification",
@@ -55,6 +56,7 @@ export const NAV_GROUPS = [
   },
 ];
 export const PUBLIC_PAGES = [
+  {id:"kesar-lane",path:"/projects/kesar-lane",title:"Kesar Lane",category:"Our brands"},
   {id:"aio-3",path:"/aio/3",title:"AIO 3 — Hello, next chapter",category:"Resources"},
   {id:"aio-one-goodbye",path:"/aio/one/goodbye",title:"Goodbye, AIO One",category:"Resources"},
   {id:"amazon-store",path:"/amazon-store",title:"AuronixDirect Amazon Store",category:"Commerce"},
