@@ -103,3 +103,8 @@ test('numeric citation markers and numeric markdown citations resolve to actual 
  const {linkWebCitations}=harness().load('lib/aio/web-query.ts');const sources=[{id:'web:1',url:'https://www.nasa.gov/humans-in-space/artemis/',title:'NASA',sourceType:'website',excerpt:''}];
  const answer=linkWebCitations('Purpose 【1】. More [1]. Existing [1](https://invented.example/). Unknown 【8】.',sources);assert.equal((answer.match(/https:\/\/www.nasa.gov/g)||[]).length,3);assert.doesNotMatch(answer,/invented.example/);assert.match(answer,/Unknown 【8】/);assert.equal(linkWebCitations('`array[1]`',sources),'`array[1]`');
 });
+
+test('preview setup exposes only a public encryption key to an authenticated administrator',async()=>{
+ const {generateKeyPairSync}=require('node:crypto'),{privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{format:'pem',type:'pkcs8'},publicKeyEncoding:{format:'pem',type:'spki'}});const previous=process.env.FIREBASE_ADMIN_PRIVATE_KEY;
+ try{process.env.FIREBASE_ADMIN_PRIVATE_KEY=privateKey;const {h}=setup();const response=await h.load('app/api/admin/aio3/route.ts').GET(new Request('http://localhost/api/admin/aio3'));const body=await response.json();assert.match(body.previewPublicKey,/BEGIN PUBLIC KEY/);assert.doesNotMatch(JSON.stringify(body),/BEGIN PRIVATE KEY/);h.setAdmin(false);assert.equal((await h.load('app/api/admin/aio3/route.ts').GET(new Request('http://localhost/api/admin/aio3'))).status,401);}finally{if(previous===undefined)delete process.env.FIREBASE_ADMIN_PRIVATE_KEY;else process.env.FIREBASE_ADMIN_PRIVATE_KEY=previous;}
+});

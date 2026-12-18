@@ -11,7 +11,7 @@ import {AIO_MODELS,type AioModelId} from '@/lib/aio/models';
 import {AIO_TEST_CASES,evaluateAioTest} from '@/lib/aio/evaluation';
 import type {AioChatMessage,AioSource} from '@/lib/aio/types';
 import './lab.css';
-type Config={modes:{id:AioModelId;name:string;model?:string}[];configured:boolean;enabled:boolean;launchAt:string;publicLaunched:boolean;economyMode:boolean};
+type Config={previewPublicKey?:string;modes:{id:AioModelId;name:string;model?:string}[];configured:boolean;enabled:boolean;launchAt:string;publicLaunched:boolean;economyMode:boolean};
 type Result={id:AioModelId;state:'queued'|'running'|'complete'|'error'|'stopped';text:string;status:string;firstMs?:number;totalMs?:number;model?:string;primary?:string;effort?:string;budget?:number;fallback?:boolean;truncated?:boolean;local?:boolean;error?:string;sources:AioSource[];ratings:Record<string,string>;notes:string};
 const name=(id:AioModelId)=>AIO_MODELS.find(model=>model.id===id)?.name||id;
 const seconds=(value?:number)=>value===undefined?'—':`${(value/1000).toFixed(2)}s`;
@@ -70,6 +70,7 @@ function Lab(){
   <div className="aio-lab-notice"><strong>Evidence before claims.</strong> Compare AIO application modes on identical questions. Some modes can share an underlying model. Fallbacks, different token budgets and network conditions affect results. These tests do not establish that AIO 3 is better than every other model.</div>
   {configError&&<div role="alert" className="aio-lab-error">{configError} <button type="button" onClick={()=>setConfigRetry(value=>value+1)}>Retry configuration</button></div>}
   {config&&(!config.configured||!config.enabled)&&<div role="alert" className="aio-lab-error">{!config.configured?'Configure the server-side AI provider before testing.':'AI is disabled in settings. Enable it before testing.'}</div>}
+  {config?.previewPublicKey&&<details className="aio-lab-context"><summary>Early-access encryption setup · public key</summary><p>This public key can encrypt a preview password verifier. It grants no administrator access and contains no private server credential.</p><pre className="overflow-auto whitespace-pre text-xs">{config.previewPublicKey}</pre></details>}
   <section className="aio-lab-panel" aria-label="Test setup">
    <div className="aio-lab-section-head"><div><span className="aio-lab-eyebrow">01 / TEST SETUP</span><h2>One question. A fair starting point.</h2></div><button type="button" className="aio-lab-button secondary" onClick={reset}><RotateCcw size={15}/> New test</button></div>
    <div className="aio-lab-switch" aria-label="Test mode">{(['compare','conversation'] as const).map(value=><button type="button" key={value} aria-pressed={mode===value} disabled={running} onClick={()=>setMode(value)}>{value==='compare'?'Compare models':'AIO 3 conversation'}</button>)}</div>
