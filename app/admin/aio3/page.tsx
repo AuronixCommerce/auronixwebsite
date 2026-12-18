@@ -32,7 +32,7 @@ function Lab(){
   if(running||!prompt.trim())return;
   const user=auth.currentUser;if(!user){setError('Sign in as an administrator to run a test.');return;}
   const run=++version.current;const abort=new AbortController();controller.current=abort;setRunning(true);setError('');
-  const input:AioChatMessage[]=[...history.slice(-16),{role:'user',content:prompt.trim()}];const ids=mode==='conversation'?['aio-3' as const]:selected;
+  const input:AioChatMessage[]=[...history.slice(-16).map(message=>({...message,content:message.content.slice(0,6000)})),{role:'user',content:prompt.trim()}];const ids=mode==='conversation'?['aio-3' as const]:selected;
   setUsedMessages(input);setUsedFixture(fixture);setUsedDepth(depth);setRunAt(new Date().toISOString());
   setResults(ids.map(id=>({id,state:'queued',text:'',status:'Queued',sources:[],ratings:{},notes:''})));
   try{
@@ -78,7 +78,7 @@ function Lab(){
    <p className="aio-lab-muted">{AIO_TEST_CASES.find(test=>test.id===fixture)?.rubric||'Use a question with a verifiable answer, or define your own review criteria.'}</p>
    {history.length>0&&<details className="aio-lab-context"><summary>Conversation context · {history.length} prior messages</summary>{history.map((message,index)=><p key={index}><strong>{message.role}: </strong>{message.content}</p>)}</details>}
    <label className="aio-lab-prompt">Your test question<textarea maxLength={6000} rows={5} value={prompt} disabled={running} onChange={event=>setPrompt(event.target.value)} placeholder="Ask a precise question, or try a test from the library…"/></label>
-   <div className="aio-lab-run"><p>Runs use your configured provider quota. Comparisons run one model at a time. Test content stays in this tab; operational timing logs still apply.</p>{running?<button type="button" className="aio-lab-button secondary" onClick={stop}><Square size={15}/> Stop tests</button>:<button type="button" className="aio-lab-button" disabled={!config?.configured||!config.enabled||!prompt.trim()} onClick={run}><Play size={15}/> {mode==='compare'?'Run comparison':'Ask AIO 3'}</button>}</div>
+   <div className="aio-lab-run"><p>Runs use your configured provider quota. Comparisons run one model at a time. No account chat history is saved. Recent context follows production chat limits; operational timing logs still apply.</p>{running?<button type="button" className="aio-lab-button secondary" onClick={stop}><Square size={15}/> Stop tests</button>:<button type="button" className="aio-lab-button" disabled={!config?.configured||!config.enabled||!prompt.trim()} onClick={run}><Play size={15}/> {mode==='compare'?'Run comparison':'Ask AIO 3'}</button>}</div>
    {error&&<p role="alert" className="aio-lab-error">{error}</p>}
   </section>
   <section aria-label="Test results"><div className="aio-lab-section-head"><div><span className="aio-lab-eyebrow">02 / OBSERVED RESULTS</span><h2>Read beyond the stopwatch.</h2></div><button className="aio-lab-button secondary" type="button" onClick={download} disabled={running||!results.length}><Download size={15}/> Export report</button></div>
