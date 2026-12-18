@@ -89,3 +89,17 @@ test('search calls only Snuzeiiii and forwards no admin credential or query to f
  const sources=await searchSnuzeiiii('official NASA updates',new AbortController().signal,async(url,options)=>{observed={url:String(url),options};return new Response(JSON.stringify({results:[{title:'NASA',url:'https://nasa.gov/',description:'A snippet'}]}),{headers:{'Content-Type':'application/json'}});});assert.equal(new URL(observed.url).origin,'https://snuzeiiii.auronixcommerce.com');assert.equal(observed.options.headers.Authorization,undefined);assert.equal(observed.options.redirect,'error');assert.equal(sources.length,1);
  await assert.rejects(()=>searchSnuzeiiii('test',new AbortController().signal,async()=>new Response('x'.repeat(300001))));
 });
+
+test('search query planning removes writing instructions and uses a bounded separate planning request',async()=>{
+ const h=harness();let request;h.mocks['./provider']={createAioProvider:()=>({generate:async input=>{request=input;return{text:'NASA Artemis program purpose official'};}})};
+ const {planWebQuery,fallbackWebQuery}=h.load('lib/aio/web-query.ts');const question='Using official NASA sources, explain the purpose of Artemis in a short paragraph. Link the supporting sources and distinguish what the search results establish from any assumptions.';
+ assert.equal(await planWebQuery([message(question)],new AbortController().signal,Date.now()+1000),'NASA Artemis program purpose official');assert.equal(request.maxTokens,180);assert.equal(request.reasoningEffort,'low');assert.match(request.messages[0].content,/ONE focused web-search query/);assert.match(fallbackWebQuery(question),/NASA.*Artemis/);assert.doesNotMatch(fallbackWebQuery(question),/paragraph|sources|distinguish/);
+});
+test('query planning failure retains topic keywords and short direct searches need no planning call',async()=>{
+ const h=harness();let attempts=0;h.mocks['./provider']={createAioProvider:()=>({generate:async()=>{attempts++;throw Error('Unavailable');}})};const {planWebQuery}=h.load('lib/aio/web-query.ts');
+ assert.equal(await planWebQuery([message('NASA Artemis')],new AbortController().signal,Date.now()+1000),'NASA Artemis');assert.equal(attempts,0);const result=await planWebQuery([message('Please explain the purpose of NASA Artemis in a detailed paragraph with supporting source links and assumptions.')],new AbortController().signal,Date.now()+1000);assert.match(result,/NASA.*Artemis/);assert.doesNotMatch(result,/paragraph|supporting/);assert.equal(attempts,1);
+});
+test('numeric citation markers and numeric markdown citations resolve to actual retrieved URLs',()=>{
+ const {linkWebCitations}=harness().load('lib/aio/web-query.ts');const sources=[{id:'web:1',url:'https://www.nasa.gov/humans-in-space/artemis/',title:'NASA',sourceType:'website',excerpt:''}];
+ const answer=linkWebCitations('Purpose 【1】. More [1]. Existing [1](https://invented.example/). Unknown 【8】.',sources);assert.equal((answer.match(/https:\/\/www.nasa.gov/g)||[]).length,3);assert.doesNotMatch(answer,/invented.example/);assert.match(answer,/Unknown 【8】/);assert.equal(linkWebCitations('`array[1]`',sources),'`array[1]`');
+});

@@ -40,7 +40,7 @@ function Chat(){
     if(event.type==='source'){if(!sources.some(source=>source.id===event.source.id))sources.push(event.source);patch({sources:[...sources]});}
     if(event.type==='token'){text+=event.token;if(firstMs===undefined&&event.token.trim())firstMs=performance.now()-started;patch({content:text,firstMs});}
     if(event.type==='error')throw Error(event.message);
-    if(event.type==='message_complete'){complete=true;patch({model:event.model,fallback:event.usedFallback,truncated:event.truncated});}
+    if(event.type==='message_complete'){complete=true;patch({model:event.model,fallback:event.usedFallback,truncated:event.truncated,...(event.finalText?{content:event.finalText}:{})});}
    }
    if(controller.signal.aborted||generation.current!==run)return;if(!complete||!text.trim())throw Error('The response ended before a complete answer was received.');patch({state:'complete',status:'Complete',totalMs:performance.now()-started});
   }catch(err){if(!controller.signal.aborted&&generation.current===run){patch({state:'error',status:'Failed',error:err instanceof Error?err.message:'AIO could not complete this answer.'});setPrompt(question);}}

@@ -1,3 +1,4 @@
+import {planWebQuery,linkWebCitations} from '@/lib/aio/web-query';
 import {searchSnuzeiiii,webSearchQuery,webEvidence} from '@/lib/aio/web-search';
 import {adminAioPreviewMode,adminAioWebPreview} from '@/lib/aio/admin-preview';
 import {aioThreeReasoningEffort,AIO_THREE_RESPONSE_GUIDANCE} from '@/lib/aio/three-profile';
@@ -599,7 +600,9 @@ export async function POST(request: Request) {
     });
 
     if(webPreview){
-      const query=webSearchQuery(webPreview.query?.trim()||latestUserMessage);
+      send({type:'status',label:'Preparing a focused web search…'});
+      const query=webPreview.query?.trim()?webSearchQuery(webPreview.query):await planWebQuery(messages,signal,Math.min(startedAt+12000,Date.now()+5000));
+      if(signal.aborted)return;
       send({type:'web_search',phase:'searching',query,sources:[]});
       send({type:'status',label:'Searching the web with Snuzeiiii…'});
       try{
@@ -674,6 +677,7 @@ export async function POST(request: Request) {
         );
       }
 
+      if(webPreview)fullText=linkWebCitations(fullText,sources);
       await finishHistory(send,fullText,providerModel,sources);
       send({
         type: "message_complete",
@@ -683,6 +687,7 @@ export async function POST(request: Request) {
         model: providerModel,
         usedFallback,
         truncated,
+        ...(webPreview?{finalText:fullText}:{}),
       });
 
 

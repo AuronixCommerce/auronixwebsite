@@ -110,5 +110,6 @@ export type AioStreamEvent =
       model?: string;
       usedFallback?: boolean;
       truncated?: boolean;
+      finalText?: string;
     }
   | { type: "error"; message: string; code?: string };
