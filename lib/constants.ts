@@ -402,6 +402,7 @@ export const ADMIN_NAV = [
   { label: "Knowledge Library", href: "/admin/knowledge", icon: "FileText" },
   { label: "Service Status", href: "/admin/status", icon: "Globe" },
   { label: "AI", href: "/admin/ai", icon: "Sparkles" },
+  { label: "AIO 3 Test Lab", href: "/admin/aio3", icon: "Sparkles" },
   {
     label: "Business Information",
     href: "/admin/settings/business",

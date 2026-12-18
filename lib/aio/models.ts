@@ -13,8 +13,8 @@ export function normalizeAioModelId(value:unknown,launched=aioThreeLaunched()):A
  if(value==='aio-one'||value==='aio-3')return launched?'aio-3':'aio-one';
  return value==='aio-2-fast'?'aio-2-fast':'aio-2';
 }
-export function resolveAioModel(value:unknown,settings:Record<string,unknown>):string|undefined{
- const mode=normalizeAioModelId(value);
+export function resolveAioModel(value:unknown,settings:Record<string,unknown>,launched=aioThreeLaunched()):string|undefined{
+ const mode=normalizeAioModelId(value,launched);
  const candidate=mode==='aio-3'?(settings.aioThreeModel||'openai/gpt-oss-120b'):mode==='aio-one'?(settings.aioOneModel||'openai/gpt-oss-20b'):mode==='aio-2-fast'?(settings.aioFastModel||'openai/gpt-oss-20b'):settings.aioModel;
  return typeof candidate==='string'&&candidate.trim()?candidate.trim():undefined;
 }

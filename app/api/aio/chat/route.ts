@@ -1,3 +1,4 @@
+import {adminAioPreviewMode} from '@/lib/aio/admin-preview';
 import {aioThreeReasoningEffort,AIO_THREE_RESPONSE_GUIDANCE} from '@/lib/aio/three-profile';
 import { isEcosystemTopic, isPartnerTopic, publicPartnerKnowledge } from '@/lib/aio/ecosystem-knowledge';
 import { isDeveloperTopic } from "@/lib/aio/developer-brand";
@@ -230,6 +231,7 @@ function buildDynamicRecords(
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
+  const previewMode=adminAioPreviewMode(request),adminPreview=Boolean(previewMode);
   let body: unknown;
 
   try {
@@ -252,7 +254,7 @@ export async function POST(request: Request) {
   const identity = await optionalIdentity(request);
 
   try {
-    await protectPublicRequest(request, "aio-chat", body, {
+    if(!adminPreview)await protectPublicRequest(request, "aio-chat", body, {
       limit: identity ? 90 : 30,
       windowMs: 15 * 60_000,
     });
@@ -268,8 +270,8 @@ export async function POST(request: Request) {
   const pathname = cleanPathname(parsed.data.pathname);
   const farewell=parsed.data.preferences?.farewell===true && pathname==='/aio/one/goodbye';
   const launched=aioThreeLaunched();
-  if((farewell||parsed.data.preferences?.model==='aio-one')&&launched)return NextResponse.json({error:'AIO One has been discontinued. Select AIO 3 to continue.',code:'AIO_ONE_RETIRED'},{status:410,headers:{'Cache-Control':'no-store'}});
-  if(parsed.data.preferences?.model==='aio-3'&&!launched)return NextResponse.json({error:'AIO 3 is locked until launch.',code:'AIO_THREE_LOCKED'},{status:423,headers:{'Cache-Control':'no-store'}});
+  if(!adminPreview&&(farewell||parsed.data.preferences?.model==='aio-one')&&launched)return NextResponse.json({error:'AIO One has been discontinued. Select AIO 3 to continue.',code:'AIO_ONE_RETIRED'},{status:410,headers:{'Cache-Control':'no-store'}});
+  if(!adminPreview&&parsed.data.preferences?.model==='aio-3'&&!launched)return NextResponse.json({error:'AIO 3 is locked until launch.',code:'AIO_THREE_LOCKED'},{status:423,headers:{'Cache-Control':'no-store'}});
   const messages = parsed.data.messages.slice(-18) as AioChatMessage[];
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === "user")
@@ -284,8 +286,8 @@ export async function POST(request: Request) {
 
   const channel=pathname==="/snuzeiiii" || pathname.startsWith("/snuzeiiii/") ? "snuzeiiii" as const : "aio" as const;
   const attempts:AioAttempt[]=[];
-  const allowContent=!farewell && parsed.data.preferences?.shareDiagnostics===true && parsed.data.preferences?.saveHistory!==false;
-  const diagnostic=(response:string)=>({channel,requestedModel:parsed.data.preferences?.model || "default",attempts,...(allowContent?{question:latestUserMessage,response}:{})});
+  const allowContent=!adminPreview && !farewell && parsed.data.preferences?.shareDiagnostics===true && parsed.data.preferences?.saveHistory!==false;
+  const diagnostic=(response:string)=>({channel,requestedModel:adminPreview?previewMode+"-preview":parsed.data.preferences?.model || "default",attempts,...(allowContent?{question:latestUserMessage,response}:{})});
   const logLocal=(response:string,model:string,success:boolean,errorCode?:string)=>writeAioLog({...diagnostic(response),requestId,intent:model,sourceIds:[],provider:"local",model,latencyMs:Date.now()-startedAt,success,errorCode,authenticated:Boolean(identity),createdAt:Date.now()});
   let maintenance;
   try {
@@ -358,7 +360,7 @@ export async function POST(request: Request) {
     ...(settingsSnapshot.exists() ? settingsSnapshot.val() : {}),
   };
 
-  if (settings.publicChatEnabled === false || settings.enabled === false) {
+  if ((!adminPreview && settings.publicChatEnabled === false) || settings.enabled === false) {
     return streamResponse(async (send) => {
       send({ type: "message_start", requestId });
       send({
@@ -384,7 +386,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const saveHistory = !farewell && parsed.data.preferences?.saveHistory !== false;
+  const saveHistory = !adminPreview && !farewell && parsed.data.preferences?.saveHistory !== false;
   const titlePromise = () => saveHistory && parsed.data.preferences?.generateTitle === true
     ? generateConversationTitle(messages,request.signal,startedAt+55000).catch(()=>null) : Promise.resolve(null);
   if(parsed.data.preferences?.titleOnly){
@@ -401,7 +403,7 @@ export async function POST(request: Request) {
     if(named)send({type:'conversation_title',...named});
   };
 
-  const customerKind = farewell || parsed.data.context?.supportPersona ? null : suggestCustomerAction(latestUserMessage);
+  const customerKind = adminPreview || farewell || parsed.data.context?.supportPersona ? null : suggestCustomerAction(latestUserMessage);
   const customerEnabled = settings.customerActionsEnabled !== false && customerKind &&
     (!customerKind.startsWith('newsletter_') || settings.customerNewsletterEnabled !== false) &&
     (!['supplier_apply','seller_apply','application_track'].includes(customerKind) || settings.customerApplicationsEnabled !== false) &&
@@ -424,7 +426,7 @@ export async function POST(request: Request) {
   }
 
   const preferences = parsed.data.preferences;
-  const mode=farewell?'aio-one':normalizeAioModelId(preferences?.model);
+  const mode=previewMode || (farewell?'aio-one':normalizeAioModelId(preferences?.model,launched));
   const consideredMode = mode === 'aio-one' || mode === 'aio-3';
   const replyLength =
     (mode==='aio-one' && preferences?.replyLength !== 'detailed' ? 'brief' : preferences?.replyLength) ||
@@ -545,7 +547,8 @@ export async function POST(request: Request) {
 
   // AIO 3 has its own reasoning model; economy routing remains the default for other public modes.
   const economyMode=settings.aioEconomyMode!==false;
-  const selectedModel=mode==='aio-3'?resolveAioModel(mode,settings):economyMode?'openai/gpt-oss-20b':resolveAioModel(mode,settings);
+  const modelPhase=adminPreview?mode==='aio-3':launched;
+  const selectedModel=mode==='aio-3'?resolveAioModel(mode,settings,modelPhase):economyMode?'openai/gpt-oss-20b':resolveAioModel(mode,settings,modelPhase);
   const effectiveModel=selectedModel || process.env.AIO_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
   const fallbackModel=mode==='aio-3'?'openai/gpt-oss-20b':economyMode?'openai/gpt-oss-120b':(typeof settings.aioFallbackModel==='string' && settings.aioFallbackModel.trim() || process.env.AIO_FALLBACK_MODEL || (effectiveModel==='openai/gpt-oss-20b'?'openai/gpt-oss-120b':'openai/gpt-oss-20b'));
   const provider = createAioProvider({model:selectedModel,fallbackModel});
@@ -561,6 +564,7 @@ export async function POST(request: Request) {
       content:
         systemPrompt +
         (mode==='aio-3'?'\n\n'+AIO_THREE_RESPONSE_GUIDANCE:'') +
+        (adminPreview?'\n\nPRIVATE ADMINISTRATOR EVALUATION: The active test mode is '+mode+'. This private preview does not change the public release date. No customer actions, outbound emails, account changes or saved account history are available in this test. Explain and draft only.':'') +
         (farewell ? "\n\nFAREWELL EXPERIENCE: The user is asking a final question to the retiring AIO One website chat mode. Respond directly, gently and with a reflective, appreciative tone, in the user’s language. Offer a thoughtful farewell when relevant, not a generic customer-service template. Thank people for their curiosity and the opportunity to help; celebrate their own progress and future. You may write poetic or heartfelt language, but do not claim to experience emotions, consciousness, fear, death, personal memories, love or attachment. Do not pressure anyone to return or imply a relationship or obligation. If asked whether you feel sad or will miss them, be honest that you are an AI mode without feelings and offer a warm message of appreciation. Do not invent shared experiences, historical milestones or future capabilities. No account actions are available from this farewell panel. Answer other questions normally with a warm tone; keep all existing safety and accuracy requirements. This is a product transition, not the loss of a person." : "") +
         (parsed.data.context?.supportPersona &&
         (pathname === "/support/chat" || pathname.startsWith("/seller/"))
@@ -574,6 +578,7 @@ export async function POST(request: Request) {
     })),
   ];
 
+  const reasoningEffort=mode==='aio-3'?aioThreeReasoningEffort(latestUserMessage,replyLength):consideredMode?'high':mode==='aio-2-fast'&&replyLength!=='detailed'?'low':'medium';
   return streamResponse(async (send, signal) => {
     let fullText = "";
     let providerName = "";
@@ -584,6 +589,7 @@ export async function POST(request: Request) {
     let truncated = false;
 
     send({ type: "message_start", requestId });
+    if(adminPreview)send({type:'preview_info',mode,model:effectiveModel,fallbackModel,reasoningEffort,maxTokens:maxResponseTokens});
     send({
       type: "status",
       label: decision.requiresRetrieval
@@ -615,7 +621,7 @@ export async function POST(request: Request) {
       for await (const part of provider.stream({
         messages: providerMessages,
         maxTokens: maxResponseTokens,
-        reasoningEffort: mode==='aio-3'?aioThreeReasoningEffort(latestUserMessage,replyLength):consideredMode ? 'high' : mode==='aio-2-fast' && replyLength!=='detailed'?'low':'medium',
+        reasoningEffort,
         signal,
         deadlineMs: deadline,
         onAttempt:attempt=>attempts.push(attempt),
