@@ -67,6 +67,7 @@ export const PAGE_SCENES:Record<string,PageScene>={
 const objectLabels:Record<BusinessObject,string>={warehouse:'Operations',parcel:'Products',catalog:'Catalog',store:'Marketplace',truck:'Distribution',document:'Documents',envelope:'Messages',calendar:'Appointments',clock:'Timing',monitor:'Workspace',server:'Infrastructure',code:'Integration',headset:'Support',shield:'Protection',key:'Access',books:'References',chart:'Insights',bell:'Notifications',people:'People',settings:'Preferences',browser:'Website',nodes:'Context',plane:'Delivery',lock:'Account',receipt:'Records',scales:'Responsibilities',folder:'Information'};
 const privateBriefs:[string,string,string,BusinessObject,BusinessObject,PageScene['floor']][]=[
  ['/admin','operations-overview','The operations workspace','warehouse','chart','network'],
+ ['/aio/3/preview','aio-three-early-preview','Explore AIO 3 with web sources','browser','nodes','desk'],
  ['/admin/aio3/chat','aio-three-chat-preview','AIO 3 with Snuzeiiii web search','browser','nodes','desk'],
  ['/admin/aio3','aio-three-evaluation','Evaluate AIO 3 before launch','chart','nodes','desk'],
  ['/admin/ai','aio-operations','Knowledge and conversation tools','nodes','settings','desk'],

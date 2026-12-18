@@ -48,7 +48,7 @@ test('an already-open chat unlocks at the deadline and rechecks after a backgrou
   global.setTimeout=(fn,delay)=>{scheduled={fn,delay};return 1;};global.clearTimeout=()=>{};
   const react={useState:initial=>[initial,next=>{state=next;}],useEffect:fn=>{effect=fn;}};
   const code=ts.transpileModule(fs.readFileSync(path.join(root,'components/site/aio-launch.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  const mod={exports:{}};const mocks={react,'@/lib/aio/launch':launch,'./aio-farewell-chat':{},'./auronix-mark':{},'next/link':{}};
+  const mod={exports:{}};const mocks={react,'@/lib/aio/launch':launch,'./aio-farewell-chat':{},'./aio3-early-access':{},'./aio3-preview-chat':{},'./auronix-mark':{},'next/link':{}};
   new Function('require','module','exports',code)(id=>mocks[id]||require(id),mod,mod.exports);
   mod.exports.useAioLaunchState();cleanup=effect();assert.equal(state,false);assert.ok(scheduled.delay>=1000&&scheduled.delay<=1100);
   now=launch.AIO_LAUNCH_AT;scheduled.fn();assert.equal(state,true);

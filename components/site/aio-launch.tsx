@@ -3,6 +3,8 @@ import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ArrowRight,ArrowUpRight,ArrowDown,Clock3,BrainCircuit,Layers3,MessageSquare,History,CheckCircle2} from 'lucide-react';
 import {AuronixMark} from './auronix-mark';
+import {AioThreeEarlyAccess} from './aio3-early-access';
+import {Aio3PreviewChat} from './aio3-preview-chat';
 import {AioFarewellChat} from './aio-farewell-chat';
 import {AIO_LAUNCH_AT,AIO_LAUNCH_ISO,AIO_LAUNCH_LABEL,aioLaunchCountdown,aioThreeLaunched} from '@/lib/aio/launch';
 
@@ -99,7 +101,8 @@ export function AioLaunchExperience({kind}:{kind:'farewell'|'welcome'}){
     <div className="aio-launch-stage-footer"><span>DESIGNED BY AURONIX COMMERCE</span><span>{farewell?'01 — THE ORIGINAL':'03 — THE NEXT CHAPTER'}</span></div>
    </div>
   </section>
-  <AioFarewellChat launched={launched} kind={kind} lockDetails={<LaunchClock remaining={remaining}/>}/>
+  {!farewell&&<AioThreeEarlyAccess launched={launched}/>}
+  {!farewell&&launched?<section className="ax-wrap py-8" id="aio-three-chat"><Aio3PreviewChat access="preview"/></section>:<AioFarewellChat launched={launched} kind={kind} lockDetails={<LaunchClock remaining={remaining}/>}/>}
   {farewell?<section className="aio-legacy-v2" id="launch-details"><div className="ax-wrap aio-legacy-inner">
    <div className="aio-legacy-heading"><span className="aio-reflection-kicker">02 — THE LEGACY</span><h2>The chapter ends.<br/><em>The story continues.</em></h2><p>What began with AIO One carries forward in the things you discovered, created and learned.</p></div>
    <div className="aio-legacy-rows">{cards.map(({icon:Icon,title,text},i)=><article key={title}><span className="aio-legacy-number">0{i+1}</span><div className="aio-legacy-icon"><Icon size={24} strokeWidth={1.4}/></div><div><h3>{title}</h3><p>{text}</p></div></article>)}</div>

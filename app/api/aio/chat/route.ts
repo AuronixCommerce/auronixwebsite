@@ -1,6 +1,6 @@
 import {planWebQuery,linkWebCitations} from '@/lib/aio/web-query';
 import {searchSnuzeiiii,webSearchQuery,webEvidence} from '@/lib/aio/web-search';
-import {adminAioPreviewMode,adminAioWebPreview} from '@/lib/aio/admin-preview';
+import {adminAioPreviewMode,adminAioWebPreview,isAdministratorAioPreview} from '@/lib/aio/admin-preview';
 import {aioThreeReasoningEffort,AIO_THREE_RESPONSE_GUIDANCE} from '@/lib/aio/three-profile';
 import { isEcosystemTopic, isPartnerTopic, publicPartnerKnowledge } from '@/lib/aio/ecosystem-knowledge';
 import { isDeveloperTopic } from "@/lib/aio/developer-brand";
@@ -362,7 +362,7 @@ export async function POST(request: Request) {
     ...(settingsSnapshot.exists() ? settingsSnapshot.val() : {}),
   };
 
-  if ((!adminPreview && settings.publicChatEnabled === false) || settings.enabled === false) {
+  if ((!isAdministratorAioPreview(request) && settings.publicChatEnabled === false) || settings.enabled === false) {
     return streamResponse(async (send) => {
       send({ type: "message_start", requestId });
       send({
@@ -566,7 +566,7 @@ export async function POST(request: Request) {
       content:
         systemPrompt +
         (mode==='aio-3'?'\n\n'+AIO_THREE_RESPONSE_GUIDANCE:'') +
-        (adminPreview?'\n\nPRIVATE ADMINISTRATOR EVALUATION: The active test mode is '+mode+'. This private preview does not change the public release date. No customer actions, outbound emails, account changes or saved account history are available in this test. Explain and draft only.':'') +
+        (isAdministratorAioPreview(request)?'\n\nPRIVATE ADMINISTRATOR EVALUATION: The active test mode is '+mode+'. This private preview does not change the public release date. No customer actions, outbound emails, account changes or saved account history are available in this test. Explain and draft only.':adminPreview?'\n\nAIO 3 EARLY ACCESS: This visitor has preview chat access only, not administrator permissions. No account changes, emails, private records or saved account history are available. Explain and draft only.':'') +
         (farewell ? "\n\nFAREWELL EXPERIENCE: The user is asking a final question to the retiring AIO One website chat mode. Respond directly, gently and with a reflective, appreciative tone, in the user’s language. Offer a thoughtful farewell when relevant, not a generic customer-service template. Thank people for their curiosity and the opportunity to help; celebrate their own progress and future. You may write poetic or heartfelt language, but do not claim to experience emotions, consciousness, fear, death, personal memories, love or attachment. Do not pressure anyone to return or imply a relationship or obligation. If asked whether you feel sad or will miss them, be honest that you are an AI mode without feelings and offer a warm message of appreciation. Do not invent shared experiences, historical milestones or future capabilities. No account actions are available from this farewell panel. Answer other questions normally with a warm tone; keep all existing safety and accuracy requirements. This is a product transition, not the loss of a person." : "") +
         (parsed.data.context?.supportPersona &&
         (pathname === "/support/chat" || pathname.startsWith("/seller/"))
