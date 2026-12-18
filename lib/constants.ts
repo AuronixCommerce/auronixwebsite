@@ -403,6 +403,7 @@ export const ADMIN_NAV = [
   { label: "Service Status", href: "/admin/status", icon: "Globe" },
   { label: "AI", href: "/admin/ai", icon: "Sparkles" },
   { label: "AIO 3 Test Lab", href: "/admin/aio3", icon: "Sparkles" },
+  { label: "AIO 3 Chat", href: "/admin/aio3/chat", icon: "Sparkles" },
   {
     label: "Business Information",
     href: "/admin/settings/business",

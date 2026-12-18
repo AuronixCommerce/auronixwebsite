@@ -93,6 +93,7 @@ export type AioProviderInfo = {
 };
 
 export type AioStreamEvent =
+  | {type:'web_search';phase:'searching'|'complete'|'failed';query:string;sources:AioSource[];message?:string}
   | {type:'preview_info';mode:string;model:string;fallbackModel:string;reasoningEffort:'low'|'medium'|'high';maxTokens:number}
   | {type:'conversation_title';title:string;source?:'ai'|'manual';turns?:number}
   | {type:"customer_action";kind:CustomerActionKind;seed?:Record<string,string>}

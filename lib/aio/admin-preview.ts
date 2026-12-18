@@ -2,9 +2,10 @@ import {requireAdmin} from '@/lib/server-auth';
 import type {AioModelId} from './models';
 export const AIO_LAB_MODES=['aio-3','aio-2','aio-2-fast','aio-one'] as const;
 // This marker exists only inside the server process. HTTP fields cannot forge it.
-const verifiedPreviews=new WeakMap<Request,AioModelId>();
+const verifiedPreviews=new WeakMap<Request,{mode:AioModelId;webSearch:boolean;query?:string}>();
 export class AioPreviewInputError extends Error {}
-export function adminAioPreviewMode(request:Request){return verifiedPreviews.get(request);}
+export function adminAioPreviewMode(request:Request){return verifiedPreviews.get(request)?.mode;}
+export function adminAioWebPreview(request:Request){const preview=verifiedPreviews.get(request);return preview?.webSearch?preview:undefined;}
 export async function createAdminAioPreview(request:Request){
  await requireAdmin(request);
  let input;
@@ -17,5 +18,5 @@ export async function createAdminAioPreview(request:Request){
   preferences:{model,tone:'professional',replyLength:input.replyLength==='brief'||input.replyLength==='detailed'?input.replyLength:'adaptive',saveHistory:false,shareDiagnostics:false,generateTitle:false},
   context:{pageTitle:'Private AIO model evaluation'},
  })});
- verifiedPreviews.set(child,model);return child;
+ verifiedPreviews.set(child,{mode:model,webSearch:input.webSearch===true,query:typeof input.searchQuery==='string'?input.searchQuery.slice(0,300):undefined});return child;
 }
