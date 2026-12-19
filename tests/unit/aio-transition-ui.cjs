@@ -33,7 +33,7 @@ test('AIO 3 chat is visible and locked before launch and becomes usable in place
  const Panel=loadPanel();
  const locked=renderToStaticMarkup(React.createElement(Panel,{launched:false,kind:'welcome',lockDetails:React.createElement('div',{role:'timer'},'04 days remaining')}));
  const live=renderToStaticMarkup(React.createElement(Panel,{launched:true,kind:'welcome'}));
- assert.match(locked,/aio-three-input/);assert.match(locked,/<fieldset[^>]*disabled=""/);assert.match(locked,/04 days remaining/);assert.match(locked,/LOCKED UNTIL LAUNCH/);
+ assert.match(locked,/aio-three-input/);assert.match(locked,/<fieldset[^>]*disabled=""/);assert.match(locked,/04 days remaining/);assert.match(locked,/LOCKED UNTIL LAUNCH/);assert.match(locked,/href="#aio-three-early-access"/);assert.match(locked,/Access with password/);
  assert.match(live,/aio-three-input/);assert.match(live,/AVAILABLE NOW/);assert.doesNotMatch(live,/aio-model-lock-card|<fieldset[^>]*disabled|role="timer"/);
  assert.match(live,/Help me think through a difficult decision/);
 });

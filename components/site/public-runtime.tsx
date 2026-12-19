@@ -50,7 +50,7 @@ export function PublicRuntime({
    * Its own page renders AIChat.
    */
   if (
-    pathname === '/aio/chat' || pathname ===
+    pathname === '/aio/3/preview' || pathname === '/aio/3/preview' || pathname === '/aio/chat' || pathname ===
     '/maintenance'
   ) {
     return (

@@ -109,7 +109,7 @@ export function AioFarewellChat({launched,kind='farewell',lockDetails}:{launched
       <p className="aio-farewell-note"><Lock size={12}/><span>AI-generated replies · Not saved to account history.</span><Link href="/privacy">Privacy</Link></p>
      </div>
     </fieldset>
-    {locked&&<div className="aio-model-lock" role="status"><div className="aio-model-lock-card">{welcome?<Lock size={30}/>:<Ban size={32}/>}<span className="aio-reflection-kicker">{welcome?'OPENS AT LAUNCH':'DISCONTINUED'}</span><h3>{welcome?'AIO 3 is almost here.':'AIO One has retired.'}</h3><p>{welcome?'This chat unlocks automatically when the countdown ends.':'This conversation is closed. Your existing messages remain visible below.'}</p>{welcome?lockDetails:<Link className="aio-reflection-next" href="/aio/3#aio-three-chat">Chat with AIO 3 <ArrowRight size={17}/></Link>}</div></div>}
+    {locked&&<div className="aio-model-lock" role="status"><div className="aio-model-lock-card">{welcome?<Lock size={30}/>:<Ban size={32}/>}<span className="aio-reflection-kicker">{welcome?'OPENS AT LAUNCH':'DISCONTINUED'}</span><h3>{welcome?'AIO 3 is almost here.':'AIO One has retired.'}</h3><p>{welcome?'This chat unlocks automatically when the countdown ends.':'This conversation is closed. Your existing messages remain visible below.'}</p>{welcome?<>{lockDetails}<Link className="aio-reflection-next" href="#aio-three-early-access" onClick={()=>window.dispatchEvent(new Event('aio3:open-access'))}><Lock size={15}/> Access with password</Link></>:<Link className="aio-reflection-next" href="/aio/3#aio-three-chat">Chat with AIO 3 <ArrowRight size={17}/></Link>}</div></div>}
     </div>
    </div>
   </div>
