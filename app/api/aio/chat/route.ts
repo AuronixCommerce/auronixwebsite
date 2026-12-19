@@ -1,4 +1,4 @@
-import {AioFileError,FILE_FORMATS,fileSystemPrompt,parseFilePlan,requestedFileFormat} from '@/lib/aio/files/schema';
+import {AioFileError,FILE_FORMATS,fileSystemPrompt,parseFilePlan,requestedFileFormat,suppressesWebSearch} from '@/lib/aio/files/schema';
 import {planWebQuery,linkWebCitations} from '@/lib/aio/web-query';
 import {searchSnuzeiiii,webSearchQuery,webEvidence} from '@/lib/aio/web-search';
 import {adminAioPreviewMode,adminAioWebPreview,isAdministratorAioPreview} from '@/lib/aio/admin-preview';
@@ -604,7 +604,7 @@ export async function POST(request: Request) {
         : "AIO is analyzing…",
     });
 
-    if(webPreview&&(!fileFormat||/\b(?:latest|current|research|web search|search online|today|recent)\b/i.test(latestUserMessage))){
+    if(webPreview&&!suppressesWebSearch(latestUserMessage)&&(!fileFormat||/\b(?:latest|current|research|web search|search online|today|recent)\b/i.test(latestUserMessage))){
       send({type:'status',label:'Preparing a focused web search…'});
       const query=webPreview.query?.trim()?webSearchQuery(webPreview.query):await planWebQuery(messages,signal,Math.min(startedAt+12000,Date.now()+5000));
       if(signal.aborted)return;
