@@ -1,3 +1,4 @@
+import {AioFileError,FILE_FORMATS,fileSystemPrompt,parseFilePlan,requestedFileFormat} from '@/lib/aio/files/schema';
 import {planWebQuery,linkWebCitations} from '@/lib/aio/web-query';
 import {searchSnuzeiiii,webSearchQuery,webEvidence} from '@/lib/aio/web-search';
 import {adminAioPreviewMode,adminAioWebPreview,isAdministratorAioPreview} from '@/lib/aio/admin-preview';
@@ -69,6 +70,7 @@ const requestSchema = z.object({
   messages: z.array(messageSchema).min(1).max(40),
   preferences: z
     .object({
+      fileFormat: z.enum(FILE_FORMATS).optional(),
       model: z.enum(["aio-one", "aio-2", "aio-2-fast", "aio-3"]).optional(),
       replyLength: z.enum(["adaptive", "brief", "detailed"]).optional(),
       tone: z.enum(["professional", "friendly", "direct"]).optional(),
@@ -286,6 +288,8 @@ export async function POST(request: Request) {
     );
   }
 
+  const activeMode=previewMode||(farewell?'aio-one':normalizeAioModelId(parsed.data.preferences?.model,launched));
+  const fileFormat=activeMode==='aio-3'?requestedFileFormat(latestUserMessage,parsed.data.preferences?.fileFormat):undefined;
   const channel=pathname==="/snuzeiiii" || pathname.startsWith("/snuzeiiii/") ? "snuzeiiii" as const : "aio" as const;
   const attempts:AioAttempt[]=[];
   const allowContent=!adminPreview && !farewell && parsed.data.preferences?.shareDiagnostics===true && parsed.data.preferences?.saveHistory!==false;
@@ -405,7 +409,7 @@ export async function POST(request: Request) {
     if(named)send({type:'conversation_title',...named});
   };
 
-  const customerKind = adminPreview || farewell || parsed.data.context?.supportPersona ? null : suggestCustomerAction(latestUserMessage);
+  const customerKind = fileFormat || adminPreview || farewell || parsed.data.context?.supportPersona ? null : suggestCustomerAction(latestUserMessage);
   const customerEnabled = settings.customerActionsEnabled !== false && customerKind &&
     (!customerKind.startsWith('newsletter_') || settings.customerNewsletterEnabled !== false) &&
     (!['supplier_apply','seller_apply','application_track'].includes(customerKind) || settings.customerApplicationsEnabled !== false) &&
@@ -565,7 +569,7 @@ export async function POST(request: Request) {
       role: "system" as const,
       content:
         systemPrompt +
-        (mode==='aio-3'?'\n\n'+AIO_THREE_RESPONSE_GUIDANCE:'') +
+        (mode==='aio-3'?'\n\n'+AIO_THREE_RESPONSE_GUIDANCE+(fileFormat?'': '\nYou can create downloadable PDF, Excel (.xlsx), CSV, Markdown and text files when the user explicitly requests a file. Ask for the needed content rather than claiming you cannot create files. Files last only for the active chat session.'): '') +
         (isAdministratorAioPreview(request)?'\n\nPRIVATE ADMINISTRATOR EVALUATION: The active test mode is '+mode+'. This private preview does not change the public release date. No customer actions, outbound emails, account changes or saved account history are available in this test. Explain and draft only.':adminPreview?'\n\nAIO 3 EARLY ACCESS: This visitor has preview chat access only, not administrator permissions. No account changes, emails, private records or saved account history are available. Explain and draft only.':'') +
         (farewell ? "\n\nFAREWELL EXPERIENCE: The user is asking a final question to the retiring AIO One website chat mode. Respond directly, gently and with a reflective, appreciative tone, in the user’s language. Offer a thoughtful farewell when relevant, not a generic customer-service template. Thank people for their curiosity and the opportunity to help; celebrate their own progress and future. You may write poetic or heartfelt language, but do not claim to experience emotions, consciousness, fear, death, personal memories, love or attachment. Do not pressure anyone to return or imply a relationship or obligation. If asked whether you feel sad or will miss them, be honest that you are an AI mode without feelings and offer a warm message of appreciation. Do not invent shared experiences, historical milestones or future capabilities. No account actions are available from this farewell panel. Answer other questions normally with a warm tone; keep all existing safety and accuracy requirements. This is a product transition, not the loss of a person." : "") +
         (parsed.data.context?.supportPersona &&
@@ -580,7 +584,8 @@ export async function POST(request: Request) {
     })),
   ];
 
-  const reasoningEffort=mode==='aio-3'?aioThreeReasoningEffort(latestUserMessage,replyLength):consideredMode?'high':mode==='aio-2-fast'&&replyLength!=='detailed'?'low':'medium';
+  if(fileFormat)providerMessages[0].content+='\n\n'+fileSystemPrompt(fileFormat);
+  const reasoningEffort=fileFormat?'medium':mode==='aio-3'?aioThreeReasoningEffort(latestUserMessage,replyLength):consideredMode?'high':mode==='aio-2-fast'&&replyLength!=='detailed'?'low':'medium';
   return streamResponse(async (send, signal) => {
     let fullText = "";
     let providerName = "";
@@ -599,7 +604,7 @@ export async function POST(request: Request) {
         : "AIO is analyzing…",
     });
 
-    if(webPreview){
+    if(webPreview&&(!fileFormat||/\b(?:latest|current|research|web search|search online|today|recent)\b/i.test(latestUserMessage))){
       send({type:'status',label:'Preparing a focused web search…'});
       const query=webPreview.query?.trim()?webSearchQuery(webPreview.query):await planWebQuery(messages,signal,Math.min(startedAt+12000,Date.now()+5000));
       if(signal.aborted)return;
@@ -632,7 +637,7 @@ export async function POST(request: Request) {
         label: "Application verification required",
       });
     } else {
-      send({ type: "status", label: mode==='aio-3' ? "AIO 3 is preparing a considered answer…" : consideredMode ? "Preparing a concise answer…" : "AIO is analyzing…" });
+      send({ type: "status", label: fileFormat?'Preparing your file content…':mode==='aio-3' ? "AIO 3 is preparing a considered answer…" : consideredMode ? "Preparing a concise answer…" : "AIO is analyzing…" });
     }
 
     try {
@@ -656,7 +661,8 @@ export async function POST(request: Request) {
         usedFallback = part.info.usedFallback;
         if (part.finishReason === "length") truncated = true;
         fullText += part.token;
-        send({ type: "token", token: part.token });
+        if(fileFormat&&fullText.length>90000)throw new AioFileError('The file content is too large. Ask for a smaller document.','FILE_TOO_LARGE');
+        if(!fileFormat)send({ type: "token", token: part.token });
       }
 
       break;
@@ -677,7 +683,20 @@ export async function POST(request: Request) {
         );
       }
 
-      if(webPreview)fullText=linkWebCitations(fullText,sources);
+      if(fileFormat){
+        if(truncated)throw new AioFileError('The file content reached its token limit. Ask for a smaller document or fewer rows. No incomplete file was created.','FILE_INCOMPLETE');
+        const plan=parseFilePlan(fullText,fileFormat);
+        if(plan.status==='ready'){
+          send({type:'status',label:'Building your downloadable file…'});
+          const {renderAioFile}=await import('@/lib/aio/files/render');
+          const file=await renderAioFile(plan,fileFormat,sources);
+          if(signal.aborted)return;
+          fullText=`Created **${file.name}**. ${plan.summary}\n\nDownload it below before leaving or refreshing this chat. AI-generated content and formulas should be checked.`;
+          send({type:'artifact',file});
+        }else{fullText=plan.message;if(plan.status==='needs_input')send({type:'file_request',format:fileFormat});}
+        send({type:'token',token:fullText});
+      }
+      if(webPreview&&!fileFormat)fullText=linkWebCitations(fullText,sources);
       await finishHistory(send,fullText,providerModel,sources);
       send({
         type: "message_complete",
@@ -692,7 +711,7 @@ export async function POST(request: Request) {
 
 
     } catch (error) {
-      const safe = safeProviderError(error);
+      const safe = error instanceof AioFileError?{code:error.code,message:error.message}:safeProviderError(error);
       success=false;
       errorCode = safe.code;
       send({

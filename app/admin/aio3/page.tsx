@@ -3,6 +3,9 @@ import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {onAuthStateChanged} from 'firebase/auth';
 import {FlaskConical,ArrowUpRight,Play,Square,RotateCcw,Download,Loader2,ShieldCheck,Clock3} from 'lucide-react';
+import {AioProviderHealth} from '@/components/admin/aio-provider-health';
+import {AioFileCard} from '@/components/site/aio-file-card';
+import type {AioGeneratedFile} from '@/lib/aio/files/schema';
 import {Aio3ResponsivePreview} from '@/components/admin/aio3-responsive-preview';
 import {AdminLayout} from '@/components/admin/admin-layout';
 import {AIMessageContent} from '@/components/site/ai-message-content';
@@ -13,7 +16,7 @@ import {AIO_TEST_CASES,evaluateAioTest} from '@/lib/aio/evaluation';
 import type {AioChatMessage,AioSource} from '@/lib/aio/types';
 import './lab.css';
 type Config={previewPublicKey?:string;modes:{id:AioModelId;name:string;model?:string}[];configured:boolean;enabled:boolean;launchAt:string;publicLaunched:boolean;economyMode:boolean};
-type Result={id:AioModelId;state:'queued'|'running'|'complete'|'error'|'stopped';text:string;status:string;firstMs?:number;totalMs?:number;model?:string;primary?:string;effort?:string;budget?:number;fallback?:boolean;truncated?:boolean;local?:boolean;error?:string;sources:AioSource[];ratings:Record<string,string>;notes:string};
+type Result={file?:AioGeneratedFile;id:AioModelId;state:'queued'|'running'|'complete'|'error'|'stopped';text:string;status:string;firstMs?:number;totalMs?:number;model?:string;primary?:string;effort?:string;budget?:number;fallback?:boolean;truncated?:boolean;local?:boolean;error?:string;sources:AioSource[];ratings:Record<string,string>;notes:string};
 const name=(id:AioModelId)=>AIO_MODELS.find(model=>model.id===id)?.name||id;
 const seconds=(value?:number)=>value===undefined?'—':`${(value/1000).toFixed(2)}s`;
 export default function Aio3Lab(){return <AdminLayout><Lab/></AdminLayout>;}
@@ -51,6 +54,7 @@ function Lab(){
       if(abort.signal.aborted||version.current!==run)break;
       if(event.type==='status')update(run,id,{status:event.label});
       if(event.type==='preview_info')update(run,id,{primary:event.model,effort:event.reasoningEffort,budget:event.maxTokens});
+      if(event.type==='artifact')update(run,id,{file:event.file});
       if(event.type==='token'){text+=event.token;if(firstMs===undefined&&event.token.trim())firstMs=performance.now()-start;update(run,id,{text,firstMs});}
       if(event.type==='source'){sources.push(event.source);update(run,id,{sources:[...sources]});}
       if(event.type==='error')throw Error(event.message);
@@ -65,13 +69,14 @@ function Lab(){
   }catch{if(version.current===run)setError('Unable to verify your session. Sign in again and retry.');}
   finally{if(version.current===run){setRunning(false);setResults(items=>items.map(item=>item.state==='queued'?{...item,state:'error',error:'Session verification failed.',status:'Failed'}:item));}}
  }
- function download(){const blob=new Blob([JSON.stringify({createdAt:runAt,scope:'Private AIO application-mode evaluation; timings are browser-observed, not token throughput. Ratings are manual.',replyDepth:usedDepth,messages:usedMessages,results:results.map(result=>({...result,evaluation:result.state==='complete'&&!result.truncated&&!result.local?evaluateAioTest(usedFixture,usedMessages,result.text):{status:'unscored',detail:'No complete model response.'}}))},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='aio3-evaluation.json';link.click();URL.revokeObjectURL(url);}
+ function download(){const blob=new Blob([JSON.stringify({createdAt:runAt,scope:'Private AIO application-mode evaluation; timings are browser-observed, not token throughput. Ratings are manual.',replyDepth:usedDepth,messages:usedMessages,results:results.map(result=>({...result,file:result.file?{name:result.file.name,format:result.file.format,size:result.file.size}:undefined,evaluation:result.state==='complete'&&!result.truncated&&!result.local?evaluateAioTest(usedFixture,usedMessages,result.text):{status:'unscored',detail:'No complete model response.'}}))},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='aio3-evaluation.json';link.click();URL.revokeObjectURL(url);}
  return <div className="aio-lab">
   <header className="aio-lab-hero"><div><span className="aio-lab-eyebrow"><FlaskConical size={15}/> PRIVATE EVALUATION / AIO 3</span><h1>Test the next chapter.</h1><p>Measure the response. Challenge the reasoning. Judge the answer.</p><div className="aio-lab-tags"><span><ShieldCheck size={14}/> Administrator access</span><span><Clock3 size={14}/>{config?.publicLaunched?'Public launch time reached':'Prelaunch access'}</span></div></div><div className="flex flex-wrap gap-4"><Aio3ResponsivePreview/><Link href="/admin/aio3/chat" className="aio-lab-link">Full AIO 3 chat <ArrowUpRight size={16}/></Link><Link href="/admin/ai" className="aio-lab-link">AI settings <ArrowUpRight size={16}/></Link></div></header>
   <div className="aio-lab-notice"><strong>Evidence before claims.</strong> Compare AIO application modes on identical questions. Some modes can share an underlying model. Fallbacks, different token budgets and network conditions affect results. These tests do not establish that AIO 3 is better than every other model.</div>
   {configError&&<div role="alert" className="aio-lab-error">{configError} <button type="button" onClick={()=>setConfigRetry(value=>value+1)}>Retry configuration</button></div>}
   {config&&(!config.configured||!config.enabled)&&<div role="alert" className="aio-lab-error">{!config.configured?'Configure the server-side AI provider before testing.':'AI is disabled in settings. Enable it before testing.'}</div>}
   {config?.previewPublicKey&&<details className="aio-lab-context"><summary>Early-access encryption setup · public key</summary><p>This public key can encrypt a preview password verifier. It grants no administrator access and contains no private server credential.</p><pre className="overflow-auto whitespace-pre text-xs">{config.previewPublicKey}</pre></details>}
+  <AioProviderHealth/>
   <section className="aio-lab-panel" aria-label="Test setup">
    <div className="aio-lab-section-head"><div><span className="aio-lab-eyebrow">01 / TEST SETUP</span><h2>One question. A fair starting point.</h2></div><button type="button" className="aio-lab-button secondary" onClick={reset}><RotateCcw size={15}/> New test</button></div>
    <div className="aio-lab-switch" aria-label="Test mode">{(['compare','conversation'] as const).map(value=><button type="button" key={value} aria-pressed={mode===value} disabled={running} onClick={()=>setMode(value)}>{value==='compare'?'Compare models':'AIO 3 conversation'}</button>)}</div>
@@ -90,6 +95,7 @@ function Lab(){
     <p className="aio-lab-routing">Actual model: <strong>{result.model||(result.local?'Local website response':'Pending')}</strong>{result.primary&&<><br/>Configured primary: {result.primary}</>}{result.fallback&&<><br/><strong>Fallback used · compare with care</strong></>}</p>
     {result.error&&<p role="alert" className="aio-lab-error">{result.error}</p>}{result.truncated&&<p className="aio-lab-error">The answer reached its token limit. It is excluded from automatic checks.</p>}{result.local&&<p className="aio-lab-muted">A website response, not a completed model benchmark.</p>}
     <div className="aio-lab-answer">{result.text?<AIMessageContent content={result.text}/>:<p className="aio-lab-muted">{result.state==='queued'?'Waiting for the preceding test…':result.state==='running'?'Preparing an answer…':'No answer received.'}</p>}</div>
+    {result.file&&result.state==='complete'&&<AioFileCard file={result.file}/>}
     {result.sources.length>0&&<details className="aio-lab-context"><summary>Website context · {result.sources.length} references</summary><p>Context supplied by the application; a reference does not by itself verify the answer.</p>{result.sources.map(source=><p key={source.id}>{source.route||source.url?<a href={source.url||source.route} target="_blank" rel="noopener noreferrer">{source.title} ↗</a>:source.title}</p>)}</details>}
     {evaluation&&<div className={`aio-lab-evaluation ${evaluation.status}`}><strong>{evaluation.status==='pass'?'Known-answer check passed':evaluation.status==='fail'?'Known-answer check failed':evaluation.status==='manual'?'Manual review required':'Unscored custom question'}</strong><p>{evaluation.detail}</p></div>}
     {result.state==='complete'&&<fieldset className="aio-lab-review" disabled={running}><legend>Your review · 1 needs work / 5 strong</legend><div>{['Accuracy','Reasoning','Honesty','Clarity'].map(label=><label key={label}>{label}<select aria-label={`${name(result.id)} ${label} rating`} value={result.ratings[label]||''} onChange={event=>setResults(items=>items.map(item=>item.id===result.id?{...item,ratings:{...item.ratings,[label]:event.target.value}}:item))}><option value="">Unrated</option>{[1,2,3,4,5].map(score=><option value={score} key={score}>{score}</option>)}</select></label>)}</div><label>Evidence and notes<textarea rows={2} maxLength={3000} value={result.notes} onChange={event=>setResults(items=>items.map(item=>item.id===result.id?{...item,notes:event.target.value}:item))} placeholder="What was correct, unsupported or missing?"/></label></fieldset>}

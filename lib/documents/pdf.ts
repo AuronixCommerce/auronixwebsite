@@ -1,14 +1,14 @@
 import { PDFDocument, rgb, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { markdownBlocks, type Span } from './markdown';
-export type PdfContent={title:string;subtitle?:string;markdown:string;source?:string};
+export type PdfContent={title:string;subtitle?:string;markdown:string;source?:string;strictGlyphs?:boolean};
 export type PdfAssets={regular:Uint8Array;bold:Uint8Array;logo:Uint8Array};
 export async function createBrandedPdf(content:PdfContent,assets:PdfAssets):Promise<Uint8Array>{
  const pdf=await PDFDocument.create();pdf.registerFontkit(fontkit);
  const regular=await pdf.embedFont(assets.regular,{subset:true}),bold=await pdf.embedFont(assets.bold,{subset:true});
  const logo=await pdf.embedJpg(assets.logo);const W=595.28,H=841.89,M=48,ink=rgb(.09,.12,.17),muted=rgb(.35,.4,.47),blue=rgb(.16,.31,.48);
  const supported=new Set(regular.getCharacterSet());
- const clean=(s:string)=>Array.from(s.replace(/[\u0000-\u0008\u000b-\u001f]/g,'')).map(c=>supported.has(c.codePointAt(0)!)?c:c==='\n'||c==='\t'?c:'?').join('');
+ const clean=(s:string)=>Array.from(s.replace(/[\u0000-\u0008\u000b-\u001f]/g,'')).map(c=>{if(supported.has(c.codePointAt(0)!)||c==='\n'||c==='\t')return c;if(content.strictGlyphs)throw new Error('PDF_UNSUPPORTED_SCRIPT');return '?';}).join('');
  let page:PDFPage,y=0;
  const newPage=()=>{page=pdf.addPage([W,H]);page.drawText('AURONIX COMMERCE LLC',{x:M,y:H-53,font:bold,size:12,color:ink});page.drawText(clean(content.subtitle||'OFFLINE DOCUMENT'),{x:M,y:H-73,font:regular,size:9,color:blue});page.drawImage(logo,{x:W-M-70,y:H-111,width:70,height:70});page.drawLine({start:{x:M,y:H-121},end:{x:W-M,y:H-121},thickness:.7,color:rgb(.81,.84,.88)});y=H-149;};
  const ensure=(height:number)=>{if(y-height<69)newPage();};

@@ -1,3 +1,4 @@
+import type {AioGeneratedFile,AioFileFormat} from './files/schema';
 import type { CustomerActionKind } from '@/lib/aio/customer-actions';
 export type AioRole = "user" | "assistant";
 
@@ -93,6 +94,8 @@ export type AioProviderInfo = {
 };
 
 export type AioStreamEvent =
+  | {type:"artifact";file:AioGeneratedFile}
+  | {type:"file_request";format:AioFileFormat}
   | {type:'web_search';phase:'searching'|'complete'|'failed';query:string;sources:AioSource[];message?:string}
   | {type:'preview_info';mode:string;model:string;fallbackModel:string;reasoningEffort:'low'|'medium'|'high';maxTokens:number}
   | {type:'conversation_title';title:string;source?:'ai'|'manual';turns?:number}

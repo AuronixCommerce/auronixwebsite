@@ -1,4 +1,6 @@
 "use client";
+import {AioFileCard} from './aio-file-card';
+import {FILE_TYPES,type AioFileFormat,type AioGeneratedFile} from '@/lib/aio/files/schema';
 import {SpatialStage} from './spatial-stage';
 import {onAuthStateChanged} from 'firebase/auth';
 import {ChatHistoryDialog} from './chat-history-dialog';
@@ -94,6 +96,8 @@ type ChatMessage = {
   endedAt?: number;
   pinned?: boolean;
   customerAction?:CustomerActionKind;
+  file?:AioGeneratedFile;
+  fileRequest?:AioFileFormat;
 };
 
 type TicketStep =
@@ -285,6 +289,7 @@ export function AIChat({
   const abortRef = useRef<AbortController | null>(null);
 
   const currentAnswerRef = useRef("");
+  const [pendingFileFormat,setPendingFileFormat]=useState<AioFileFormat>();
   const [activeSources, setActiveSources] = useState<AioSource[]>([]);
   const currentSourcesRef = useRef<AioSource[]>([]);
   const currentActionsRef = useRef<AioAction[]>([]);
@@ -743,6 +748,8 @@ export function AIChat({
     const isCurrent = () =>
       requestVersion.current === version && !controller.signal.aborted;
 
+    let streamedFile:AioGeneratedFile|undefined;
+    let streamedFileRequest:AioFileFormat|undefined;
     let streamedCustomerAction:CustomerActionKind|undefined;
     let streamedAnswer = "";
     let streamedSources: AioSource[] = [];
@@ -771,6 +778,7 @@ export function AIChat({
           messages: currentChatContext(nextMessages, preferences.useContext),
           preferences: {
             model: normalizeAioModelId(preferences.model),
+            fileFormat:pendingFileFormat,
             replyLength: preferences.followReplyDefaults
               ? undefined
               : preferences.replyLength,
@@ -840,6 +848,8 @@ export function AIChat({
           return;
         }
 
+        if(event.type==='file_request'){streamedFileRequest=event.format;setPendingFileFormat(event.format);return;}
+        if(event.type==='artifact'){streamedFile=event.file;setPendingFileFormat(undefined);return;}
         if (event.type === "token") {
           streamedAnswer += event.token;
           currentAnswerRef.current = streamedAnswer;
@@ -895,6 +905,8 @@ export function AIChat({
           content: streamedAnswer.trim(),
           truncated,
           customerAction:streamedCustomerAction,
+          file:streamedFile,
+          fileRequest:streamedFileRequest,
           answerSource: streamedAnswerSource,
           sources: streamedSources,
           actions: streamedActions,
@@ -957,6 +969,7 @@ export function AIChat({
   };
 
   const startNewChat = () => {
+    setPendingFileFormat(undefined);
     setCustomerAction(null);
     if (loading) return;
     requestVersion.current++;
@@ -1650,6 +1663,8 @@ export function AIChat({
                               <>
                                 <AISearchActivity sources={message.sources || []} />
                                 <AIMessageContent content={message.content} developerContext={isDeveloperTopic(messages[index - 1]?.role === "user" ? messages[index - 1].content : "")} />
+                                {message.file&&<AioFileCard file={message.file}/>}
+                                {message.fileRequest&&pendingFileFormat===message.fileRequest&&<div className="aio-file-pending"><span>Next reply: {FILE_TYPES[message.fileRequest].label}</span><button type="button" onClick={()=>setPendingFileFormat(undefined)}>Use chat instead</button></div>}
                                 {message.interrupted && (
                                   <p className="aio-interrupted">
                                     Reply stopped before it finished.

@@ -28,6 +28,9 @@ export class AioProviderError extends Error {
       | "auth"
       | "timeout"
       | "context_too_long"
+      | "request_too_large"
+      | "empty_response"
+      | "stream_interrupted"
       | "unknown" = "unknown",
     public retryAfterMs?: number,
   ) {
@@ -156,6 +159,8 @@ function normalizeProviderError(error: unknown): AioProviderError {
   const message = error instanceof Error ? error.message : String(error || "");
   const lower = message.toLowerCase();
 
+  if((error as {status?:unknown}|null)?.status===413)return new AioProviderError('This request exceeds the provider input or token limit. Shorten the question, use fewer sources, or choose a brief response.','request_too_large');
+  if(lower.includes('empty stream')||lower.includes('empty response'))return new AioProviderError('The model returned no visible answer within its response budget. Try a narrower question or a brief response.','empty_response');
   if ((error as {status?:unknown}|null)?.status===429 || lower.includes("429") || lower.includes("rate limit")) {
     return new AioProviderError(
       `AIO is temporarily busy. Please try again in ${retryDelay(error)} seconds.`,
@@ -356,6 +361,7 @@ class GroqAioProvider implements AIProvider {
         budget.check();
         lastError = this.failed(model,error);
         if (emitted) {
+          if((lastError as AioProviderError).code==='unknown')throw new AioProviderError('The reply stream was interrupted. Continue from the partial answer or retry.','stream_interrupted');
           throw lastError;
         }
         if((lastError as AioProviderError).code==='auth')break;
