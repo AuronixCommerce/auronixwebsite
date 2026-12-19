@@ -23,7 +23,7 @@ export function Aio3PreviewChat({access='admin'}:{access?:'admin'|'preview'}){
  useEffect(()=>{const win=surface.current?.ownerDocument.defaultView;if(!win)return;const resize=()=>surface.current?.style.setProperty('--aio3-screen-height',`${win.visualViewport?.height||win.innerHeight}px`);resize();win.addEventListener('resize',resize);win.visualViewport?.addEventListener('resize',resize);return()=>{win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);};},[]);
  useEffect(()=>{if(!running&&input.current&&(input.current.ownerDocument.defaultView?.innerWidth||0)>700)input.current.focus({preventScroll:true});},[running]);
  useEffect(()=>{const field=input.current;if(field){field.style.height='auto';field.style.height=`${Math.min(field.scrollHeight,140)}px`;}},[prompt]);
- useEffect(()=>{if(follow.current&&viewport.current)viewport.current.scrollTop=viewport.current.scrollHeight;},[turns]);
+ useEffect(()=>{if(follow.current&&viewport.current)viewport.current.scrollTop=turns.length?viewport.current.scrollHeight:0;},[turns]);
  function stop(){generation.current++;abort.current?.abort();setRunning(false);setTurns(items=>items.map(item=>item.state==='running'?{...item,state:'stopped',status:'Stopped'}:item));}
  function reset(){stop();setTurns([]);setPrompt('');setQuery('');setError('');follow.current=true;input.current?.focus();}
  async function send(override?:string){

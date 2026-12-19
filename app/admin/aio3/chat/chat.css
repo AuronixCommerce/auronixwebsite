@@ -40,3 +40,6 @@
 }
 @media(max-height:600px) and (max-width:700px){.aio3-chat-page>.aio3-chat{min-height:0}.aio3-chat-disclaimer{display:none}.aio3-chat-header{padding-bottom:4px}.aio3-chat-toolbar{padding-bottom:4px}.aio3-chat-composer details{margin-bottom:2px}.aio3-chat-composer{padding-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.aio3-chat-search.searching,.aio3-chat-search.searching>img,.aio3-chat-thinking i{animation:none}.aio3-chat-welcome button,.aio3-chat-source-panel summary>svg,.aio3-chat-composer>div{transition:none}.aio3-chat-welcome button:hover{transform:none}}
+
+/* The shared site input baseline is important; keep this composer a single surface. */
+.aio-lab.aio3-chat .aio3-chat-composer #aio3-full-prompt{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important}.aio3-chat-composer>div:focus-within{border-color:hsl(var(--primary)/.65)}
