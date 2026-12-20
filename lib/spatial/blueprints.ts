@@ -7,6 +7,7 @@ const actor=(object:BusinessObject,x:number,y:number,z:number,scale=1,motion:Bus
 const scene=(id:string,title:string,caption:string,labels:readonly string[],floor:PageScene['floor'],actors:SceneActor[],accent='#79b8a8'):PageScene=>({id,title,caption,labels,floor,actors,accent});
 
 export const PAGE_SCENES:Record<string,PageScene>={
+ '/projects/kesar-lane':scene('kesar-lane-retail','Everyday car essentials','A retail brand by Auronix Commerce LLC.',['Kesar Lane','Practical tools','Pakistan'],'platform',[actor('store',-1,0,.1,1,'still'),actor('parcel',1,0,-.1,.85,'lift')],'#a84b21'),
  '/':scene('commerce-journey','From source to marketplace','The connections behind thoughtful commerce.',['Source','Prepare','Market'],'route',[actor('warehouse',-1.65,0,-.35,.8,'still'),actor('parcel',0,0,.35,.85,'glide'),actor('store',1.6,0,-.2,.9,'still')]),
  '/supplier':scene('supplier-workbench','Your catalog. Its next opportunity.','A dedicated place for products, documents and partnership.',['Products','Catalog','Partnership'],'desk',[actor('parcel',-1.15,0,.4,.9,'lift'),actor('catalog',.55,.1,-.2,1.05,'sway'),actor('folder',1.5,0,.55,.65,'still')]),
  '/supplier/track':scene('supplier-milestones','Follow your next step','Your application and documents, connected along one path.',['Application','Documents','Review'],'route',[actor('document',-1.5,0,-.3,.8,'still'),actor('folder',0,0,.2,.9,'lift'),actor('shield',1.45,.1,-.2,.8,'sway')]),
