@@ -218,6 +218,8 @@ export function AIChat({
     if(!open)return;
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // Let the active menu consume Escape before considering the chat window.
+        if (document.querySelector('.aio-chat-menu[data-state="open"]')) return;
         if (document.querySelector('[role="alertdialog"], [data-aio-history]')) return;
         if (customerAction || transcriptBusy) return;
         if (transcriptOpen) setTranscriptOpen(false);
