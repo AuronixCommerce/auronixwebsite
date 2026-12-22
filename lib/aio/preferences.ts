@@ -12,6 +12,8 @@ export type ChatPreferences = {
   shareDiagnostics: boolean;
   useContext: boolean;
   showSources: boolean;
+  webSearch: boolean;
+  sounds: boolean;
   enterToSend: boolean;
 };
 export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
@@ -23,6 +25,8 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   shareDiagnostics: false,
   useContext: true,
   showSources: true,
+  webSearch: true,
+  sounds: true,
   enterToSend: true,
 };
 export function normalizeChatPreferences(raw: unknown): ChatPreferences {
@@ -45,6 +49,8 @@ export function normalizeChatPreferences(raw: unknown): ChatPreferences {
         "shareDiagnostics",
         "useContext",
         "showSources",
+        "webSearch",
+        "sounds",
         "enterToSend",
         "followReplyDefaults",
       ].map((key) => [
