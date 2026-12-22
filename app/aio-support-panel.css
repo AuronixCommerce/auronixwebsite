@@ -74,3 +74,26 @@
 .aio-support-panel.aio-window .aio-identity>div{flex:0 1 auto;max-width:calc(100% - 40px)}
 .aio-support-panel.aio-window .aio-header-model-picker{width:max-content;max-width:100%}
 .aio-support-panel.aio-window .aio-user-text{background:transparent!important;border:0!important;padding:0!important;border-radius:0;box-shadow:none;color:inherit}
+/* Reference widget: top utility row, centered agent card, then three quick replies. */
+.aio-support-panel.aio-window .aio-header{display:grid;grid-template-columns:1fr auto;grid-template-rows:30px auto;gap:10px;padding:10px 10px 0;min-height:108px;align-items:start}
+.aio-support-panel .aio-header-leading{grid-column:1;grid-row:1}.aio-support-panel .aio-header-tools{grid-column:2;grid-row:1}
+.aio-support-panel .aio-header-leading>button,.aio-support-panel .aio-header-tools>button{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px;border-radius:50%}
+.aio-support-panel.aio-window .aio-identity{grid-column:1/-1;grid-row:2;justify-self:center;flex:none;justify-content:center;max-width:100%;padding:10px 13px;border:1px solid hsl(var(--foreground)/.05);border-radius:25px;background:hsl(var(--secondary));gap:10px}
+.aio-support-panel .aio-identity>.ax-mark{width:34px!important;height:34px!important}.aio-support-panel.aio-window .aio-identity>div{max-width:none}
+.aio-support-panel .aio-agent-status{background:#80d3aa;width:8px;height:8px}
+.aio-support-panel.aio-window .aio-header-model-picker select{max-width:140px;width:auto!important;min-height:22px!important;padding:0 16px 0 0!important;font-size:14px!important;line-height:1.4}
+.aio-support-panel.aio-window .aio-identity small{font-size:13px;line-height:1.4;margin-top:3px}
+.aio-support-panel.aio-window .aio-messages{padding:14px 24px 20px}
+.aio-support-panel.aio-window .aio-welcome{padding:0;max-width:none;margin:0}
+.aio-support-panel.aio-window .aio-starters{margin-top:0;gap:8px;flex-direction:column;align-items:flex-start}
+.aio-support-panel.aio-window .aio-starters>button{min-height:38px;padding:8px 14px;font-size:14px;border-radius:21px;background:#333;color:#f5f5f5}
+.aio-support-panel.aio-window .aio-composer-area{padding:10px 14px max(10px,env(safe-area-inset-bottom))}
+.aio-support-panel.aio-window .aio-composer-footer{padding-top:8px;justify-content:center}.aio-support-panel .aio-composer-footer>button{display:none}
+.aio-powered-by{display:inline-flex;align-items:center;gap:5px;font-size:10px}.aio-powered-by>.ax-mark{width:13px!important;height:13px!important}
+.aio-snuze-search{display:flex;align-items:flex-start;gap:9px;padding:8px 0 12px;font-size:11px;min-width:0}.aio-snuze-search>img,.aio-snuze-search>svg{flex:none}.aio-snuze-search>div{min-width:0;flex:1}.aio-snuze-search strong{font-size:12px;font-weight:550;line-height:1.5}.aio-snuze-search small{display:block;overflow-wrap:anywhere;color:hsl(var(--foreground-muted));font-size:10px;margin-top:3px}.aio-snuze-site-icons{display:flex;margin-top:7px;padding-left:3px}.aio-snuze-site-icons>span{display:grid;place-items:center;width:25px;height:25px;margin-left:-3px;border:2px solid hsl(var(--background));border-radius:50%;background:hsl(var(--secondary));overflow:hidden}.aio-snuze-spin{animation:aio-search-spin 1s linear infinite}@keyframes aio-search-spin{to{transform:rotate(360deg)}}
+@media(min-width:761px){.auronix-ai-window.aio-support-panel:not(.aio-page-window){height:min(780px,calc(var(--ac-chat-viewport-height,100dvh) - 40px))}}
+.aio-support-panel.aio-page-window .aio-header{grid-template-rows:30px auto;padding:10px 16px;min-height:118px}.aio-support-panel.aio-page-window .aio-starters>button{background:hsl(var(--secondary));color:hsl(var(--foreground))}
+@media(prefers-reduced-motion:reduce){.aio-snuze-spin{animation:none}}
+.aio-support-panel.aio-window .aio-identity{position:relative}.aio-support-panel .aio-agent-status{position:absolute;left:39px;top:10px;border:2px solid hsl(var(--secondary));width:12px;height:12px}
+.aio-support-panel.aio-window .aio-identity small{padding-left:0}
+.aio-support-panel .aio-header-tools>[data-state=open]{background:hsl(var(--foreground)/.12)}
