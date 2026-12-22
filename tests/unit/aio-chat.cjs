@@ -257,6 +257,8 @@ test("chat endpoint applies settings, streams truncation metadata, and honors hi
     providerConfig,
     saves = 0;
   const route = load("app/api/aio/chat/route.ts", {
+    "@/lib/aio/launch": { aioThreeLaunched: () => false },
+    "./launch": { aioThreeLaunched: () => false },
     "@/lib/firebase-admin": {
       adminDb: { ref: h.ref },
       adminAuth: { verifyIdToken: async () => ({ uid: "test-user" }) },
@@ -597,8 +599,10 @@ test("admin composer validates recipients and returns explicit success after SMT
   assert.equal(result.body.messageId, "accepted-mail");
 });
 
-test("AIO One is selectable and uses its own configured provider mapping", () => {
-  const { resolveAioModel, normalizeAioModelId } = load("lib/aio/models.ts");
+test("before launch AIO One is selectable and uses its own configured provider mapping", () => {
+  const launch = { "./launch": { aioThreeLaunched: () => false } };
+  const { resolveAioModel, normalizeAioModelId } = load("lib/aio/models.ts", launch);
+  const { normalizeChatPreferences } = load("lib/aio/preferences.ts", launch);
   assert.equal(normalizeAioModelId("aio-one"), "aio-one");
   assert.equal(normalizeChatPreferences({ model: "aio-one" }).model, "aio-one");
   assert.equal(resolveAioModel("aio-one", {}), "openai/gpt-oss-20b");
