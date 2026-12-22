@@ -1,7 +1,6 @@
 "use client";
 import {AioFileCard} from './aio-file-card';
 import {FILE_TYPES,type AioFileFormat,type AioGeneratedFile} from '@/lib/aio/files/schema';
-import {SpatialStage} from './spatial-stage';
 import {onAuthStateChanged} from 'firebase/auth';
 import {ChatHistoryDialog} from './chat-history-dialog';
 import {followChatScroll} from '@/lib/aio/scroll';
@@ -35,10 +34,9 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 import {
   ArrowRight,
   History,
-  BookOpen,
-  Building2,
-  Code2,
-  LifeBuoy,
+  MoreHorizontal,
+  Smile,
+  ArrowUp,
   ChevronDown,
   Copy,
   ExternalLink,
@@ -53,7 +51,6 @@ import {
   Plus,
   RefreshCw,
   Ticket,
-  Send,
   Square,
   ThumbsDown,
   ThumbsUp,
@@ -62,6 +59,7 @@ import {
 } from "lucide-react";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AuronixMark } from "@/components/site/auronix-mark";
@@ -1174,14 +1172,16 @@ export function AIChat({
             tabIndex={-1}
             role={presentation === "page" ? "region" : "dialog"}
             aria-label="Auronix AI chat"
-            className={`auronix-ai-window aio-window ${presentation === "page" ? "aio-page-window" : expanded ? "aio-expanded" : ""}`}
+            className={`auronix-ai-window aio-window aio-support-panel ${presentation === "page" ? "aio-page-window" : expanded ? "aio-expanded" : ""}`}
           >
             <header className="aio-header">
-              {presentation==='page' && (
-                <button type="button" className="aio-history-toggle" onClick={()=>onOpenHistory?onOpenHistory():setBrowserHistoryOpen(true)} aria-label="Open chat history">
-                  <History size={20} />
-                </button>
-              )}
+              <div className="aio-header-leading">
+                {presentation === 'page' ? (
+                  <button type="button" onClick={() => onOpenHistory ? onOpenHistory() : setBrowserHistoryOpen(true)} aria-label="Open chat history"><History size={18}/></button>
+                ) : (
+                  <button type="button" aria-label={expanded ? 'Minimize chat' : 'Expand chat'} aria-pressed={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}</button>
+                )}
+              </div>
               <div className="aio-identity">
                 <AuronixMark />
                 <div>
@@ -1191,12 +1191,10 @@ export function AIChat({
                       aria-label="AIO model"
                       value={normalizeAioModelId(preferences.model,launched)}
                       disabled={loading}
-                      onChange={(event) =>
-                        preference(
-                          "model",
-                          normalizeAioModelId(event.target.value),
-                        )
-                      }
+                      onChange={(event) => {
+                        setPendingFileFormat(undefined);
+                        preference('model', normalizeAioModelId(event.target.value));
+                      }}
                     >
                       {AIO_MODELS.map((model) => (
                         <option key={model.id} value={model.id}>
@@ -1206,130 +1204,39 @@ export function AIChat({
                     </select>
                     <ChevronDown size={15} aria-hidden="true" />
                   </label>
-                  <small>
-                    {
-                      AIO_MODELS.find((model) => model.id === normalizeAioModelId(preferences.model,launched))
-                        ?.label
-                    }
-                  </small>
+                  <small><span className="aio-agent-status" aria-hidden="true"/>AI assistant</small>
                 </div>
               </div>
               <div className="aio-header-tools">
-                {presentation !== "page" && !loading && (
-                  <Link
-                    className="aio-page-link"
-                    href="/aio/chat"
-                    title="Open full-page chat"
-                    aria-label="Open full-page AIO chat"
-                  >
-                    <ExternalLink size={16} />
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  aria-label="Chat settings"
-                  title="Chat settings"
-                  aria-expanded={settingsOpen}
-                  onClick={() => setSettingsOpen(!settingsOpen)}
-                  className={settingsOpen ? "is-active" : ""}
-                >
-                  <Settings2 size={17} />
-                </button>
-                {presentation !== "page" && (
-                  <>
-                    <button
-                      type="button"
-                      className="aio-expand-toggle"
-                      aria-label={expanded ? "Minimize chat" : "Expand chat"}
-                      title={expanded ? "Minimize" : "Expand"}
-                      onClick={() => setExpanded(!expanded)}
-                    >
-                      {expanded ? (
-                        <Minimize2 size={17} />
-                      ) : (
-                        <Maximize2 size={17} />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Close Auronix AI chat"
-                      title="Close chat"
-                      onClick={() => setOpen(false)}
-                    >
-                      <X size={19} />
-                    </button>
-                  </>
-                )}
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label="Open chat menu" title="Chat menu"><MoreHorizontal size={19}/></button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" sideOffset={10} className={`aio-chat-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`} onCloseAutoFocus={event => {
+                    if (document.querySelector('[role="alertdialog"], [data-aio-history]')) event.preventDefault();
+                  }}>
+                    <DropdownMenuLabel>Conversation</DropdownMenuLabel>
+                    <DropdownMenuItem disabled={loading} onSelect={() => { startNewChat(); setSettingsOpen(false); setTranscriptOpen(false); }}><Plus size={16}/>New chat</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onOpenHistory ? onOpenHistory() : setBrowserHistoryOpen(true)}><History size={16}/>Chat history</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setSettingsOpen(value => !value); setTranscriptOpen(false); }}><Settings2 size={16}/>Chat settings</DropdownMenuItem>
+                    {presentation !== 'page' && <DropdownMenuItem asChild><Link href="/aio/chat"><ExternalLink size={16}/>Open full-page chat</Link></DropdownMenuItem>}
+                    <DropdownMenuSeparator/>
+                    <DropdownMenuItem onSelect={() => { setCustomerAction({kind:null,key:makeId()}); setSettingsOpen(false); setTranscriptOpen(false); }}><ShieldCheck size={16}/>Customer actions</DropdownMenuItem>
+                    <DropdownMenuItem disabled={loading || ticketStep !== 'idle'} onSelect={() => { setSettingsOpen(false); setTranscriptOpen(false); beginTicketFlow(); }}><Ticket size={16}/>Create a support ticket</DropdownMenuItem>
+                    <DropdownMenuSeparator/>
+                    <DropdownMenuItem disabled={loading || !messages.some(m => !m.sessionBoundary && m.content.trim())} onSelect={() => {
+                      if (!transcriptOpen && transcriptSent) { setTranscriptSent(false); setTranscriptNotice(''); }
+                      setTranscriptOpen(value => !value); setSettingsOpen(false);
+                    }}><Mail size={16}/>Email conversation</DropdownMenuItem>
+                    <DropdownMenuItem disabled={!messages.some(m => !m.sessionBoundary)} onSelect={exportChat}><Download size={16}/>Download conversation</DropdownMenuItem>
+                    <DropdownMenuSeparator/>
+                    <DropdownMenuItem className="aio-menu-danger" disabled={clearingMemory || ticketStep === 'creating'} onSelect={() => setClearDialogOpen(true)}><Trash2 size={16}/>Clear saved chat memory</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {presentation !== 'page' && <button type="button" aria-label="Close Auronix AI chat" title="Minimize window" onClick={() => setOpen(false)}><X size={19}/></button>}
               </div>
             </header>
-            {presentation==='page'&&<AioLaunchStrip/>}
-            <div className="aio-toolbar">
-              {presentation!=='page'&&<button type="button" onClick={()=>setBrowserHistoryOpen(true)} aria-label="Open chat history"><History size={14}/><span>History</span></button>}
-              <button type="button" onClick={()=>{setCustomerAction({kind:null,key:makeId()});setSettingsOpen(false);setTranscriptOpen(false);}} aria-label="Open customer actions"><ShieldCheck size={14}/><span>Actions</span></button>
-              <button
-                type="button"
-                onClick={() => {
-                  startNewChat();
-                  setSettingsOpen(false);
-                  setTranscriptOpen(false);
-                }}
-                disabled={loading}
-                aria-label="Start a new AIO conversation"
-              >
-                <Plus size={14} />
-                New chat
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  beginTicketFlow();
-                }}
-                disabled={loading || ticketStep !== "idle"}
-                aria-label="Create a support ticket"
-              >
-                <Ticket size={14} />
-                Support
-              </button>
-              <div />
-              <button
-                type="button"
-                aria-label="Email conversation"
-                title="Email conversation"
-                disabled={
-                  loading ||
-                  !messages.some((m) => !m.sessionBoundary && m.content.trim())
-                }
-                onClick={() => {
-                  if (!transcriptOpen && transcriptSent) {
-                    setTranscriptSent(false);
-                    setTranscriptNotice("");
-                  }
-                  setTranscriptOpen(!transcriptOpen);
-                  setSettingsOpen(false);
-                }}
-              >
-                <Mail size={14} />
-              </button>
-              <button
-                type="button"
-                onClick={exportChat}
-                disabled={!messages.some((m) => !m.sessionBoundary)}
-                aria-label="Download conversation"
-                title="Download conversation"
-              >
-                <Download size={14} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setClearDialogOpen(true)}
-                disabled={clearingMemory || ticketStep === "creating"}
-                aria-label="Clear saved AI chat memory"
-                title="Clear chat history"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
+            {presentation === 'page' && <AioLaunchStrip/>}
             {!customerAction && transcriptOpen && (
               <form
                 className="aio-transcript-form"
@@ -1573,58 +1480,16 @@ export function AIChat({
                 >
                   {!messages.length && !visibleAnswer && !error && (
                     <div className="aio-welcome">
-                      {presentation==='page'?<SpatialStage size="mini" className="spatial-chat-object"/>:<span className="aio-welcome-mark"><AuronixMark/></span>}
-                      <span className="aio-eyebrow">
-                        YOUR AURONIX WORKSPACE
-                      </span>
-                      <h2>
-                        A good question.
-                        <br />
-                        A clear next step.
-                      </h2>
-                      <p>
-                        Find an answer, build with AIO, or take care of business. Where would you like to start?
-                      </p>
-                      <div className="aio-starters">
+                      <span className="aio-welcome-mark"><AuronixMark/></span>
+                      <h2>Hi, how can I help?</h2>
+                      <p>Ask about Auronix, get support, or create something with AIO.</p>
+                      <div className="aio-starters" aria-label="Suggested questions">
                         {[
-                          {
-                            title: "Become a supplier",
-                            icon: Building2,
-                            text: "Explore a partnership",
-                            prompt: "How can I become an Auronix supplier?",
-                          },
-                          {
-                            title: "Track an application",
-                            icon: BookOpen,
-                            text: "Check your next step",
-                            prompt: "How do I track my seller application?",
-                          },
-                          {
-                            title: "Build with AIO",
-                            icon: Code2,
-                            text: "APIs, credits and access",
-                            prompt: "How do I get started with AIO for Developers?",
-                          },
-                          {
-                            title: "Get support",
-                            icon: LifeBuoy,
-                            text: "Account or website help",
-                            prompt:
-                              "How can I get help with my Auronix account?",
-                          },
-                        ].map((x) => (
-                          <button
-                            type="button"
-                            key={x.title}
-                            onClick={() => askQuick(x.prompt)}
-                          >
-                            <x.icon size={20} aria-hidden="true" />
-                            <span>
-                              <strong>{x.title}</strong>
-                              <small>{x.text}</small>
-                            </span>
-                          </button>
-                        ))}
+                          'What does Auronix Commerce do?',
+                          'How can I become a supplier?',
+                          'How do I track my application?',
+                          'How can I get help with my account?',
+                        ].map(question => <button type="button" key={question} onClick={() => askQuick(question)}>{question}<ArrowRight size={15} aria-hidden="true"/></button>)}
                       </div>
                     </div>
                   )}
@@ -1889,6 +1754,7 @@ export function AIChat({
                   </button>
                 )}
                 <div className="aio-composer-area">
+                  {pendingFileFormat && <div className="aio-output-selection" role="status"><span>{FILE_TYPES[pendingFileFormat].label}</span><button type="button" onClick={() => setPendingFileFormat(undefined)} aria-label="Cancel file output"><X size={13}/></button></div>}
                   {quickQuestion &&
                     messages.length > 0 &&
                     !loading &&
@@ -1907,6 +1773,21 @@ export function AIChat({
                     onSubmit={sendMessage}
                     className="aio-composer"
                   >
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild><button type="button" className="aio-composer-tool" aria-label="Open chat tools" disabled={loading}><Plus size={21}/></button></DropdownMenuTrigger>
+                      <DropdownMenuContent side="top" align="start" sideOffset={12} className={`aio-chat-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`}>
+                        {normalizeAioModelId(preferences.model,launched) === 'aio-3' && <>
+                          <DropdownMenuLabel>Create a file</DropdownMenuLabel>
+                          <DropdownMenuRadioGroup value={pendingFileFormat || 'auto'} onValueChange={value => setPendingFileFormat(value === 'auto' ? undefined : value as AioFileFormat)}>
+                            <DropdownMenuRadioItem value="auto">Auto / chat</DropdownMenuRadioItem>
+                            {Object.entries(FILE_TYPES).map(([format,type]) => <DropdownMenuRadioItem key={format} value={format}>{type.label}</DropdownMenuRadioItem>)}
+                          </DropdownMenuRadioGroup>
+                          <DropdownMenuSeparator/>
+                        </>}
+                        <DropdownMenuItem onSelect={() => { setSettingsOpen(true); setTranscriptOpen(false); }}><Settings2 size={16}/>Reply style & settings</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => { setCustomerAction({kind:null,key:makeId()}); setSettingsOpen(false); setTranscriptOpen(false); }}><ShieldCheck size={16}/>Customer actions</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     <textarea
                       ref={inputRef}
                       value={input}
@@ -1932,10 +1813,17 @@ export function AIChat({
                       disabled={loading}
                       placeholder={
                         ticketStep === "idle"
-                          ? "Ask AIO a question…"
+                          ? "Write a message…"
                           : "Your reply…"
                       }
                     />
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild><button type="button" className="aio-composer-tool aio-emoji-trigger" aria-label="Open emoji picker" disabled={loading}><Smile size={20}/></button></DropdownMenuTrigger>
+                      <DropdownMenuContent side="top" align="end" className={`aio-chat-menu aio-emoji-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`} onCloseAutoFocus={event => { event.preventDefault(); inputRef.current?.focus(); }}>
+                        <DropdownMenuLabel>Choose an emoji</DropdownMenuLabel>
+                        {['😊','👍','🙏','🎉','❤️','✅','👋','💡'].map(emoji => <DropdownMenuItem key={emoji} aria-label={`Insert ${emoji}`} onSelect={() => setInput(value => (value + emoji).slice(0,5000))}>{emoji}</DropdownMenuItem>)}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     {loading ? (
                       <button
                         type="button"
@@ -1959,7 +1847,7 @@ export function AIChat({
                         disabled={!localMemoryReady || !input.trim()}
                         aria-label="Send message"
                       >
-                        <Send size={17} />
+                        <ArrowUp size={19} />
                       </button>
                     )}
                   </form>
