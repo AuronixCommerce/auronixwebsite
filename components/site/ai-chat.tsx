@@ -13,7 +13,7 @@ import { isCustomerActionKind,type CustomerActionKind,CUSTOMER_ACTIONS } from '@
 import { availableAioModels, normalizeAioModelId } from "@/lib/aio/models";
 import {useAioLaunchState, AioLaunchStrip} from "./aio-launch";
 import { AIMessageContent } from "./ai-message-content";
-import { AISearchActivity } from "./ai-search-activity";
+import { AISearchActivity, AIOWebSearchActivity } from "./ai-search-activity";
 import { DeveloperLogo } from "@/components/developers/brand";
 import { isDeveloperTopic } from "@/lib/aio/developer-brand";
 import {
@@ -35,6 +35,7 @@ import {
   ArrowRight,
   History,
   MoreHorizontal,
+  Volume2,
   Smile,
   ArrowUp,
   ChevronDown,
@@ -59,7 +60,7 @@ import {
 } from "lucide-react";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AuronixMark } from "@/components/site/auronix-mark";
@@ -96,6 +97,7 @@ type ChatMessage = {
   customerAction?:CustomerActionKind;
   file?:AioGeneratedFile;
   fileRequest?:AioFileFormat;
+  webSearch?:Extract<AioStreamEvent,{type:"web_search"}>;
 };
 
 type TicketStep =
@@ -259,6 +261,8 @@ export function AIChat({
   const [input, setInput] = useState("");
 
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const notificationAudio = useRef<AudioContext | null>(null);
+  useEffect(() => () => { void notificationAudio.current?.close().catch(() => {}); }, []);
 
   const [loading, setLoading] = useState(false);
 
@@ -290,6 +294,7 @@ export function AIChat({
 
   const currentAnswerRef = useRef("");
   const [pendingFileFormat,setPendingFileFormat]=useState<AioFileFormat>();
+  const [activeWebSearch,setActiveWebSearch]=useState<Extract<AioStreamEvent,{type:"web_search"}>>();
   const [activeSources, setActiveSources] = useState<AioSource[]>([]);
   const currentSourcesRef = useRef<AioSource[]>([]);
   const currentActionsRef = useRef<AioAction[]>([]);
@@ -758,8 +763,11 @@ export function AIChat({
     let streamedAnswerSource: "premade" | "auronix" | "general" = "general";
     let completed = false;
     let truncated = false;
+    let streamedWebSearch:Extract<AioStreamEvent,{type:"web_search"}>|undefined;
+    setActiveWebSearch(undefined);
 
     try {
+      if(preferences.sounds){try{notificationAudio.current ||= new AudioContext();void notificationAudio.current.resume().catch(()=>{});}catch{}}
       const token = auth.currentUser
         ? await auth.currentUser.getIdToken().catch(() => null)
         : null;
@@ -779,6 +787,7 @@ export function AIChat({
           preferences: {
             model: normalizeAioModelId(preferences.model),
             fileFormat:pendingFileFormat,
+            webSearch:preferences.webSearch,
             replyLength: preferences.followReplyDefaults
               ? undefined
               : preferences.replyLength,
@@ -827,6 +836,7 @@ export function AIChat({
           return;
         }
 
+        if(event.type === "web_search"){streamedWebSearch=event;setActiveWebSearch(event);return;}
         if (event.type === "source") {
           if (
             !streamedSources.some((source) => source.id === event.source.id)
@@ -859,6 +869,7 @@ export function AIChat({
 
         if (event.type === "message_complete") {
           completed = true;
+          if(event.finalText){streamedAnswer=event.finalText;currentAnswerRef.current=event.finalText;setVisibleAnswer(event.finalText);}
           truncated = Boolean(event.truncated);
           streamedAnswerSource = event.answerSource;
           setActiveAnswerSource(event.answerSource);
@@ -897,6 +908,9 @@ export function AIChat({
         throw new Error("AIO returned an empty response.");
       }
 
+      if(preferences.sounds&&notificationAudio.current?.state==='running'){
+        try{const audio=notificationAudio.current,t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.setValueAtTime(660,t);osc.frequency.setValueAtTime(880,t+.07);gain.gain.setValueAtTime(.025,t);gain.gain.exponentialRampToValueAtTime(.001,t+.18);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.18);osc.onended=()=>{osc.disconnect();gain.disconnect();};}catch{}
+      }
       setMessages((existing) => [
         ...existing,
         {
@@ -909,6 +923,7 @@ export function AIChat({
           fileRequest:streamedFileRequest,
           answerSource: streamedAnswerSource,
           sources: streamedSources,
+          webSearch:streamedWebSearch,
           actions: streamedActions,
           requestId: streamedRequestId,
         },
@@ -937,6 +952,7 @@ export function AIChat({
             content: streamedAnswer.trim(),
             answerSource: streamedAnswerSource,
             sources: streamedSources,
+          webSearch:streamedWebSearch,
             actions: streamedActions,
             requestId: streamedRequestId,
             interrupted: true,
@@ -1217,22 +1233,11 @@ export function AIChat({
                   <DropdownMenuContent align="end" sideOffset={10} className={`aio-chat-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`} onCloseAutoFocus={event => {
                     if (document.querySelector('[role="alertdialog"], [data-aio-history]')) event.preventDefault();
                   }}>
-                    <DropdownMenuLabel>Conversation</DropdownMenuLabel>
-                    <DropdownMenuItem disabled={loading} onSelect={() => { startNewChat(); setSettingsOpen(false); setTranscriptOpen(false); }}><Plus size={16}/>New chat</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => onOpenHistory ? onOpenHistory() : setBrowserHistoryOpen(true)}><History size={16}/>Chat history</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { setSettingsOpen(value => !value); setTranscriptOpen(false); }}><Settings2 size={16}/>Chat settings</DropdownMenuItem>
-                    {presentation !== 'page' && <DropdownMenuItem asChild><Link href="/aio/chat"><ExternalLink size={16}/>Open full-page chat</Link></DropdownMenuItem>}
-                    <DropdownMenuSeparator/>
-                    <DropdownMenuItem onSelect={() => { setCustomerAction({kind:null,key:makeId()}); setSettingsOpen(false); setTranscriptOpen(false); }}><ShieldCheck size={16}/>Customer actions</DropdownMenuItem>
-                    <DropdownMenuItem disabled={loading || ticketStep !== 'idle'} onSelect={() => { setSettingsOpen(false); setTranscriptOpen(false); beginTicketFlow(); }}><Ticket size={16}/>Create a support ticket</DropdownMenuItem>
-                    <DropdownMenuSeparator/>
                     <DropdownMenuItem disabled={loading || !messages.some(m => !m.sessionBoundary && m.content.trim())} onSelect={() => {
-                      if (!transcriptOpen && transcriptSent) { setTranscriptSent(false); setTranscriptNotice(''); }
-                      setTranscriptOpen(value => !value); setSettingsOpen(false);
-                    }}><Mail size={16}/>Email conversation</DropdownMenuItem>
-                    <DropdownMenuItem disabled={!messages.some(m => !m.sessionBoundary)} onSelect={exportChat}><Download size={16}/>Download conversation</DropdownMenuItem>
-                    <DropdownMenuSeparator/>
-                    <DropdownMenuItem className="aio-menu-danger" disabled={clearingMemory || ticketStep === 'creating'} onSelect={() => setClearDialogOpen(true)}><Trash2 size={16}/>Clear saved chat memory</DropdownMenuItem>
+                      if(transcriptSent){setTranscriptSent(false);setTranscriptNotice('');}
+                      setTranscriptOpen(value => !value);setSettingsOpen(false);
+                    }}><Mail size={17}/>Send transcript</DropdownMenuItem>
+                    <DropdownMenuCheckboxItem checked={preferences.sounds} onCheckedChange={value=>preference('sounds',value===true)}><Volume2 size={16}/>Sounds</DropdownMenuCheckboxItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
                 {presentation !== 'page' && <button type="button" aria-label="Close Auronix AI chat" title="Minimize window" onClick={() => setOpen(false)}><X size={19}/></button>}
@@ -1482,16 +1487,12 @@ export function AIChat({
                 >
                   {!messages.length && !visibleAnswer && !error && (
                     <div className="aio-welcome">
-                      <span className="aio-welcome-mark"><AuronixMark/></span>
-                      <h2>Hi, how can I help?</h2>
-                      <p>Ask about Auronix, get support, or create something with AIO.</p>
                       <div className="aio-starters" aria-label="Suggested questions">
                         {[
                           'What does Auronix Commerce do?',
                           'How can I become a supplier?',
-                          'How do I track my application?',
-                          'How can I get help with my account?',
-                        ].map(question => <button type="button" key={question} onClick={() => askQuick(question)}>{question}<ArrowRight size={15} aria-hidden="true"/></button>)}
+                          'How can I get support?',
+                        ].map(question => <button type="button" key={question} onClick={() => askQuick(question)}>{question}</button>)}
                       </div>
                     </div>
                   )}
@@ -1528,7 +1529,8 @@ export function AIChat({
                           <div className="aio-message-body">
                             {message.role === "assistant" ? (
                               <>
-                                <AISearchActivity sources={message.sources || []} />
+                                <AIOWebSearchActivity event={message.webSearch} sources={message.sources || []}/>
+                                <AISearchActivity sources={(message.sources || []).filter(source=>!source.id.startsWith("web:"))} />
                                 <AIMessageContent content={message.content} developerContext={isDeveloperTopic(messages[index - 1]?.role === "user" ? messages[index - 1].content : "")} />
                                 {message.file&&<AioFileCard file={message.file}/>}
                                 {message.fileRequest&&pendingFileFormat===message.fileRequest&&<div className="aio-file-pending"><span>Next reply: {FILE_TYPES[message.fileRequest].label}</span><button type="button" onClick={()=>setPendingFileFormat(undefined)}>Use chat instead</button></div>}
@@ -1645,7 +1647,8 @@ export function AIChat({
                           <strong>AIO</strong>
                         </div>
                         <div className="aio-message-body">
-                          <AISearchActivity sources={activeSources} active />
+                          <AIOWebSearchActivity event={activeWebSearch} sources={activeSources}/>
+                          <AISearchActivity sources={activeSources.filter(source=>!source.id.startsWith("web:"))} active />
                           {visibleAnswer ? (
                             <div className="aio-streaming">
                               <AIMessageContent content={visibleAnswer} developerContext={isDeveloperTopic(messages[messages.length - 1]?.role === "user" ? messages[messages.length - 1].content : "")} />
@@ -1779,6 +1782,8 @@ export function AIChat({
                       <DropdownMenuTrigger asChild><button type="button" className="aio-composer-tool" aria-label="Open chat tools" disabled={loading}><Plus size={21}/></button></DropdownMenuTrigger>
                       <DropdownMenuContent side="top" align="start" sideOffset={12} className={`aio-chat-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`}>
                         {normalizeAioModelId(preferences.model,launched) === 'aio-3' && <>
+                          <DropdownMenuCheckboxItem checked={preferences.webSearch} onCheckedChange={value=>preference("webSearch",value===true)}>Search with Snuzeiiii</DropdownMenuCheckboxItem>
+                          <DropdownMenuSeparator/>
                           <DropdownMenuLabel>Create a file</DropdownMenuLabel>
                           <DropdownMenuRadioGroup value={pendingFileFormat || 'auto'} onValueChange={value => setPendingFileFormat(value === 'auto' ? undefined : value as AioFileFormat)}>
                             <DropdownMenuRadioItem value="auto">Auto / chat</DropdownMenuRadioItem>
@@ -1786,8 +1791,23 @@ export function AIChat({
                           </DropdownMenuRadioGroup>
                           <DropdownMenuSeparator/>
                         </>}
-                        <DropdownMenuItem onSelect={() => { setSettingsOpen(true); setTranscriptOpen(false); }}><Settings2 size={16}/>Reply style & settings</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => { setCustomerAction({kind:null,key:makeId()}); setSettingsOpen(false); setTranscriptOpen(false); }}><ShieldCheck size={16}/>Customer actions</DropdownMenuItem>
+                    <DropdownMenuLabel>Conversation</DropdownMenuLabel>
+                    <DropdownMenuItem disabled={loading} onSelect={() => { startNewChat(); setSettingsOpen(false); setTranscriptOpen(false); }}><Plus size={16}/>New chat</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onOpenHistory ? onOpenHistory() : setBrowserHistoryOpen(true)}><History size={16}/>Chat history</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setSettingsOpen(value => !value); setTranscriptOpen(false); }}><Settings2 size={16}/>Chat settings</DropdownMenuItem>
+                    {presentation !== 'page' && <DropdownMenuItem asChild><Link href="/aio/chat"><ExternalLink size={16}/>Open full-page chat</Link></DropdownMenuItem>}
+                    <DropdownMenuSeparator/>
+                    <DropdownMenuItem onSelect={() => { setCustomerAction({kind:null,key:makeId()}); setSettingsOpen(false); setTranscriptOpen(false); }}><ShieldCheck size={16}/>Customer actions</DropdownMenuItem>
+                    <DropdownMenuItem disabled={loading || ticketStep !== 'idle'} onSelect={() => { setSettingsOpen(false); setTranscriptOpen(false); beginTicketFlow(); }}><Ticket size={16}/>Create a support ticket</DropdownMenuItem>
+                    <DropdownMenuSeparator/>
+                    <DropdownMenuItem disabled={loading || !messages.some(m => !m.sessionBoundary && m.content.trim())} onSelect={() => {
+                      if (!transcriptOpen && transcriptSent) { setTranscriptSent(false); setTranscriptNotice(''); }
+                      setTranscriptOpen(value => !value); setSettingsOpen(false);
+                    }}><Mail size={16}/>Email conversation</DropdownMenuItem>
+                    <DropdownMenuItem disabled={!messages.some(m => !m.sessionBoundary)} onSelect={exportChat}><Download size={16}/>Download conversation</DropdownMenuItem>
+                    <DropdownMenuSeparator/>
+                    <DropdownMenuItem className="aio-menu-danger" disabled={clearingMemory || ticketStep === 'creating'} onSelect={() => setClearDialogOpen(true)}><Trash2 size={16}/>Clear saved chat memory</DropdownMenuItem>
+
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <textarea
@@ -1854,7 +1874,7 @@ export function AIChat({
                     )}
                   </form>
                   <div className="aio-composer-footer">
-                    <span>AI assistant · Verify important details.</span>
+                    <span className="aio-powered-by">Powered by <AuronixMark/> Auronix · AI assistant</span>
                     <button type="button" onClick={() => setSettingsOpen(true)}>
                       {preferences.followReplyDefaults
                         ? "Reply style"
