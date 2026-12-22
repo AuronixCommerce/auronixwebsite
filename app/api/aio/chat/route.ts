@@ -1,6 +1,6 @@
 import {AioFileError,FILE_FORMATS,fileSystemPrompt,parseFilePlan,requestedFileFormat,suppressesWebSearch} from '@/lib/aio/files/schema';
 import {planWebQuery,linkWebCitations} from '@/lib/aio/web-query';
-import {searchSnuzeiiii,webSearchQuery,webEvidence} from '@/lib/aio/web-search';
+import {searchSnuzeiiii,webSearchQuery,webEvidence,publicAioSearchRequired} from '@/lib/aio/web-search';
 import {adminAioPreviewMode,adminAioWebPreview,isAdministratorAioPreview} from '@/lib/aio/admin-preview';
 import {aioThreeReasoningEffort,AIO_THREE_RESPONSE_GUIDANCE} from '@/lib/aio/three-profile';
 import { isEcosystemTopic, isPartnerTopic, publicPartnerKnowledge } from '@/lib/aio/ecosystem-knowledge';
@@ -71,6 +71,7 @@ const requestSchema = z.object({
   preferences: z
     .object({
       fileFormat: z.enum(FILE_FORMATS).optional(),
+      webSearch: z.boolean().optional(),
       model: z.enum(["aio-one", "aio-2", "aio-2-fast", "aio-3"]).optional(),
       replyLength: z.enum(["adaptive", "brief", "detailed"]).optional(),
       tone: z.enum(["professional", "friendly", "direct"]).optional(),
@@ -585,6 +586,7 @@ export async function POST(request: Request) {
   ];
 
   if(fileFormat)providerMessages[0].content+='\n\n'+fileSystemPrompt(fileFormat);
+  const useWebSearch=Boolean(webPreview)||(!adminPreview&&publicAioSearchRequired(latestUserMessage,{mode,enabled:parsed.data.preferences?.webSearch,file:Boolean(fileFormat),auronixTopic:decision.requiresRetrieval}));
   const reasoningEffort=fileFormat?'medium':mode==='aio-3'?aioThreeReasoningEffort(latestUserMessage,replyLength):consideredMode?'high':mode==='aio-2-fast'&&replyLength!=='detailed'?'low':'medium';
   return streamResponse(async (send, signal) => {
     let fullText = "";
@@ -604,9 +606,9 @@ export async function POST(request: Request) {
         : "AIO is analyzing…",
     });
 
-    if(webPreview&&!suppressesWebSearch(latestUserMessage)&&(!fileFormat||/\b(?:latest|current|research|web search|search online|today|recent)\b/i.test(latestUserMessage))){
+    if(useWebSearch&&!suppressesWebSearch(latestUserMessage)&&(!fileFormat||/\b(?:latest|current|research|search|browse|today|recent)\b/i.test(latestUserMessage))){
       send({type:'status',label:'Preparing a focused web search…'});
-      const query=webPreview.query?.trim()?webSearchQuery(webPreview.query):await planWebQuery(messages,signal,Math.min(startedAt+12000,Date.now()+5000));
+      const query=webPreview?.query?.trim()?webSearchQuery(webPreview.query):await planWebQuery(messages,signal,Math.min(startedAt+12000,Date.now()+5000));
       if(signal.aborted)return;
       send({type:'web_search',phase:'searching',query,sources:[]});
       send({type:'status',label:'Searching the web with Snuzeiiii…'});
@@ -696,7 +698,7 @@ export async function POST(request: Request) {
         }else{fullText=plan.message;if(plan.status==='needs_input')send({type:'file_request',format:fileFormat});}
         send({type:'token',token:fullText});
       }
-      if(webPreview&&!fileFormat)fullText=linkWebCitations(fullText,sources);
+      if(useWebSearch&&!fileFormat)fullText=linkWebCitations(fullText,sources);
       await finishHistory(send,fullText,providerModel,sources);
       send({
         type: "message_complete",
@@ -706,7 +708,7 @@ export async function POST(request: Request) {
         model: providerModel,
         usedFallback,
         truncated,
-        ...(webPreview?{finalText:fullText}:{}),
+        ...(useWebSearch?{finalText:fullText}:{}),
       });
 
 
