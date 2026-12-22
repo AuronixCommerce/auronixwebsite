@@ -5,8 +5,10 @@ const path = require("node:path");
 const ts = require("typescript");
 const { harness } = require("../helpers/route-harness.cjs");
 const root = path.resolve(__dirname, "../..");
+const webSearchFixture = harness().load("lib/aio/web-search.ts");
 function load(file, mocks = {}) {
   mocks = {
+    "@/lib/aio/web-search": { ...webSearchFixture, searchSnuzeiiii: async () => [] },
     "@/lib/mail-queue": {
       enqueueMail: async (mail) => mail,
       processMailJob: async (mail, send) => send(mail, "test-id"),
