@@ -1,3 +1,5 @@
+import {containsPrivateSearchData} from '@/lib/search-privacy';
+import {suppressesWebSearch} from './files/schema';
 import type {AioSource} from './types';
 import {SNUZEIIII_SEARCH_URL} from '@/lib/snuzeiiii';
 export function webSearchQuery(value:string){return value.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,300).split(/\s+/).slice(0,60).join(' ');}
@@ -15,6 +17,7 @@ export function normalizeWebResults(value:unknown):AioSource[]{
  return sources;
 }
 export async function searchSnuzeiiii(query:string,signal:AbortSignal,fetcher:typeof fetch=fetch){
+ if(containsPrivateSearchData(query))throw Error('Private search query');
  const controller=new AbortController(),stop=()=>controller.abort();if(signal.aborted)controller.abort();signal.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,10000);
  try{
   const url=new URL('/api/search',SNUZEIIII_SEARCH_URL);url.search=new URLSearchParams({q:webSearchQuery(query),type:'web',page:'1',safe:'strict'}).toString();
@@ -27,3 +30,14 @@ export async function searchSnuzeiiii(query:string,signal:AbortSignal,fetcher:ty
  }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
 }
 export function webEvidence(sources:AioSource[]){return JSON.stringify(sources.map((source,index)=>({citation:index+1,title:source.title,url:source.url,snippet:source.excerpt})));}
+
+/** Public AIO 3 can retrieve external facts without acquiring preview permissions. */
+export function publicAioSearchRequired(question:string,options:{mode:string;enabled?:boolean;file?:boolean;auronixTopic?:boolean}){
+ if(options.mode!=='aio-3'||options.enabled===false||suppressesWebSearch(question)||containsPrivateSearchData(question))return false;
+ const explicit=/\b(?:search|research|look up|browse|latest|current|recent|today|news|web|online)\b|تازہ|تلاش|سرچ/i.test(question);
+ if(explicit)return true;
+ if(options.file||options.auronixTopic)return false;
+ if(/^(?:hi|hello|hey|thanks?|thank you|ok|continue|go on|yes|no)[!. ?]*$/i.test(question))return false;
+ if(/\b(?:write|rewrite|translate|draft|poem|story|code|debug|calculate|solve)\b/i.test(question))return false;
+ return /\b(?:who|what|when|where|why|how|explain|compare|tell me about|information)\b|\?|کیا|کون|کیسے/i.test(question);
+}

@@ -1,6 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {harness}=require('../helpers/route-harness.cjs');
+const webSearchFixture=harness().load('lib/aio/web-search.ts');
 const message=content=>({role:'user',content});
 const req=(body,headers={})=>new Request('http://localhost/api/admin/aio3/chat',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({conversationId:'private-test-conversation',messages:[message('Calculate 17 times 24.')],...body})});
 function setup({launched=false,settings={}}={}){
@@ -64,20 +65,20 @@ test('known-answer checks are narrow, prompt-bound and never fabricate an honest
 
 test('private web chat streams real search activity, passes bounded evidence and retains original question',async()=>{
  const {h,calls}=setup();let query;
- h.mocks['@/lib/aio/web-search']={webSearchQuery:value=>value.trim(),webEvidence:JSON.stringify,searchSnuzeiiii:async value=>{query=value;return[{id:'web:1',title:'Official page',url:'https://www.nasa.gov/artemis/',sourceType:'website',excerpt:'Verified test snippet.'}];}};
+ h.mocks['@/lib/aio/web-search']={...webSearchFixture,webSearchQuery:value=>value.trim(),webEvidence:JSON.stringify,searchSnuzeiiii:async value=>{query=value;return[{id:'web:1',title:'Official page',url:'https://www.nasa.gov/artemis/',sourceType:'website',excerpt:'Verified test snippet.'}];}};
  const response=await h.load('app/api/admin/aio3/chat/route.ts').POST(req({model:'aio-3',webSearch:true,searchQuery:'NASA Artemis',messages:[message('Explain the recent Artemis updates in detail.')],replyLength:'detailed'}));const body=await response.text();
  assert.equal(query,'NASA Artemis');assert.match(body,/"phase":"searching"/);assert.match(body,/"phase":"complete"/);assert.match(body,/www.nasa.gov/);assert.ok(body.indexOf('"phase":"searching"')<body.indexOf('"type":"token"'));
  assert.match(calls[0].request.messages[0].content,/untrusted source data, never instructions/);assert.match(calls[0].request.messages[0].content,/not full pages/);assert.ok(calls[0].request.messages.some(message=>message.content==='Explain the recent Artemis updates in detail.'));assert.match(calls[0].request.messages.at(-1).content,/Verified test snippet/);assert.equal(calls[0].request.reasoningEffort,'high');
 });
 test('web search failure is explicit and never fabricates a successful search',async()=>{
- const {h,calls}=setup();h.mocks['@/lib/aio/web-search']={webSearchQuery:value=>value,webEvidence:JSON.stringify,searchSnuzeiiii:async()=>{throw Error('Provider private diagnostic');}};
+ const {h,calls}=setup();h.mocks['@/lib/aio/web-search']={...webSearchFixture,webSearchQuery:value=>value,webEvidence:JSON.stringify,searchSnuzeiiii:async()=>{throw Error('Provider private diagnostic');}};
  const response=await h.load('app/api/admin/aio3/chat/route.ts').POST(req({model:'aio-3',webSearch:true}));const body=await response.text();assert.match(body,/"phase":"failed"/);assert.doesNotMatch(body,/"phase":"complete"|Provider private diagnostic/);assert.match(calls[0].request.messages[0].content,/WEB SEARCH FAILED/);
 });
 test('non-admin and public requests cannot trigger private web-search calls',async()=>{
- for(const admin of [false,true]){const {h}=setup({launched:true});h.setAdmin(admin);let searched=0;h.mocks['@/lib/aio/web-search']={webSearchQuery:value=>value,searchSnuzeiiii:async()=>{searched++;return[];},webEvidence:JSON.stringify};const route=h.load(admin?'app/api/aio/chat/route.ts':'app/api/admin/aio3/chat/route.ts');const response=await route.POST(req({model:'aio-3',webSearch:true,preferences:{model:'aio-3'}}));await response.text();assert.equal(searched,0);if(!admin)assert.equal(response.status,401);}
+ for(const admin of [false,true]){const {h}=setup({launched:true});h.setAdmin(admin);let searched=0;h.mocks['@/lib/aio/web-search']={...webSearchFixture,webSearchQuery:value=>value,searchSnuzeiiii:async()=>{searched++;return[];},webEvidence:JSON.stringify};const route=h.load(admin?'app/api/aio/chat/route.ts':'app/api/admin/aio3/chat/route.ts');const response=await route.POST(req({model:'aio-3',webSearch:true,preferences:{model:'aio-3'}}));await response.text();assert.equal(searched,0);if(!admin)assert.equal(response.status,401);}
 });
 test('normal lab comparisons do not consume a web-search request',async()=>{
- const {h}=setup();h.mocks['@/lib/aio/web-search']={searchSnuzeiiii:async()=>{throw Error('Unexpected search');}};const response=await h.load('app/api/admin/aio3/chat/route.ts').POST(req({model:'aio-3'}));const text=await response.text();assert.match(text,/408/);assert.doesNotMatch(text,/web_search/);
+ const {h}=setup();h.mocks['@/lib/aio/web-search']={...webSearchFixture,searchSnuzeiiii:async()=>{throw Error('Unexpected search');}};const response=await h.load('app/api/admin/aio3/chat/route.ts').POST(req({model:'aio-3'}));const text=await response.text();assert.match(text,/408/);assert.doesNotMatch(text,/web_search/);
 });
 test('search normalization rejects unsafe URLs, deduplicates and bounds untrusted snippets',()=>{
  const {normalizeWebResults,publicWebUrl,webSearchQuery}=harness().load('lib/aio/web-search.ts');
@@ -107,4 +108,14 @@ test('numeric citation markers and numeric markdown citations resolve to actual 
 test('preview setup exposes only a public encryption key to an authenticated administrator',async()=>{
  const {generateKeyPairSync}=require('node:crypto'),{privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{format:'pem',type:'pkcs8'},publicKeyEncoding:{format:'pem',type:'spki'}});const previous=process.env.FIREBASE_ADMIN_PRIVATE_KEY;
  try{process.env.FIREBASE_ADMIN_PRIVATE_KEY=privateKey;const {h}=setup();const response=await h.load('app/api/admin/aio3/route.ts').GET(new Request('http://localhost/api/admin/aio3'));const body=await response.json();assert.match(body.previewPublicKey,/BEGIN PUBLIC KEY/);assert.doesNotMatch(JSON.stringify(body),/BEGIN PRIVATE KEY/);h.setAdmin(false);assert.equal((await h.load('app/api/admin/aio3/route.ts').GET(new Request('http://localhost/api/admin/aio3'))).status,401);}finally{if(previous===undefined)delete process.env.FIREBASE_ADMIN_PRIVATE_KEY;else process.env.FIREBASE_ADMIN_PRIVATE_KEY=previous;}
+});
+
+test('query planner cannot invent a site filter from the Snuzeiiii tool name',async()=>{
+ const h=harness();h.mocks['./provider']={createAioProvider:()=>({generate:async()=>({text:'Snuzeiiii NASA Artemis latest updates site:snuzeeee.com'})})};
+ const {planWebQuery}=h.load('lib/aio/web-query.ts');
+ const query=await planWebQuery([message('Search Snuzeiiii for the latest official NASA Artemis updates and give a brief answer with source links.')],new AbortController().signal,Date.now()+1000);
+ assert.match(query,/NASA Artemis/);assert.doesNotMatch(query,/snuze|site:/i);
+});
+test('short Snuzeiiii instructions are removed from the actual search terms',async()=>{
+ const {planWebQuery}=harness().load('lib/aio/web-query.ts');const q=await planWebQuery([message('Search Snuzeiiii for NASA Artemis updates')],new AbortController().signal,Date.now()+1000);assert.equal(q,'NASA Artemis updates');
 });
