@@ -262,6 +262,12 @@ export function AIChat({
   const [input, setInput] = useState("");
 
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const textarea = inputRef.current;
+    if (!textarea) return;
+    textarea.style.height = input ? 'auto' : '';
+    if (input) textarea.style.height = `${Math.min(textarea.scrollHeight, 136)}px`;
+  }, [input, open, expanded]);
   const notificationAudio = useRef<AudioContext | null>(null);
   useEffect(() => () => { void notificationAudio.current?.close().catch(() => {}); }, []);
 
@@ -1800,8 +1806,6 @@ export function AIChat({
                       value={input}
                       onChange={(event) => {
                         setInput(event.target.value);
-                        event.target.style.height = "auto";
-                        event.target.style.height = `${Math.min(event.target.scrollHeight, 136)}px`;
                       }}
                       onKeyDown={(event) => {
                         if (
