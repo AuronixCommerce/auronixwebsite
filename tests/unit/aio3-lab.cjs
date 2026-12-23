@@ -109,3 +109,13 @@ test('preview setup exposes only a public encryption key to an authenticated adm
  const {generateKeyPairSync}=require('node:crypto'),{privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{format:'pem',type:'pkcs8'},publicKeyEncoding:{format:'pem',type:'spki'}});const previous=process.env.FIREBASE_ADMIN_PRIVATE_KEY;
  try{process.env.FIREBASE_ADMIN_PRIVATE_KEY=privateKey;const {h}=setup();const response=await h.load('app/api/admin/aio3/route.ts').GET(new Request('http://localhost/api/admin/aio3'));const body=await response.json();assert.match(body.previewPublicKey,/BEGIN PUBLIC KEY/);assert.doesNotMatch(JSON.stringify(body),/BEGIN PRIVATE KEY/);h.setAdmin(false);assert.equal((await h.load('app/api/admin/aio3/route.ts').GET(new Request('http://localhost/api/admin/aio3'))).status,401);}finally{if(previous===undefined)delete process.env.FIREBASE_ADMIN_PRIVATE_KEY;else process.env.FIREBASE_ADMIN_PRIVATE_KEY=previous;}
 });
+
+test('query planner cannot invent a site filter from the Snuzeiiii tool name',async()=>{
+ const h=harness();h.mocks['./provider']={createAioProvider:()=>({generate:async()=>({text:'Snuzeiiii NASA Artemis latest updates site:snuzeeee.com'})})};
+ const {planWebQuery}=h.load('lib/aio/web-query.ts');
+ const query=await planWebQuery([message('Search Snuzeiiii for the latest official NASA Artemis updates and give a brief answer with source links.')],new AbortController().signal,Date.now()+1000);
+ assert.match(query,/NASA Artemis/);assert.doesNotMatch(query,/snuze|site:/i);
+});
+test('short Snuzeiiii instructions are removed from the actual search terms',async()=>{
+ const {planWebQuery}=harness().load('lib/aio/web-query.ts');const q=await planWebQuery([message('Search Snuzeiiii for NASA Artemis updates')],new AbortController().signal,Date.now()+1000);assert.equal(q,'NASA Artemis updates');
+});
