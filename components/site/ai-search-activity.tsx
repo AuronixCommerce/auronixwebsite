@@ -19,7 +19,7 @@ export function AISearchActivity({ sources, active = false }: { sources: AioSour
   </details>;
 }
 
-function WebSiteIcon({url}:{url?:string}){
+export function WebSiteIcon({url}:{url?:string}){
  const [failed,setFailed]=useState(false);let host='';try{host=new URL(url||'').hostname;}catch{}
  return host&&!failed?<Image unoptimized src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`} width={18} height={18} alt="" referrerPolicy="no-referrer" loading="lazy" onError={()=>setFailed(true)}/>:<Globe2 size={16} aria-hidden="true"/>;
 }

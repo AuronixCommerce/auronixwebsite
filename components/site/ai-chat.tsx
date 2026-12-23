@@ -1,5 +1,6 @@
 "use client";
 import {AioModelPicker} from './aio-model-picker';
+import {useChatMotion} from './use-chat-motion';
 import {AioFileCard} from './aio-file-card';
 import {FILE_TYPES,type AioFileFormat,type AioGeneratedFile} from '@/lib/aio/files/schema';
 import {onAuthStateChanged} from 'firebase/auth';
@@ -14,7 +15,7 @@ import { isCustomerActionKind,type CustomerActionKind,CUSTOMER_ACTIONS } from '@
 import { availableAioModels, normalizeAioModelId } from "@/lib/aio/models";
 import {useAioLaunchState, AioLaunchStrip} from "./aio-launch";
 import { AIMessageContent } from "./ai-message-content";
-import { AISearchActivity, AIOWebSearchActivity } from "./ai-search-activity";
+import { AISearchActivity, AIOWebSearchActivity, WebSiteIcon } from "./ai-search-activity";
 import { DeveloperLogo } from "@/components/developers/brand";
 import { isDeveloperTopic } from "@/lib/aio/developer-brand";
 import {
@@ -30,7 +31,7 @@ import { readAioStream } from "@/lib/aio/stream";
 import { userFacingError } from "@/lib/user-facing-error";
 import { Spinner } from "@/components/design/primitives";
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
   ArrowRight,
@@ -60,7 +61,7 @@ import {
   X,
 } from "lucide-react";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -164,7 +165,7 @@ export function AIChat({
   onOpenHistory?: () => void;
 } = {}) {
   const router = useRouter();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useChatMotion();
   const [selectedContext, setSelectedContext] = useState("");
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [transcriptSecurityToken, setTranscriptSecurityToken] = useState("");
@@ -1197,6 +1198,7 @@ export function AIChat({
             tabIndex={-1}
             role={presentation === "page" ? "region" : "dialog"}
             aria-label="Auronix AI chat"
+            data-generating={loading}
             className={`auronix-ai-window aio-window aio-support-panel ${presentation === "page" ? "aio-page-window" : expanded ? "aio-expanded" : ""}`}
           >
             <header className="aio-header">
@@ -1481,7 +1483,7 @@ export function AIChat({
                           'What does Auronix Commerce do?',
                           'How can I become a supplier?',
                           'How can I get support?',
-                        ].map(question => <button type="button" key={question} onClick={() => askQuick(question)}>{question}</button>)}
+                        ].map((question,index) => <motion.button type="button" key={question} initial={reducedMotion?false:{opacity:0,y:9}} animate={{opacity:1,y:0}} transition={{duration:reducedMotion?0:.25,delay:reducedMotion?0:index*.055}} whileHover={reducedMotion?undefined:{x:3}} whileTap={reducedMotion?undefined:{scale:.97}} onClick={() => askQuick(question)}>{question}<ArrowRight size={13} aria-hidden="true"/></motion.button>)}
                       </div>
                     </div>
                   )}
@@ -1501,9 +1503,12 @@ export function AIChat({
                           </div>
                         );
                       return (
-                        <article
+                        <motion.article
                           key={message.id}
                           className={`aio-message aio-${message.role}`}
+                          initial={reducedMotion||index<messages.length-2?false:{opacity:message.role==='user'?0:.75,y:message.role==='user'?12:4}}
+                          animate={{opacity:1,y:0}}
+                          transition={{duration:reducedMotion?0:.24,ease:[.22,1,.36,1]}}
                         >
                           <div className="aio-message-label">
                             {message.role === "assistant" ? (
@@ -1626,11 +1631,11 @@ export function AIChat({
                               </div>
                             )}
                           </div>
-                        </article>
+                        </motion.article>
                       );
                     })}
                     {loading && (
-                      <article className="aio-message aio-assistant">
+                      <motion.article className="aio-message aio-assistant" initial={reducedMotion?false:{opacity:0,y:9}} animate={{opacity:1,y:0}} transition={{duration:reducedMotion?0:.22}}>
                         <div className="aio-message-label">
                           <AuronixMark />
                           <strong>AIO</strong>
@@ -1654,7 +1659,7 @@ export function AIChat({
                             </div>
                           )}
                         </div>
-                      </article>
+                      </motion.article>
                     )}
                     {error && (
                       <div className="aio-error" role="alert">
@@ -1748,8 +1753,6 @@ export function AIChat({
                   </button>
                 )}
                 <div className="aio-composer-area">
-                  <AioModelPicker model={normalizeAioModelId(preferences.model,launched)} models={AIO_MODELS} depth={preferences.replyLength} usingDefaults={preferences.followReplyDefaults} disabled={loading} dark={presentation==='popup'} onModel={value=>{setPendingFileFormat(undefined);preference('model',value);}} onDepth={value=>preference('replyLength',value)} onReset={()=>setPreferences(current=>({...current,replyLength:'adaptive',followReplyDefaults:true}))}/>
-
                   {pendingFileFormat && <div className="aio-output-selection" role="status"><span>{FILE_TYPES[pendingFileFormat].label}</span><button type="button" onClick={() => setPendingFileFormat(undefined)} aria-label="Cancel file output"><X size={13}/></button></div>}
                   {quickQuestion &&
                     messages.length > 0 &&
@@ -1764,6 +1767,7 @@ export function AIChat({
                         <span>{quickQuestion}</span>
                       </button>
                     )}
+                  <AioModelPicker model={normalizeAioModelId(preferences.model,launched)} models={AIO_MODELS} depth={preferences.replyLength} usingDefaults={preferences.followReplyDefaults} disabled={loading} dark={presentation==='popup'} onModel={value=>{setPendingFileFormat(undefined);preference('model',value);}} onDepth={value=>preference('replyLength',value)} onReset={()=>setPreferences(current=>({...current,replyLength:'adaptive',followReplyDefaults:true}))}/>
                   <form
                     data-auronix-ai-form
                     onSubmit={sendMessage}
@@ -1943,60 +1947,33 @@ function safeChatHref(value: string | undefined) {
 
 function AioMessageSources({ sources }: { sources: AioSource[] }) {
   const [open, setOpen] = useState(false);
-
+  const id=useId(),reduced=useChatMotion();
   if (!sources.length) return null;
-
-  return (
-    <div className="mt-3 border-t border-border/60 pt-2">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground-muted transition hover:text-foreground"
-        aria-expanded={open}
-      >
-        Sources · {sources.length}
-        <ChevronDown
-          className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {open && (
-        <div className="mt-2 space-y-2">
-          {sources.map((source) => {
-            const href = safeChatHref(source.route || source.url);
-            return (
-              <div
-                key={source.id}
-                className="rounded-xl border border-border bg-secondary/35 p-3"
-              >
-                <div className="text-xs font-semibold">{isDeveloperTopic(source.title, [source.route || ""]) ? <DeveloperLogo /> : source.title}</div>
-                {source.excerpt && (
-                  <div className="mt-1 line-clamp-3 text-[11px] leading-5 text-foreground-muted">
-                    {source.excerpt}
-                  </div>
-                )}
-                {href && (
-                  <a
-                    href={href}
-                    target={source.url ? "_blank" : undefined}
-                    rel={source.url ? "noopener noreferrer" : undefined}
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-accent"
-                  >
-                    Open source
-                    {source.url ? (
-                      <ExternalLink className="h-3 w-3" />
-                    ) : (
-                      <ArrowRight className="h-3 w-3" />
-                    )}
-                  </a>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  const web=sources.filter(source=>source.id.startsWith('web:'));
+  const context=sources.filter(source=>!source.id.startsWith('web:'));
+  const primary=web.length?web:context;
+  const cards=(items:AioSource[])=>items.map((source,index)=>{
+    const href=safeChatHref(source.url||source.route);
+    if(!href)return null;
+    let host='Auronix Commerce';
+    if(source.url){try{host=new URL(href).hostname.replace(/^www\./,'');}catch{}}
+    return <motion.a key={source.id} href={href} target={source.url?'_blank':undefined} rel={source.url?'noopener noreferrer':undefined} className="aio-source-tile" aria-label={`Open source: ${source.title}`} initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.2,delay:reduced?0:Math.min(index,7)*.025}}>
+      <span>{source.url?<WebSiteIcon url={source.url}/>:<AuronixMark/>}</span>
+      <span><strong>{source.title}</strong><small>{host}</small></span>
+      {source.url?<ExternalLink size={13} aria-hidden="true"/>:<ArrowRight size={13} aria-hidden="true"/>}
+    </motion.a>;
+  });
+  return <section className="aio-source-panel">
+    <button type="button" className="aio-source-toggle" onClick={()=>setOpen(value=>!value)} aria-expanded={open} aria-controls={id}>
+      {web.length?'Web sources':'Sources'} · {primary.length}<ChevronDown size={14} style={{transform:open?'rotate(180deg)':'rotate(0deg)'}}/>
+    </button>
+    <AnimatePresence initial={false}>
+      {open&&<motion.div id={id} className="aio-source-content" initial={reduced?false:{height:0,opacity:0}} animate={{height:'auto',opacity:1}} exit={{height:0,opacity:0}} transition={{duration:reduced?0:.22}}>
+        <div className="aio-source-list">{cards(primary)}</div>
+        {!!web.length&&!!context.length&&<details className="aio-source-context"><summary>Auronix context · {context.length}</summary><div className="aio-source-list">{cards(context)}</div></details>}
+      </motion.div>}
+    </AnimatePresence>
+  </section>;
 }
 
 function AioMessageActions({
@@ -2009,7 +1986,7 @@ function AioMessageActions({
   if (!actions.length) return null;
 
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="aio-action-links mt-3 flex flex-wrap gap-2">
       {actions
         .filter((action) => Boolean(safeChatHref(action.href)))
         .map((action) => (
