@@ -1,4 +1,5 @@
 "use client";
+import {AioModelPicker} from './aio-model-picker';
 import {AioFileCard} from './aio-file-card';
 import {FILE_TYPES,type AioFileFormat,type AioGeneratedFile} from '@/lib/aio/files/schema';
 import {onAuthStateChanged} from 'firebase/auth';
@@ -222,7 +223,7 @@ export function AIChat({
       if (event.key === "Escape") {
         // Let the active menu consume Escape before considering the chat window.
         if (document.querySelector('.aio-chat-menu[data-state="open"]')) return;
-        if (document.querySelector('[role="alertdialog"], [data-aio-history]')) return;
+        if (document.querySelector('[role="alertdialog"], [data-aio-history], [data-aio-model-panel]')) return;
         if (customerAction || transcriptBusy) return;
         if (transcriptOpen) setTranscriptOpen(false);
         else if (settingsOpen) setSettingsOpen(false);
@@ -1203,25 +1204,7 @@ export function AIChat({
               <div className="aio-identity">
                 <AuronixMark />
                 <div>
-                  <label className="aio-model-picker aio-header-model-picker">
-                    <span className="sr-only">AIO model</span>
-                    <select
-                      aria-label="AIO model"
-                      value={normalizeAioModelId(preferences.model,launched)}
-                      disabled={loading}
-                      onChange={(event) => {
-                        setPendingFileFormat(undefined);
-                        preference('model', normalizeAioModelId(event.target.value));
-                      }}
-                    >
-                      {AIO_MODELS.map((model) => (
-                        <option key={model.id} value={model.id}>
-                          {model.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={15} aria-hidden="true" />
-                  </label>
+                  <strong>AIO Assistant</strong>
                   <small><span className="aio-agent-status" aria-hidden="true"/>AI assistant</small>
                 </div>
               </div>
@@ -1231,7 +1214,7 @@ export function AIChat({
                     <button type="button" aria-label="Open chat menu" title="Chat menu"><MoreHorizontal size={19}/></button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" sideOffset={10} className={`aio-chat-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`} onCloseAutoFocus={event => {
-                    if (document.querySelector('[role="alertdialog"], [data-aio-history]')) event.preventDefault();
+                    if (document.querySelector('[role="alertdialog"], [data-aio-history], [data-aio-model-panel]')) event.preventDefault();
                   }}>
                     <DropdownMenuItem disabled={loading || !messages.some(m => !m.sessionBoundary && m.content.trim())} onSelect={() => {
                       if(transcriptSent){setTranscriptSent(false);setTranscriptNotice('');}
@@ -1759,6 +1742,8 @@ export function AIChat({
                   </button>
                 )}
                 <div className="aio-composer-area">
+                  <AioModelPicker model={normalizeAioModelId(preferences.model,launched)} models={AIO_MODELS} depth={preferences.replyLength} usingDefaults={preferences.followReplyDefaults} disabled={loading} dark={presentation==='popup'} onModel={value=>{setPendingFileFormat(undefined);preference('model',value);}} onDepth={value=>preference('replyLength',value)} onReset={()=>setPreferences(current=>({...current,replyLength:'adaptive',followReplyDefaults:true}))}/>
+
                   {pendingFileFormat && <div className="aio-output-selection" role="status"><span>{FILE_TYPES[pendingFileFormat].label}</span><button type="button" onClick={() => setPendingFileFormat(undefined)} aria-label="Cancel file output"><X size={13}/></button></div>}
                   {quickQuestion &&
                     messages.length > 0 &&
