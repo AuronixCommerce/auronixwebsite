@@ -6,18 +6,10 @@ import {AuronixMark} from './auronix-mark';
 import {AioThreeEarlyAccess} from './aio3-early-access';
 import {Aio3PreviewChat} from './aio3-preview-chat';
 import {AioFarewellChat} from './aio-farewell-chat';
-import {AIO_LAUNCH_AT,AIO_LAUNCH_ISO,AIO_LAUNCH_LABEL,aioLaunchCountdown,aioThreeLaunched} from '@/lib/aio/launch';
+import {AIO_LAUNCH_AT,AIO_LAUNCH_ISO,AIO_LAUNCH_LABEL,aioLaunchCountdown} from '@/lib/aio/launch';
+import {useAioLaunchState} from './use-aio-launch-state';
+export {useAioLaunchState} from './use-aio-launch-state';
 
-export function useAioLaunchState(){
- const [launched,setLaunched]=useState(false);
- useEffect(()=>{
-  let timer:ReturnType<typeof setTimeout>;
-  const refresh=()=>{clearTimeout(timer);const now=Date.now();setLaunched(aioThreeLaunched(now));if(now<AIO_LAUNCH_AT)timer=setTimeout(refresh,Math.min(AIO_LAUNCH_AT-now+25,2147483647));};
-  refresh();document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);
-  return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
- },[]);
- return launched;
-}
 function useCountdown(){
  const [now,setNow]=useState<number|null>(null);
  useEffect(()=>{

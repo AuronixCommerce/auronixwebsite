@@ -36,3 +36,12 @@ test('early access requires a valid grant, pins AIO 3 and does not grant adminis
 test('public launch automatically permits AIO 3 while public and global kill switches remain effective',()=>withKey(async()=>{
  for(const settings of [{launched:true},{launched:true,publicEnabled:false},{launched:true,enabled:false}]){const {h,calls}=setup(settings);const response=await h.load('app/api/aio3/preview/chat/route.ts').POST(request('/api/aio3/preview/chat',chatBody));assert.equal(response.status,200);const text=await response.text();if(settings.publicEnabled===false||settings.enabled===false){assert.match(text,/temporarily unavailable/);assert.equal(calls(),0);}else{assert.match(text,/A preview answer/);assert.equal(calls(),1);}}
 }));
+test('launched chat model controls run the real Fast profile and preserve preview isolation',()=>withKey(async()=>{
+ const {h,calls}=setup({launched:true});
+ const response=await h.load('app/api/aio3/preview/chat/route.ts').POST(request('/api/aio3/preview/chat',{...chatBody,model:'aio-2-fast',replyLength:'brief'}));
+ assert.equal(response.status,200);const text=await response.text();assert.match(text,/openai\/gpt-oss-20b/);assert.match(text,/A preview answer/);assert.equal(calls(),1);
+ assert.equal(response.headers.get('cache-control'),'private, no-store');h.setAdmin(false);assert.equal((await h.load('app/api/admin/aio3/route.ts').GET(new Request('https://auronix.test/api/admin/aio3'))).status,401);
+}));
+test('launched public model controls reject retired and arbitrary models without inference',()=>withKey(async()=>{
+ for(const model of ['aio-one','arbitrary/model']){const {h,calls}=setup({launched:true});const response=await h.load('app/api/aio3/preview/chat/route.ts').POST(request('/api/aio3/preview/chat',{...chatBody,model}));assert.equal(response.status,400);assert.equal(calls(),0);}
+}));

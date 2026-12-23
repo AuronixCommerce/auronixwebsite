@@ -24,6 +24,7 @@ import './booking-experience.css';
 import './spatial-experience.css';
 import './chat-comfort.css';
 import './aio-support-panel.css';
+import './aio-chat-polish.css';
 import { MotionRuntime } from '@/components/site/motion-runtime';
 import { SpatialWorld } from '@/components/site/spatial-world';
 
