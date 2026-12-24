@@ -773,7 +773,15 @@ export function AIChat({
     let streamedWebSearch:Extract<AioStreamEvent,{type:"web_search"}>|undefined;
     setActiveWebSearch(undefined);
 
+    // Retry temporary failures quietly for up to 5 minutes. Stop cancels.
+    const retryUntil = Date.now() + 5 * 60_000;
+    let attempt = 0;
+    let retryAfter = 0;
+    let permanent = false;
+
     try {
+     while (true) {
+     try {
       if(preferences.sounds){try{notificationAudio.current ||= new AudioContext();void notificationAudio.current.resume().catch(()=>{});}catch{}}
       const token = auth.currentUser
         ? await auth.currentUser.getIdToken().catch(() => null)
@@ -817,6 +825,8 @@ export function AIChat({
       });
 
       if (!response.ok) {
+        retryAfter = Number(response.headers.get("retry-after")) || 0;
+        permanent = response.status < 500 && response.status !== 408 && response.status !== 429;
         let message = "Unable to get an AIO response.";
         try {
           const data = await response.json();
@@ -893,6 +903,8 @@ export function AIChat({
           return;
         }
         if (event.type === "error") {
+          permanent = /TOO_LONG|TOO_LARGE|^FILE_/.test(String((event as { code?: string }).code));
+          retryAfter = Number(/try again in (\d+) seconds/i.exec(event.message)?.[1]) || 0;
           throw new Error(event.message);
         }
       };
@@ -945,6 +957,22 @@ export function AIChat({
       currentActionsRef.current = [];
       currentRequestIdRef.current = "";
       setVisibleAnswer("");
+      break;
+     } catch (failure) {
+      const delay = Math.max(retryAfter * 1000, Math.min(30_000, 2_000 * 2 ** attempt++));
+      if (!isCurrent() || permanent || streamedCustomerAction || Date.now() + delay > retryUntil) throw failure;
+      streamedAnswer = ""; streamedSources = []; streamedActions = [];
+      streamedFile = undefined; completed = false; truncated = false; retryAfter = 0;
+      currentAnswerRef.current = "";
+      setVisibleAnswer(""); setActiveSources([]);
+      setActivityLabel("Still working on your answer…");
+      await new Promise<void>((resolve) => {
+        const timer = window.setTimeout(resolve, delay);
+        controller.signal.addEventListener("abort", () => { window.clearTimeout(timer); resolve(); }, { once: true });
+      });
+      if (!isCurrent()) return;
+     }
+     }
     } catch (caught) {
       if (!isCurrent()) {
         return;
@@ -1184,14 +1212,14 @@ export function AIChat({
             initial={
               presentation === "page"
                 ? false
-                : { opacity: 0, y: 16, scale: 0.98 }
+                : { opacity: 0, y: 40, scale: 0.6 }
             }
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            exit={{ opacity: 0, y: 40, scale: 0.6 }}
             transition={
               reducedMotion
                 ? { duration: 0 }
-                : { type: "spring", stiffness: 320, damping: 32 }
+                : { type: "spring", stiffness: 280, damping: 28 }
             }
             ref={windowRef}
             tabIndex={-1}

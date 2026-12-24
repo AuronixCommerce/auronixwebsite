@@ -24,7 +24,7 @@ test("uses a backup only after an explicit gateway failure", async () => {
   expect(attempts).toBe(2);
 });
 
-for (const status of [429, 401, 403, 400]) {
+for (const status of [429, 400]) {
   test("does not rotate on HTTP " + status, async () => {
     let attempts = 0;
     await expect(withGroqGatewayRecovery("test-primary", 5000, async () => {

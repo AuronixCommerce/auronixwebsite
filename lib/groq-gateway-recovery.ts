@@ -1,6 +1,6 @@
 import Groq from "groq-sdk";
 
-/** Server-side gateway recovery; never rotate credentials on quota or auth errors. */
+/** Server-side gateway recovery; never rotate credentials on quota errors. */
 export function groqGatewayKeys(primary: string): string[] {
   return Array.from(new Set([primary, ...Array.from({ length: 5 }, (_, i) =>
     process.env["GROQ_API_KEY_" + (i + 1)] || ""
@@ -17,6 +17,14 @@ export function isGroqGatewayError(error: unknown): boolean {
  * returned. Respect quota and authentication responses without switching keys.
  * The total timeout budget is shared across attempts.
  */
+// Try the next key when this one is broken or the service fails.
+// Rate limits (429) and bad requests still stop here.
+function shouldTryNextKey(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return error instanceof Groq.APIConnectionError || status === 401 || status === 403 ||
+    (typeof status === "number" && status >= 500);
+}
+
 export async function withGroqGatewayRecovery<T>(
   primary: string,
   timeoutMs: number,
@@ -36,13 +44,16 @@ export async function withGroqGatewayRecovery<T>(
     if (remaining <= 0) break;
     const start=Date.now();
     try {
-      const result=await run(new Groq({ apiKey: key, maxRetries: 0, timeout: remaining }), remaining);
+      // Share the time left, so one stalled key cannot use it all.
+      const share=Math.ceil(remaining/(keys.length-index));
+      const limit=Math.min(remaining,Math.max(share,5000));
+      const result=await run(new Groq({ apiKey: key, maxRetries: 0, timeout: limit }), remaining);
       onAttempt?.({slot,status:200,durationMs:Date.now()-start});
       return result;
     } catch (error) {
       lastError = error;
       onAttempt?.({slot,status:Number((error as {status?:unknown}|null)?.status)||0,durationMs:Date.now()-start});
-      if (signal?.aborted || !isGroqGatewayError(error)) throw error;
+      if (signal?.aborted || !shouldTryNextKey(error)) throw error;
     }
   }
   throw lastError ?? new Error("Groq gateway request timed out.");

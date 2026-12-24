@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import {useState} from "react";
-import { Check, ChevronDown, Search, Globe2, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Search, Globe2 } from "lucide-react";
 import { DeveloperLogo } from "@/components/developers/brand";
 import { sourceActivityItems } from "@/lib/aio/source-activity";
 import type { AioSource, AioStreamEvent } from "@/lib/aio/types";
@@ -27,10 +27,14 @@ export function AIOWebSearchActivity({event,sources}:{event?:Extract<AioStreamEv
  const websites=sources.filter(source=>source.id.startsWith('web:'));
  if(!event&&!websites.length)return null;
  const phase=event?.phase||'complete';
- return <div className="aio-snuze-search" data-phase={phase} role="status">
-  <Image unoptimized src="/snuzeiiii/mark.svg" width={24} height={24} alt="Snuzeiiii logo"/>
-  <div><strong>{phase==='searching'?'Searching with Snuzeiiii…':phase==='failed'?'Snuzeiiii search unavailable':websites.length?'Snuzeiiii search results retrieved':'Snuzeiiii returned no results'}</strong>{event?.query&&<small>{event.query}</small>}
-   {!!websites.length&&<span className="aio-snuze-site-icons" aria-label="Websites found">{websites.slice(0,6).map(source=><span key={source.id} title={source.title}><WebSiteIcon url={source.url}/></span>)}</span>}
-  </div>{phase==='searching'&&<Loader2 className="aio-snuze-spin" size={16} aria-hidden="true"/>}
+ const host=(url?:string)=>{try{return new URL(url||'').hostname.replace(/^www\./,'');}catch{return 'website';}};
+ return <div className="snz-search" data-phase={phase} role="status">
+  <div className="snz-head">
+   <span className="snz-mark"><Image unoptimized src="/snuzeiiii/mark.svg" width={30} height={30} alt="Snuzeiiii logo"/></span>
+   <div><strong>{phase==='searching'?'Searching with Snuzeiiii…':phase==='failed'?'Snuzeiiii search unavailable':websites.length?'Snuzeiiii search results retrieved':'Snuzeiiii returned no results'}</strong>{event?.query&&<small>{event.query}</small>}</div>
+   {!!websites.length&&<span className="snz-count">{websites.length} {websites.length===1?'site':'sites'}</span>}
+  </div>
+  {phase==='searching'&&<span className="snz-beam" aria-hidden="true"/>}
+  {!!websites.length&&<ul className="snz-sites" aria-label="Websites found">{websites.slice(0,6).map((source,i)=><li key={source.id} title={source.title} style={{animationDelay:`${i*90}ms`}}><WebSiteIcon url={source.url}/>{host(source.url)}</li>)}</ul>}
  </div>;
 }
