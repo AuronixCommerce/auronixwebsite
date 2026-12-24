@@ -14,7 +14,7 @@ import { isCustomerActionKind,type CustomerActionKind,CUSTOMER_ACTIONS } from '@
 import { availableAioModels, normalizeAioModelId } from "@/lib/aio/models";
 import {useAioLaunchState, AioLaunchStrip} from "./aio-launch";
 import { AIMessageContent } from "./ai-message-content";
-import { AISearchActivity, AIOWebSearchActivity } from "./ai-search-activity";
+import { AIOWebSearchActivity } from "./ai-search-activity";
 import { DeveloperLogo } from "@/components/developers/brand";
 import { isDeveloperTopic } from "@/lib/aio/developer-brand";
 import {
@@ -1547,7 +1547,6 @@ export function AIChat({
                             {message.role === "assistant" ? (
                               <>
                                 <AIOWebSearchActivity event={message.webSearch} sources={message.sources || []}/>
-                                <AISearchActivity sources={(message.sources || []).filter(source=>!source.id.startsWith("web:"))} />
                                 <AIMessageContent content={message.content} developerContext={isDeveloperTopic(messages[index - 1]?.role === "user" ? messages[index - 1].content : "")} />
                                 {message.file&&<AioFileCard file={message.file}/>}
                                 {message.fileRequest&&pendingFileFormat===message.fileRequest&&<div className="aio-file-pending"><span>Next reply: {FILE_TYPES[message.fileRequest].label}</span><button type="button" onClick={()=>setPendingFileFormat(undefined)}>Use chat instead</button></div>}
@@ -1665,10 +1664,9 @@ export function AIChat({
                         </div>
                         <div className="aio-message-body">
                           <AIOWebSearchActivity event={activeWebSearch} sources={activeSources}/>
-                          <AISearchActivity sources={activeSources.filter(source=>!source.id.startsWith("web:"))} active />
                           {visibleAnswer ? (
                             <div className="aio-streaming">
-                              <AIMessageContent content={visibleAnswer} developerContext={isDeveloperTopic(messages[messages.length - 1]?.role === "user" ? messages[messages.length - 1].content : "")} />
+                              <AIMessageContent content={visibleAnswer} streaming developerContext={isDeveloperTopic(messages[messages.length - 1]?.role === "user" ? messages[messages.length - 1].content : "")} />
                               <span className="aio-stream-cursor" />
                             </div>
                           ) : (

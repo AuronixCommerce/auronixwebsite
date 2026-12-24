@@ -1,0 +1,16 @@
+/* Reply motion adapted from the supplied Auronix HTML demo. */
+@media (prefers-reduced-motion: no-preference) {
+  .aio-reply-live { animation: aio-reply-enter .5s cubic-bezier(.2,.75,.25,1) both; }
+  .aio-reply-live .aio-reply-word { animation: aio-reply-word .55s ease-out both; }
+  .aio-thinking, .aio-reflection-thinking, .aio3-chat-turn.streaming .aio3-chat-turn-label > span {
+    background-image: linear-gradient(90deg, currentColor 30%, #c6a76a 50%, currentColor 70%);
+    background-size: 250% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: aio-reply-shine 1.3s linear infinite;
+  }
+}
+@keyframes aio-reply-word { from { opacity: 0; filter: blur(6px); color: #c6a76a; } to { opacity: 1; filter: blur(0); } }
+@keyframes aio-reply-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes aio-reply-shine { from { background-position: 100% 0; } to { background-position: -50% 0; } }

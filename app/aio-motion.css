@@ -28,7 +28,7 @@
 .aio-window .aio-composer{border-radius:20px}
 .aio-window .aio-starters>button{border-radius:99px}
 @media (prefers-reduced-motion:no-preference){
-.aio-window .aio-streaming .aio-markdown>*,.aio-window .aio-streaming .aio-markdown li{animation:aio-reveal .55s both}
+.aio-window .aio-streaming .aio-markdown:not(.aio-reply-live)>*,.aio-window .aio-streaming .aio-markdown:not(.aio-reply-live) li{animation:aio-reveal .55s both}
 }
 @keyframes aio-reveal{from{opacity:0;filter:blur(6px)}}
 
