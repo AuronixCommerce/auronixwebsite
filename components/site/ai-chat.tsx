@@ -1,4 +1,5 @@
 "use client";
+import { revealAioWords } from '@/lib/aio/reveal-stream';
 import {AioModelPicker} from './aio-model-picker';
 import {AioFileCard} from './aio-file-card';
 import {FILE_TYPES,type AioFileFormat,type AioGeneratedFile} from '@/lib/aio/files/schema';
@@ -910,7 +911,7 @@ export function AIChat({
       };
 
       for await (const event of paceAioEvents(
-        readAioStream(response.body),
+        revealAioWords(readAioStream(response.body), controller.signal),
         preferences.model,
         controller.signal,
       )) {
@@ -1676,7 +1677,7 @@ export function AIChat({
                                 <i />
                                 <i />
                               </span>
-                              {activityLabel}
+                              <span className="aio-thinking-text">{activityLabel}</span>
                             </div>
                           )}
                         </div>

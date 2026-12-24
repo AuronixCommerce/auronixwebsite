@@ -1,4 +1,5 @@
 'use client';
+import { revealAioWords } from '@/lib/aio/reveal-stream';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import {ArrowRight,ArrowUp,Shuffle,Square,RefreshCw,Quote,Lock,ChevronDown,ArrowDownRight,Ban} from 'lucide-react';
@@ -41,7 +42,7 @@ export function AioFarewellChat({launched,kind='farewell',lockDetails}:{launched
    const response=await fetch('/api/aio/chat',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({pathname:welcome?'/aio/3':'/aio/one/goodbye',conversationId:conversation.current,requestId:makeId(),messages:next.slice(-12).map(({role,content})=>({role,content:content.slice(0,6000)})),preferences:{model:welcome?'aio-3':'aio-one',farewell:!welcome,tone:welcome?'professional':'friendly',replyLength:welcome?'adaptive':'brief',saveHistory:false,shareDiagnostics:false}})});
    if(!response.ok){const data=await response.json().catch(()=>null);throw new Error(typeof data?.error==='string'?data.error:modelName+' is temporarily unavailable.');}
    if(!response.body)throw new Error('The reply stream is unavailable.');
-   for await(const event of readAioStream(response.body)){
+   for await(const event of revealAioWords(readAioStream(response.body), controller.signal)){
     if(controller.signal.aborted)break;
     if(event.type==='status')setStatus(event.label);
     if(event.type==='token'){text+=event.token;setDraft(text);}
@@ -95,7 +96,7 @@ export function AioFarewellChat({launched,kind='farewell',lockDetails}:{launched
       <div className="aio-farewell-messages" ref={messagesRef} data-native-scroll onScroll={e=>{const el=e.currentTarget;const f=el.scrollHeight-el.scrollTop-el.clientHeight<48;followRef.current=f;setFollowing(f);}}>
        {!turns.length&&<div className="aio-farewell-opening"><span className="aio-reflection-opening-mark aio-one-brand" role="img" aria-label={modelName}><span className="aio-one-brand-ring"/><AuronixMark/><span className="aio-one-brand-name">{welcome?'3':'One'}</span></span><h3>What would you like to ask?</h3><p>{welcome?'Ask a question worth thinking through.':'A question, a thought, or a few words to close this chapter.'}</p></div>}
        {turns.map(turn=><div key={turn.id} className={'aio-farewell-message '+turn.role}><small>{turn.role==='user'?'You':modelName}</small>{turn.role==='user'?<p>{turn.content}</p>:<AIMessageContent content={turn.content}/>}</div>)}
-       {busy&&<div className="aio-farewell-message assistant"><small>{modelName}</small>{draft?<AIMessageContent content={draft} streaming/>:<div className="aio-reflection-thinking" role="status"><span aria-hidden="true"><i/><i/><i/></span>{status}</div>}</div>}
+       {busy&&<div className="aio-farewell-message assistant"><small>{modelName}</small>{draft?<AIMessageContent content={draft} streaming/>:<div className="aio-reflection-thinking" role="status"><span aria-hidden="true"><i/><i/><i/></span><span className="aio-thinking-text">{status}</span></div>}</div>}
       </div>
       {!following&&<button className="aio-reflection-scroll" type="button" aria-label="Jump to latest reply" onClick={()=>{followRef.current=true;setFollowing(true);const el=messagesRef.current;if(el)el.scrollTop=el.scrollHeight;}}><ChevronDown size={18}/></button>}
      </div>

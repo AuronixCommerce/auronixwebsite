@@ -11,7 +11,6 @@
 .aio-window .aio-starters>button:hover{transform:translateY(-3px);border-color:hsl(var(--foreground)/.45)}
 .aio-window .aio-message{animation:aio-rise .5s cubic-bezier(.2,.85,.2,1) both}
 .aio-window .aio-message.aio-user{transform-origin:100% 100%}
-.aio-window .aio-thinking{width:max-content;max-width:100%;background:linear-gradient(90deg,transparent 30%,hsl(var(--foreground)/.1),transparent 70%) 0/250% 100%;border-radius:99px;padding:8px 14px;animation:aio-sweep 1.4s linear infinite}
 .aio-window .aio-composer:focus-within{border-color:transparent;background:linear-gradient(hsl(var(--background)),hsl(var(--background))) padding-box,conic-gradient(from var(--aio-angle),hsl(var(--foreground)),hsl(var(--border)),hsl(var(--foreground)/.6),hsl(var(--border)),hsl(var(--foreground))) border-box;animation:aio-turn 3.5s linear infinite}
 .aio-window .aio-composer>button:active:not(:disabled){transform:scale(.88)}
 .auronix-ai-launcher.aio-launcher::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid hsl(var(--foreground)/.5);animation:aio-ping 2.8s ease-out infinite;pointer-events:none}
@@ -28,7 +27,7 @@
 .aio-window .aio-composer{border-radius:20px}
 .aio-window .aio-starters>button{border-radius:99px}
 @media (prefers-reduced-motion:no-preference){
-.aio-window .aio-streaming .aio-markdown:not(.aio-reply-live)>*,.aio-window .aio-streaming .aio-markdown:not(.aio-reply-live) li{animation:aio-reveal .55s both}
+.aio-window .aio-streaming .aio-markdown:not(.aio-reply-live)>*{animation:aio-reveal .55s both}
 }
 @keyframes aio-reveal{from{opacity:0;filter:blur(6px)}}
 

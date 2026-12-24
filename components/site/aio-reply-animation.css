@@ -1,16 +1,19 @@
-/* Reply motion adapted from the supplied Auronix HTML demo. */
+/* Match the reference's monochrome reveal; keep a readable fallback. */
+.aio-thinking-text { color: hsl(var(--foreground)); -webkit-text-fill-color: currentColor; }
+.aio-window .aio-thinking { background: none; animation: none; padding: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .aio-reply-live { animation: aio-reply-enter .5s cubic-bezier(.2,.75,.25,1) both; }
-  .aio-reply-live .aio-reply-word { animation: aio-reply-word .55s ease-out both; }
-  .aio-thinking, .aio-reflection-thinking, .aio3-chat-turn.streaming .aio3-chat-turn-label > span {
-    background-image: linear-gradient(90deg, currentColor 30%, #c6a76a 50%, currentColor 70%);
-    background-size: 250% 100%;
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: aio-reply-shine 1.3s linear infinite;
+  .aio-reply-live { animation: aio-reply-enter .5s cubic-bezier(.2,.85,.2,1) both; }
+  .aio-reply-live .aio-reply-word { animation: aio-reply-word .55s both; }
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    .aio-thinking-text {
+      background: linear-gradient(90deg, hsl(var(--foreground)/.72) 30%, hsl(var(--foreground)) 50%, hsl(var(--foreground)/.72) 70%) 0/250% 100%;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: aio-reply-shine 1.3s linear infinite;
+    }
   }
 }
-@keyframes aio-reply-word { from { opacity: 0; filter: blur(6px); color: #c6a76a; } to { opacity: 1; filter: blur(0); } }
-@keyframes aio-reply-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes aio-reply-word { from { opacity: 0; filter: blur(6px); color: hsl(var(--foreground)); } to { opacity: 1; filter: blur(0); } }
+@keyframes aio-reply-enter { from { opacity: 0; transform: translateY(16px) scale(.94); } }
 @keyframes aio-reply-shine { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (forced-colors: active) { .aio-thinking-text { background: none; -webkit-text-fill-color: currentColor; animation: none; } }
