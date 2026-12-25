@@ -261,6 +261,17 @@ export function AIChat({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const [input, setInput] = useState("");
+  useEffect(() => {
+    // Ctrl or Command + / jumps to the message box.
+    const focusComposer = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "/" && inputRef.current) {
+        event.preventDefault();
+        inputRef.current.focus();
+      }
+    };
+    window.addEventListener("keydown", focusComposer);
+    return () => window.removeEventListener("keydown", focusComposer);
+  }, []);
 
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   useEffect(() => {
@@ -1855,6 +1866,14 @@ export function AIChat({
                           : "Your reply…"
                       }
                     />
+                    {input.length > 4000 && <span className="aio-count" aria-live="polite">{5000 - input.length} left</span>}
+                    {messages.length > 0 && <button type="button" className="aio-composer-tool" aria-label="Download chat" title="Download chat" disabled={loading} onClick={() => {
+                      const text = messages.map(message => `${message.role === "user" ? "You" : "AIO"}:\n${message.content}`).join("\n\n");
+                      const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+                      const link = document.createElement("a");
+                      link.href = url; link.download = "aio-chat.txt"; link.click();
+                      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    }}><Download size={18} aria-hidden="true"/></button>}
                     <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild><button type="button" className="aio-composer-tool aio-emoji-trigger" aria-label="Open emoji picker" disabled={loading}><Smile size={20}/></button></DropdownMenuTrigger>
                       <DropdownMenuContent side="top" align="end" className={`aio-chat-menu aio-emoji-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`} onCloseAutoFocus={event => { event.preventDefault(); inputRef.current?.focus(); }}>

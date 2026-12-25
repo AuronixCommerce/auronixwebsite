@@ -52,3 +52,13 @@
 @keyframes snz-orbit{to{transform:rotate(1turn)}}
 @keyframes snz-breathe{50%{transform:scale(.86)}}
 @keyframes snz-scan{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+
+/* Thinking shimmer and extra motion */
+.aio-count{align-self:center;font-size:11px;opacity:.65;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){
+.aio-window .aio-thinking-text{background:linear-gradient(90deg,#8d8d8a 30%,#fff 50%,#8d8d8a 70%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aio-sweep 1.4s linear infinite}
+.aio-window .aio-composer-tool{transition:transform .25s}
+.aio-window .aio-composer-tool:hover:not(:disabled){transform:translateY(-2px) scale(1.08)}
+.aio-window .aio-source-list a{transition:transform .25s}
+.aio-window .aio-source-list a:hover{transform:translateX(4px)}
+}
