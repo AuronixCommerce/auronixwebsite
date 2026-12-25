@@ -20,3 +20,20 @@
 @media(max-width:760px){.spatial-story-grid{grid-template-columns:1fr;gap:14px}.spatial-story-card>div:last-child{padding:22px 18px}.spatial-story-card h3{font-size:21px}.spatial-story-icon{margin:22px 0 0 20px}.spatial-story-card>div>span{margin-top:16px}}
 @media(prefers-reduced-motion:reduce){.spatial-poster{transition:none}:is(.ax-capability,.ax-stat-card,.ac-feature,.dev-benefits>article){transform:none!important;transition:none!important}}
 @media(forced-colors:active){.spatial-stage{background:Canvas;color:CanvasText;border:1px solid CanvasText}.spatial-drawing{display:none}.spatial-poster{opacity:1!important}}
+
+/* Smoother entrance for every 3D scene */
+@media(prefers-reduced-motion:no-preference){
+.spatial-drawing>svg{animation:spatial-enter .9s cubic-bezier(.2,.85,.2,1) both}
+.spatial-scene-labels span{animation:spatial-enter .6s both}
+.spatial-scene-labels span:nth-child(2){animation-delay:.18s}
+.spatial-scene-labels span:nth-child(3){animation-delay:.36s}
+}
+@keyframes spatial-enter{from{opacity:0;transform:translateY(14px) scale(.96)}}
+
+/* The label of the step now running */
+.spatial-scene-labels span{transition:color .35s,opacity .35s;opacity:.5}
+.spatial-stage:not([data-step]) .spatial-scene-labels span{opacity:1}
+.spatial-stage[data-step="0"] .spatial-scene-labels span:nth-child(1),
+.spatial-stage[data-step="1"] .spatial-scene-labels span:nth-child(2),
+.spatial-stage[data-step="2"] .spatial-scene-labels span:nth-child(3),
+.spatial-stage[data-step="3"] .spatial-scene-labels span:nth-child(4){opacity:1;font-weight:700;color:var(--scene-accent)}

@@ -1,3 +1,4 @@
+import type {SceneActor} from '@/lib/spatial/blueprints';
 import * as T from 'three';
 import {sceneCycle,easeMotion,motionWindow,shipmentFrame,packetFrame} from '@/lib/spatial/motion';
 import type {BusinessObject,PageScene} from '@/lib/spatial/blueprints';
@@ -55,7 +56,7 @@ export function businessWorld(brief:PageScene,dark:boolean){
     box(g,0,.77,0,1.2,1.53,.12,paper);box(g,0,1.34,.08,1.2,.3,.06,accent);
     for(let i=0;i<9;i++)box(g,-.35+(i%3)*.35,1.02-Math.floor(i/3)*.3,.08,.18,.15,.025,pale);
     const selected=box(g,0,.72,.105,.19,.16,.028,accent);selected.name='calendar-selection';
-    tick(t=>{const day=Math.floor(sceneCycle(t,9)*9);selected.position.x=-.35+(day%3)*.35;selected.position.y=1.02-Math.floor(day/3)*.3;});
+    tick(t=>{const step=sceneCycle(t,9)*9,day=Math.floor(step),next=(day+1)%9,u=easeMotion(Math.max(0,(step-day-.7)/.3));const x=(d:number)=>-.35+(d%3)*.35,y=(d:number)=>1.02-Math.floor(d/3)*.3;selected.position.x=x(day)+(x(next)-x(day))*u;selected.position.y=y(day)+(y(next)-y(day))*u;});
     for(const x of [-.35,.35])box(g,x,1.52,0,.06,.24,.15,ink);break;}
    case 'clock':{
     const dial=cylinder(g,0,.61,0,.57,.57,.12,paper,24);dial.rotation.x=Math.PI/2;
@@ -83,7 +84,7 @@ export function businessWorld(brief:PageScene,dark:boolean){
    case 'chart':{
     const bars:T.Mesh[]=[];
     for(let i=0;i<4;i++){const h=[.42,.83,.64,1.26][i],bar=box(g,-.57+i*.38,h/2,0,.23,h,.38,i===3?accent:pale);bar.userData.height=h;bars.push(bar);}
-    tick(t=>bars.forEach((bar,i)=>{const progress=sceneCycle(t,7,i*.08);bar.scale.y=.2+.8*easeMotion(Math.min(progress*3,1));bar.position.y=bar.userData.height*bar.scale.y/2;}));
+    tick(t=>bars.forEach((bar,i)=>{const progress=motionWindow(sceneCycle(t,7,i*.08),.05,.92,.2);bar.scale.y=.2+.8*progress;bar.position.y=bar.userData.height*bar.scale.y/2;}));
     line(g,[[-.68,.67,.23],[-.22,1.03,.23],[.16,.88,.23],[.65,1.5,.23]]);break;}
    case 'bell':
     cylinder(g,0,.64,0,.23,.5,.7,accent);cylinder(g,0,.28,0,.57,.57,.08,ink);ball(g,0,.14,0,.11,pale);ball(g,0,1.04,0,.08,ink);break;
@@ -97,7 +98,7 @@ export function businessWorld(brief:PageScene,dark:boolean){
     const points=[[-.7,.9,0],[-.28,1.43,-.3],[.45,1.2,.1],[.72,.55,0],[0,.22,.35],[-.53,.35,-.2]];
     points.forEach((p,i)=>{line(g,[p,points[(i+1)%points.length]]);line(g,[p,points[(i+3)%points.length]]);ball(g,p[0],p[1],p[2],i===2?.18:.1,i%2?accent:ink);});
     const signal=ball(g,0,0,0,.12,paper);signal.name='network-signal';
-    tick(t=>{const progress=sceneCycle(t,4)*points.length,index=Math.floor(progress),a=points[index],b=points[(index+1)%points.length],u=progress-index;signal.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);});break;}
+    tick(t=>{const progress=sceneCycle(t,4)*points.length,index=Math.floor(progress),a=points[index],b=points[(index+1)%points.length],u=easeMotion(progress-index);signal.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);});break;}
    case 'plane':
     shape(g,[[-.7,.26],[.75,.8],[-.14,-.12],[0,.42]],.025,accent);line(g,[[-.7,.26,.04],[0,.42,.04],[.75,.8,.04]]);g.rotation.x=-.15;break;
    case 'lock':{
@@ -113,7 +114,7 @@ export function businessWorld(brief:PageScene,dark:boolean){
   }
   if(['document','receipt','catalog','browser','code'].includes(type)){
    const scanner=box(g,0,.3,type==='catalog'?.17:.115,type==='browser'?1.1:.76,.035,.018,accent);scanner.name='document-scan';
-   tick(t=>{scanner.position.y=.32+easeMotion(sceneCycle(t,5))*.76;});
+   tick(t=>{scanner.position.y=.32+(.5-.5*Math.cos(t*1.25))*.76;});
   }
   if(type==='monitor'){
    const progress=box(g,-.48,.54,.1,1,.035,.025,accent);progress.name='video-timeline';tick(t=>{const u=sceneCycle(t,7);progress.scale.x=Math.max(.02,u);progress.position.x=-.52+.5*u;});
@@ -156,6 +157,11 @@ export function businessWorld(brief:PageScene,dark:boolean){
  const floorDashes=root.children.filter(o=>o instanceof T.Mesh&&o!==base&&o.position.y===.01);
  scene.add(new T.AmbientLight('#ffffff',.65));const light=new T.DirectionalLight('#ffffff',.7);light.position.set(-3,7,6);scene.add(light);
  const camera=new T.OrthographicCamera(-3.5,3.5,2.3,-2.3,.1,40);camera.position.set(6.8,4.6,8.5);camera.lookAt(0,.65,0);
+ // Story order: left to right, one step at a time, with a token handing work on.
+ const order=[...actors].sort((a,b)=>a.actor.x-b.actor.x);
+ const journey=brief.id==='commerce-journey';
+ const token=ball(root,0,0,0,.09,accent);token.name='story-token';token.visible=false;
+ const STEP=3.2;
  let disposed=false;
  return {scene,camera,root,
   animate(seconds:number,pointerX=0,pointerY=0,intensity=1){
@@ -163,9 +169,23 @@ export function businessWorld(brief:PageScene,dark:boolean){
    for(const {object,actor} of actors){object.position.set(actor.x,actor.y,actor.z);object.rotation.z=0;object.scale.setScalar(actor.scale);object.visible=true;
     if(brief.id==='commerce-journey'&&actor.object==='parcel'){const parcel=shipmentFrame(time);object.position.set(parcel.x,.025,parcel.z);object.scale.setScalar(actor.scale*parcel.scale);object.visible=parcel.scale>.01;}
    }
-   for(const item of ticks)item.run(time+Number(item.owner.userData.phase||0));
+   const count=order.length;
+   const index=journey?(sceneCycle(time,10)<.32?0:sceneCycle(time,10)<.7?1:2):Math.floor(time/STEP)%count;
+   const local=((time%STEP)+STEP)%STEP;
+   const current=order[Math.min(index,count-1)];
+   if(!journey&&count>1){
+    const previous=order[(index+count-1)%count];
+    const travel=easeMotion(local/.9),grow=easeMotion(local/.45)*easeMotion((STEP-local)/.45);
+    for(const {object,actor} of order){const on=object===current.object?grow:0;object.scale.setScalar(actor.scale*(.92+.18*on));object.position.y=actor.y+.14*on;}
+    const top=(a:SceneActor)=>a.y+1.75*a.scale;
+    const a=previous.actor,b=current.actor,u=index===0?1:travel;
+    token.visible=true;token.position.set(a.x+(b.x-a.x)*u,top(a)+(top(b)-top(a))*u+Math.sin(u*Math.PI)*.45,a.z+(b.z-a.z)*u);
+   }
+   // Only the active step works; the others wait in a finished pose.
+   for(const item of ticks){const owned=order.some(a=>a.object===item.owner);item.run(journey||count<2||!owned?time+Number(item.owner.userData.phase||0):item.owner===current.object?local*2:STEP);}
    packets.forEach((packet,i)=>{const p=packetFrame(time,i);packet.position.x=p.x;packet.scale.setScalar(p.scale);packet.visible=p.scale>.01;});
    if(brief.actors.some(a=>a.object==='truck'))floorDashes.forEach((dash,i)=>{dash.position.x=-1.9+((i*.41-time*.35)%4.1+4.1)%4.1;});
+   return Math.min(brief.labels.length-1,Math.floor(Math.min(index,count-1)*brief.labels.length/count));
   },
   dispose(){if(disposed)return;disposed=true;geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());scene.clear();},
  };
