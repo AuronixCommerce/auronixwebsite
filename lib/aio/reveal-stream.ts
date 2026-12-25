@@ -16,7 +16,7 @@ export async function* revealAioWords(events: AsyncIterable<AioStreamEvent>, sig
     });
   };
   async function* flush(final: boolean): AsyncGenerator<AioStreamEvent> {
-    const pieces = pending.match(/\S+\s+|^\s+/gu) || [];
+    const pieces: string[] = pending.match(/\S+\s+|^\s+/gu) || [];
     const consumed = pieces.join('').length;
     if (final && consumed < pending.length) pieces.push(pending.slice(consumed));
     pending = final ? '' : pending.slice(consumed);
