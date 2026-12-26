@@ -16,17 +16,34 @@ export function normalizeWebResults(value:unknown):AioSource[]{
  }
  return sources;
 }
+/** Best matches first, at most two pages per site, ids renumbered to match citations. */
+export function rankWebResults(query:string,sources:AioSource[]):AioSource[]{
+ const clean=(text='')=>text.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/\s+/g,' ').trim();
+ const terms=Array.from(new Set(query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]));
+ const perHost=new Map<string,number>();
+ return sources.map((source,rank)=>{
+  const title=clean(source.title),excerpt=clean(source.excerpt);
+  const score=terms.reduce((sum,term)=>sum+(title.toLowerCase().includes(term)?3:0)+(excerpt.toLowerCase().includes(term)?1:0),0)+(excerpt?2:0)-rank*.5;
+  return {source:{...source,title,excerpt},score};
+ }).sort((a,b)=>b.score-a.score).map(item=>item.source).filter(source=>{
+  const host=new URL(source.url!).hostname.replace(/^www\./,''),count=perHost.get(host)||0;
+  perHost.set(host,count+1);return count<2;
+ }).map((source,index)=>({...source,id:`web:${index+1}`}));
+}
 export async function searchSnuzeiiii(query:string,signal:AbortSignal,fetcher:typeof fetch=fetch){
  if(containsPrivateSearchData(query))throw Error('Private search query');
  const controller=new AbortController(),stop=()=>controller.abort();if(signal.aborted)controller.abort();signal.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,10000);
  try{
   const url=new URL('/api/search',SNUZEIIII_SEARCH_URL);url.search=new URLSearchParams({q:webSearchQuery(query),type:'web',page:'1',safe:'strict'}).toString();
-  const response=await fetcher(url,{signal:controller.signal,cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
+  const request=()=>fetcher(url,{signal:controller.signal,cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
+  // One more try for a dropped connection or a server error.
+  let response=await request().catch(error=>{if(controller.signal.aborted)throw error;return null;});
+  if(!response||response.status>=500)response=await request();
   if(!response.ok||!response.body)throw Error('Search unavailable');
   const reader=response.body.getReader(),chunks:Uint8Array[]=[];let size=0;
   try{while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>300000)throw Error('Search response too large');chunks.push(part.value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
   const bytes=new Uint8Array(size);let offset=0;for(const part of chunks){bytes.set(part,offset);offset+=part.length;}
-  return normalizeWebResults(JSON.parse(new TextDecoder().decode(bytes)));
+  return rankWebResults(query,normalizeWebResults(JSON.parse(new TextDecoder().decode(bytes))));
  }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
 }
 export function webEvidence(sources:AioSource[]){return JSON.stringify(sources.map((source,index)=>({citation:index+1,title:source.title,url:source.url,snippet:source.excerpt})));}

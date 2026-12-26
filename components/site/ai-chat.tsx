@@ -1,4 +1,5 @@
 "use client";
+import { AioThemeToggle } from "./aio-theme-toggle";
 import { revealAioWords } from '@/lib/aio/reveal-stream';
 import {AioModelPicker} from './aio-model-picker';
 import {AioFileCard} from './aio-file-card';
@@ -1255,6 +1256,7 @@ export function AIChat({
                 </div>
               </div>
               <div className="aio-header-tools">
+                <AioThemeToggle />
                 <DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild>
                     <button type="button" aria-label="Open chat menu" title="Chat menu"><MoreHorizontal size={19}/></button>

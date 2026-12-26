@@ -34,7 +34,8 @@ export function AIOWebSearchActivity({event,sources}:{event?:Extract<AioStreamEv
    <div><strong>{phase==='searching'?'Searching with Snuzeiiii…':phase==='failed'?'Snuzeiiii search unavailable':websites.length?'Snuzeiiii search results retrieved':'Snuzeiiii returned no results'}</strong>{event?.query&&<small>{event.query}</small>}</div>
    {!!websites.length&&<span className="snz-count">{websites.length} {websites.length===1?'site':'sites'}</span>}
   </div>
-  {phase==='searching'&&<span className="snz-beam" aria-hidden="true"/>}
+  {phase!=='failed'&&<ol className="snz-steps" aria-hidden="true">{['Search','Sources','Answer'].map((label,i)=><li key={label} data-on={i<=(phase==='searching'?0:2)}>{label}</li>)}</ol>}
+  {phase==='searching'&&<><span className="snz-skeleton" aria-hidden="true"><i/><i/><i/></span><span className="snz-beam" aria-hidden="true"/></>}
   {!!websites.length&&<ul className="snz-sites" aria-label="Websites found">{websites.slice(0,6).map((source,i)=><li key={source.id} title={source.title} style={{animationDelay:`${i*90}ms`}}><WebSiteIcon url={source.url}/>{host(source.url)}</li>)}</ul>}
  </div>;
 }

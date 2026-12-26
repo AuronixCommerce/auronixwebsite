@@ -3,7 +3,7 @@ import type { AioStreamEvent } from './types';
 /** Preserve SSE order and exact text, but reveal complete words rather than arbitrary chunks. */
 export async function* revealAioWords(events: AsyncIterable<AioStreamEvent>, signal: AbortSignal, interval = 55): AsyncGenerator<AioStreamEvent> {
   const reduced = typeof window !== 'undefined' && (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.acReduceMotion === 'true');
-  if (reduced) { for await (const event of events) { yield event; } return; }
+  if (reduced) { for await (const event of events) yield event; return; }
   let pending = '';
   let last = 0;
   const wait = async (ms: number) => {
