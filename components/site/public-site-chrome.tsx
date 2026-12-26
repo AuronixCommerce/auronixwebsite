@@ -1,5 +1,6 @@
 ﻿'use client';
 import { SiteTools } from '@/components/partner/site-tools';
+import { SiteIntelligence } from './site-intelligence';
 
 import {
   usePathname,
@@ -62,6 +63,7 @@ export function PublicSiteChrome({
 
       <main id="main-content" tabIndex={-1} className="ac-shell">
         <AioLaunchStrip />
+        <SiteIntelligence />
         {children}
       </main>
 
