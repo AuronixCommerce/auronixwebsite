@@ -18,7 +18,7 @@
 .ai-site-orbit{position:relative;display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:15px;background:radial-gradient(circle at 28% 10%,hsl(var(--primary)/.12),hsl(var(--secondary)));border:1px solid var(--ai-line);box-shadow:0 0 28px -12px hsl(var(--primary)/.15);isolation:isolate}
 .ai-site-featured .ai-site-orbit{width:60px;height:60px;border-radius:18px}
 .ai-site-orbit .ax-mark,.ai-site-answer-brand .ax-mark{width:58%;height:58%;filter:none}
-.ai-site-orbit>span{position:absolute;inset:-4px;border-radius:inherit;border:1px solid var(--ai-line);z-index:-1}
+.ai-site-orbit>span:not(.ax-mark){position:absolute;inset:-4px;border-radius:inherit;border:1px solid var(--ai-line);z-index:-1}
 .ai-site-toggle{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;padding:0 14px;border:1px solid var(--ai-edge);background:hsl(var(--card)/.7);color:var(--ai-ink);border-radius:12px;font-size:13px;font-weight:550;transition:background .2s,border-color .2s}
 .ai-site-toggle:hover{background:var(--ai-wash);border-color:hsl(var(--border-strong))}
 .ai-site-toggle svg{transition:transform .3s cubic-bezier(.2,.8,.2,1)}.ai-site-chevron-open{transform:rotate(180deg)}
@@ -77,7 +77,7 @@
 @media(prefers-reduced-motion:no-preference){
 .ai-site-content,.ai-site-response{animation:ai-site-enter .45s cubic-bezier(.2,.8,.2,1) both}
 .ai-site-tools button{animation:ai-site-enter .5s cubic-bezier(.2,.8,.2,1) both}
-.ai-site-orbit>span{animation:ai-site-orbit 3.8s ease-in-out infinite}
+.ai-site-orbit>span:not(.ax-mark){animation:ai-site-orbit 3.8s ease-in-out infinite}
 .ai-site-wait span{animation:ai-site-shimmer 1.7s linear infinite}
 .ai-site-status i,.ai-site-caret{animation:ai-site-pulse 1.5s ease-in-out infinite}
 }
