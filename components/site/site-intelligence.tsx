@@ -185,7 +185,7 @@ function IntelligencePanel({ profile, pathname, featured }: { profile: PageProfi
     openAio(question ? 'Help me follow up on this question: ' + question : 'Help me understand the Auronix ' + profile.title + ' page.', answer.slice(0, 3500) || undefined);
   }
 
-  return <section className={'ai-site-assistant' + (featured ? ' ai-site-featured' : '')} data-site-intelligence data-no-selection-actions aria-label={'AIO assistant for ' + profile.title}>
+  return <section className={'ai-site-assistant' + (featured ? ' ai-site-featured ax-wrap' : pathname.startsWith('/aio') || pathname === '/snuzeiiii' ? ' ax-wrap' : ' ac-container')} data-site-intelligence data-no-selection-actions aria-label={'AIO assistant for ' + profile.title}>
     <div className="ai-site-shell">
       <div className="ai-site-atmosphere" aria-hidden="true"><i/><i/><i/></div>
       <header className="ai-site-heading">

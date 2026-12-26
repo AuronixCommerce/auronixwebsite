@@ -36,11 +36,6 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 
 import {
   ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Compass,
-  LifeBuoy,
-  Sparkles,
   History,
   MoreHorizontal,
   Volume2,
@@ -1230,10 +1225,10 @@ export function AIChat({
             initial={
               presentation === "page"
                 ? false
-                : { opacity: 0, y: 18, scale: 0.94 }
+                : { opacity: 0, y: 40, scale: 0.6 }
             }
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 18, scale: 0.94 }}
+            exit={{ opacity: 0, y: 40, scale: 0.6 }}
             transition={
               reducedMotion
                 ? { duration: 0 }
@@ -1257,7 +1252,7 @@ export function AIChat({
                 <AuronixMark />
                 <div>
                   <strong>AIO Assistant</strong>
-                  <small><span className="aio-agent-status" aria-hidden="true"/>Auronix Intelligence</small>
+                  <small><span className="aio-agent-status" aria-hidden="true"/>AI assistant</small>
                 </div>
               </div>
               <div className="aio-header-tools">
@@ -1273,7 +1268,6 @@ export function AIChat({
                       if(transcriptSent){setTranscriptSent(false);setTranscriptNotice('');}
                       setTranscriptOpen(value => !value);setSettingsOpen(false);
                     }}><Mail size={17}/>Send transcript</DropdownMenuItem>
-                    <DropdownMenuItem asChild><Link href="/support"><LifeBuoy size={16}/>Support center</Link></DropdownMenuItem>
                     <DropdownMenuCheckboxItem checked={preferences.sounds} onCheckedChange={value=>preference('sounds',value===true)}><Volume2 size={16}/>Sounds</DropdownMenuCheckboxItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -1523,19 +1517,14 @@ export function AIChat({
                   }}
                 >
                   {!messages.length && !visibleAnswer && !error && (
-                    <div className="aio-welcome aio-intelligent-welcome">
-                      <div className="aio-welcome-orbit" aria-hidden="true"><i/><i/><AuronixMark/></div>
-                      <h2>How can I help you today?</h2>
-                      <p>Find answers, explore Auronix, or get help with your next step.</p>
+                    <div className="aio-welcome">
                       <div className="aio-starters" aria-label="Suggested questions">
                         {[
-                          { icon: Compass, title: 'Explore Auronix', detail: 'Discover how we work', question: 'What does Auronix Commerce do?' },
-                          { icon: BookOpen, title: 'Become a supplier', detail: 'Prepare for your next step', question: 'How can I become a supplier?' },
-                          { icon: Sparkles, title: 'Discover AIO', detail: 'Explore intelligence and search', question: 'What can AIO help me with?' },
-                          { icon: LifeBuoy, title: 'Get support', detail: 'Find help and guidance', question: 'How can I get support?' },
-                        ].map(({icon: Icon,title,detail,question}) => <button type="button" key={question} onClick={() => askQuick(question)} disabled={!localMemoryReady}><span className="aio-starter-icon"><Icon size={19}/></span><span><strong>{title}</strong><small>{detail}</small></span><ArrowUpRight className="aio-starter-arrow" size={15}/></button>)}
+                          'What does Auronix Commerce do?',
+                          'How can I become a supplier?',
+                          'How can I get support?',
+                        ].map(question => <button type="button" key={question} onClick={() => askQuick(question)}>{question}</button>)}
                       </div>
-                      <div className="aio-welcome-support"><Link href="/support"><LifeBuoy size={15}/>Visit support center<ArrowUpRight size={13}/></Link></div>
                     </div>
                   )}
                   <div className="aio-message-list">

@@ -40,7 +40,22 @@ test('public supplier page opens contextual actions and account page has no inli
 
 test('chat welcome has useful actions and original composer', async ({ page }) => {
   await page.goto('/aio/chat', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'How can I help you today?' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Explore Auronix/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'What does Auronix Commerce do?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'How can I become a supplier?' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Your message' })).toBeVisible();
 });
+
+for (const width of [390, 768, 1280]) {
+  test(`homepage AI follows the original content rails at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const assistant = page.locator('.ai-site-shell');
+    await expect(assistant).toBeVisible();
+    const [a, hero] = await Promise.all([assistant.boundingBox(), page.locator('.ax-hero-grid').boundingBox()]);
+    expect(a).not.toBeNull();
+    expect(hero).not.toBeNull();
+    expect(Math.abs(a!.x - hero!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(a!.width - hero!.width)).toBeLessThanOrEqual(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  });
+}
