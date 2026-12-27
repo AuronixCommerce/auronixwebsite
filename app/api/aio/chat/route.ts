@@ -45,6 +45,7 @@ import {
   knowledgeToSource,
   retrieveAioKnowledge,
 } from "@/lib/aio/retrieval";
+import { groundContactReply, shouldGroundContactAdvice } from "@/lib/aio/contact-knowledge";
 import { routeAioQuery } from "@/lib/aio/router";
 import { buildAioSystemPrompt } from "@/lib/aio/system-prompt";
 import type {
@@ -446,6 +447,7 @@ export async function POST(request: Request) {
       ? (settings.aioTone as "professional" | "friendly" | "direct")
       : "professional");
   const decision = routeAioQuery(latestUserMessage, messages, pathname);
+  const contactAdvice = !fileFormat && shouldGroundContactAdvice(decision.retrievalQuery);
   const configuredResponseTokens = safeNumber(
     settings.aioMaxResponseTokens,
     2400,
@@ -489,7 +491,7 @@ export async function POST(request: Request) {
   const evidence = ranked.map((entry) => entry.record);
   const sources = evidence.map(knowledgeToSource);
   const actions = buildAioActions(decision, sources);
-  const memoryMatch = isDeveloperTopic(decision.retrievalQuery) || isEcosystemTopic(decision.retrievalQuery) || decision.intent === 'account' || /\b(?:auronixdirect|amazon store|amazon storefront)\b/i.test(latestUserMessage)
+  const memoryMatch = contactAdvice || isDeveloperTopic(decision.retrievalQuery) || isEcosystemTopic(decision.retrievalQuery) || decision.intent === 'account' || /\b(?:auronixdirect|amazon store|amazon storefront)\b/i.test(latestUserMessage)
     ? null : findPremadeAnswer(latestUserMessage);
 
   if (!webPreview && memoryMatch && !consideredMode && !decision.continuation && replyLength !== "detailed") {
@@ -664,7 +666,7 @@ export async function POST(request: Request) {
         if (part.finishReason === "length") truncated = true;
         fullText += part.token;
         if(fileFormat&&fullText.length>90000)throw new AioFileError('The file content is too large. Ask for a smaller document.','FILE_TOO_LARGE');
-        if(!fileFormat)send({ type: "token", token: part.token });
+        if(!fileFormat && !contactAdvice)send({ type: "token", token: part.token });
       }
 
       break;
@@ -699,6 +701,8 @@ export async function POST(request: Request) {
         send({type:'token',token:fullText});
       }
       if(useWebSearch&&!fileFormat)fullText=linkWebCitations(fullText,sources);
+      // Keep contact answers whole until verified so an unsupported address is not streamed.
+      if(contactAdvice){fullText=groundContactReply(fullText);send({type:"token",token:fullText});}
       await finishHistory(send,fullText,providerModel,sources);
       send({
         type: "message_complete",

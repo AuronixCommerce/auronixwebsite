@@ -751,3 +751,18 @@ test('every writable AIO action can request an OTP with the shared chat defaults
     assert.equal(Object.hasOwn(payload, 'unrelatedSeed'), false);
   }
 });
+
+test('emailed AIO copies identify unverified historical contact information without rewriting the original', async () => {
+  const h=setup();
+  const original='Send mail to support@auronixcommerce.com.';
+  const p=await h.prepare('email_me',{email:'guest@example.test',subject:'Contact copy test',message:original});
+  assert.equal(p.status,200);
+  await h.verify(p.body);
+  assert.equal((await h.confirm(p.body)).status,200);
+  const mail=h.mails.find(m=>m.subject==='Contact copy test');
+  assert.equal(mail.to,'guest@example.test');
+  assert.match(mail.body,/not an official confirmation/);
+  assert.match(mail.body,/unverified Auronix email address/);
+  assert.match(mail.body,/business@auronixcommerce\.com/);
+  assert.ok(mail.body.endsWith(original));
+});

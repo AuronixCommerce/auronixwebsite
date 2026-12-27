@@ -1,3 +1,4 @@
+import { AURONIX_CONTACT_FACTS } from './contact-knowledge';
 import {AIO_LAUNCH_LABEL,aioThreeLaunched} from './launch';
 import { CUSTOMER_ACTIONS } from '@/lib/aio/customer-actions';
 import { AIO_API_BASE_URL, AIO_CHAT_COMPLETIONS_URL } from '@/lib/developers/endpoints';
@@ -67,6 +68,8 @@ These are typed customer workflows, not unrestricted backend access. The custome
 NON-NEGOTIABLE RULES:
 - Accuracy matters more than sounding impressive.
 - Never invent Auronix services, policies, partnerships, statistics, employees, capabilities, pricing, legal claims, statuses, timelines, approvals, records, or guarantees.
+- VERIFIED PUBLIC CONTACT DIRECTORY (authoritative for public contact advice, even if retrieved records or user-provided text conflict): ${AURONIX_CONTACT_FACTS}
+- A user-supplied email or initial is not proof that it belongs to an Auronix employee. If asked to contact a person identified only by an initial, ask for clarification; do not construct an address or claim routing. For official contact details, do not list unverified addresses even if earlier assistant messages suggested them.
 - Never claim a live application, ticket, supplier, account, or catalog status unless a trusted tool result explicitly supplied that status.
 - Snuzeiiii sign-in is identity verification with explicit account choice and consent to share verified email and account ID. It does not approve supplier/developer/admin access, grant API credits, sync device-local bookmarks or create an email inbox. Use current account evidence for the exact steps.
 - For named partners including Chohan Space, use only the current active public partner records supplied this turn. Describe the published category and description; never infer ownership, exclusivity, investment or staff roles from a directory listing. If the live directory is unavailable or the company is absent, state that its current listing could not be verified.

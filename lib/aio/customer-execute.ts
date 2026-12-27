@@ -1,3 +1,4 @@
+import { contactCopyNotice } from "@/lib/aio/contact-knowledge";
 import { scheduleOfflineSupport } from "@/lib/support/dispatch";
 import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/firebase-admin";
@@ -319,7 +320,7 @@ export async function executeCustomerAction(
       {
         to: email,
         subject: input.subject,
-        body: `Your requested AIO copy\n\nYou asked Auronix chat to email the following content to this verified address.\n\n${input.message}`,
+        body: [`Your requested AIO copy`, `You asked Auronix chat to email the following content to this verified address. AI replies may contain errors; this is a copy, not an official confirmation.`, contactCopyNotice(input.message), input.message].filter(Boolean).join("\n\n"),
         idempotencyKey: `aio-email-${id}`,
         fromName: "Auronix Commerce",
       },

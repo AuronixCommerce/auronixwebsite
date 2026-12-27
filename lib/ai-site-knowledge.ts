@@ -249,7 +249,7 @@ export const AURONIX_SITE_KNOWLEDGE: SiteKnowledgeEntry[] = [
     title: 'Contact Auronix Commerce LLC',
     visibility: 'public',
     summary:
-      'Business contact page for supplier inquiries, partnerships, seller inquiries, general business questions, and support.',
+      'Business contact page for supplier inquiries, partnerships, seller inquiries and general business questions. The published contact email is business@auronixcommerce.com. The official support form is https://auronixcommerce.com/support/contact. Do not infer a personal mailbox or guarantee routing to a named person.',
     topics: [
       'contact',
       'support',
@@ -274,7 +274,7 @@ export const AURONIX_SITE_KNOWLEDGE: SiteKnowledgeEntry[] = [
     title: 'Support',
     visibility: 'public',
     summary:
-      'Public support area for FAQs, contact support, general help, and guidance for sellers and suppliers.',
+      'Public support area for FAQs, general help, and guidance for sellers and suppliers. Submit a support request through https://auronixcommerce.com/support/contact; the published general business email is business@auronixcommerce.com. No separate support mailbox is verified.',
     topics: [
       'support',
       'help',
