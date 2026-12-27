@@ -1,35 +1,55 @@
-import { SiteIntelligence } from '@/components/site/site-intelligence';
-import { SnuzeiiiiPromo } from '@/components/site/snuzeiiii-promo';
-import { SpatialStage } from '@/components/site/spatial-stage';
-import { AioNextPreview } from "@/components/site/aio-next";
 import Link from 'next/link';
+import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
 import { AmazonLink } from '@/components/site/amazon-link';
-import { AioTryButton } from '@/components/site/aio-try-button';
-import { AuronixMark } from '@/components/site/auronix-mark';
-import { ArrowRight, ArrowUpRight, Boxes, Check, CheckCheck, Factory, Globe2, Handshake, Layers3, PackageSearch, ShieldCheck, Store, Truck } from 'lucide-react';
-const capabilities = [
-  { number:'01', title:'Sourcing & procurement', text:'The right products start with the right relationships. We evaluate categories, suppliers, and commercial fit.', icon:PackageSearch, href:'/solutions' },
-  { number:'02', title:'Marketplace operations', text:'From catalog preparation to listing quality, we bring structure to the details that move commerce forward.', icon:Layers3, href:'/marketplace-expertise' },
-  { number:'03', title:'Supplier partnerships', text:'Clear communication, thoughtful evaluation, and a practical path to building a lasting business relationship.', icon:Handshake, href:'/supplier' },
-  { number:'04', title:'Distribution', text:'Coordinating products, inventory, and channels to get quality goods to the customers who need them.', icon:Truck, href:'/solutions' },
+import { SiteIntelligence } from '@/components/site/site-intelligence';
+
+const stages = [
+ ['Product sourcing','Share your catalog, wholesale pricing, minimum order quantities and any restrictions on where products can be sold. We review the fit for our U.S. retail channels.','/supplier','Send your catalog'],
+ ['Marketplace preparation','We check product identifiers, listing details and packaging requirements before planning an order.','/marketplace-expertise','Explore marketplace operations'],
+ ['Order fulfillment','Depending on the product and the order, we ship directly to customers or use Fulfillment by Amazon.','/our-process','See our process'],
+ ['Ongoing supply','We review stock levels, product performance and lead times to decide when to reorder.','/partners','Partner with us']
 ];
-export default function HomePage() {
-  return <div className="ax-home">
-    <section className="ax-hero"><div className="ax-wrap ax-hero-grid">
-      <div className="ax-hero-copy"><span className="ax-kicker"><i/> FLORIDA-BASED · U.S. MARKETPLACE OPERATIONS</span><h1>Wholesale sourcing.<br/>Marketplace execution.<br/><em>Built for the U.S. market.</em></h1><p>Auronix Commerce connects wholesale procurement, product evaluation, and Amazon.com marketplace operations—with a clear path for qualified supplier partners.</p><div className="ax-actions"><Link href="/supplier" className="ax-btn ax-btn-mint">Become a supplier <ArrowUpRight size={18}/></Link><Link href="/solutions" className="ax-text-link">Explore our capabilities <ArrowRight size={17}/></Link><Link href="/snuzeiiii" className="sn-home-shortcut"><img src="/snuzeiiii/mark.svg" width="22" height="22" alt=""/>Meet Snuzeiiii</Link></div><div className="ax-hero-foot"><Globe2 size={17}/><span>Florida, United States</span><span className="ax-dot-separator"/><span>Amazon.com · FBM / FBA fulfillment workflows</span></div></div>
-      <SpatialStage size="hero"/>
-    </div></section>
-    <SiteIntelligence featured/>
-    <SnuzeiiiiPromo/>
-    <section className="ax-amazon-feature ax-wrap"><div><span className="ax-kicker">OUR AMAZON STOREFRONT</span><h2>AuronixDirect. Now on Amazon.</h2><p>Explore products offered by AuronixDirect, directly on Amazon.</p></div><div><AmazonLink /><Link href="/amazon-store" className="ax-text-link">Explore our Amazon store <ArrowRight size={16}/></Link></div></section>
-    <section className="ax-wrap ax-section" aria-label="Operational facts"><div className="grid gap-4 md:grid-cols-3">{[{label:'U.S. business',value:'Florida LLC',detail:'Auronix Commerce LLC operates in the U.S. market.'},{label:'Marketplace channel',value:'Amazon.com',detail:'Explore the live AuronixDirect storefront.'},{label:'Partner access',value:'Supplier & seller portals',detail:'Applications, catalog workflows, and account tools.'}].map(x=><article key={x.label} className="rounded-2xl border border-border bg-card p-6"><span className="ax-kicker">{x.label}</span><h3 className="mt-3 text-xl font-semibold">{x.value}</h3><p className="mt-2 text-sm leading-6 text-foreground-muted">{x.detail}</p></article>)}</div></section>
-    <section className="ax-pathways"><div className="ax-wrap"><span>YOUR NEXT CONNECTION</span>{[{title:'Explore AuronixDirect on Amazon',href:'/amazon-store'},{title:'Work with Auronix',href:'/partners'},{title:'Partner portal',href:'/partner-portal'},{title:'Track an application',href:'/seller/application/track'}].map(x=><Link href={x.href} key={x.href}>{x.title}<ArrowUpRight size={17}/></Link>)}</div></section>
-    <div className="ax-wrap"><AioNextPreview compact /></div>
-    <section className="ax-wrap aio-site-promo"><div><span className="ax-kicker">AIO · THE AURONIX AI PLATFORM</span><h2>Commerce workflows, enhanced with AIO.</h2><p>Explore Auronix-developed chat, reference retrieval, and developer API tools built around supplier and marketplace questions. AIO uses externally hosted foundation models.</p></div><div><Link href="/aio" className="ax-text-link">Explore AIO Platform <ArrowUpRight size={16}/></Link><AioTryButton/></div></section>
-    <section className="ax-section ax-wrap" id="capabilities"><div className="ax-section-heading"><div><span className="ax-kicker">BUILT AROUND THE WHOLE JOURNEY</span><h2>From a promising product<br/>to its next opportunity.</h2></div><p>Commerce has a lot of moving parts.<br/>We make them work together.</p></div><div className="ax-capabilities">{capabilities.map(({number,title,text,icon:Icon,href})=><Link href={href} className="ax-capability" key={number}><div><Icon size={27} strokeWidth={1.5}/><span>{number}</span></div><h3>{title}</h3><p>{text}</p><span className="ax-capability-link">Explore capability <ArrowUpRight size={16}/></span></Link>)}</div></section>
-    <section className="ax-wrap spatial-story"><div className="ax-section-heading"><div><span className="ax-kicker">OPPORTUNITY IN EVERY DIRECTION</span><h2>A connected world.<br/>A considered approach.</h2></div><p>Explore the people, platforms, and tools that connect our commerce ecosystem.</p></div><div className="spatial-story-grid">{[{kind:'supply' as const,title:'Better partnerships.',text:'Build a relationship around the right products.',href:'/supplier'},{kind:'marketplace' as const,title:'More opportunity.',text:'Explore the AuronixDirect Amazon storefront.',href:'/amazon-store'},{kind:'intelligence' as const,title:'A clearer next step.',text:'Find answers and explore workflows with AIO.',href:'/aio'}].map(item=><Link href={item.href} key={item.kind} className="spatial-story-card"><span className="spatial-story-icon" aria-hidden="true">{item.kind==='supply'?<Handshake/>:item.kind==='marketplace'?<Store/>:<Layers3/>}</span><div><h3>{item.title}</h3><p>{item.text}</p><span>Explore <ArrowUpRight size={16}/></span></div></Link>)}</div></section>
-    <section className="ax-approach"><div className="ax-wrap ax-approach-grid"><div><span className="ax-kicker">A CLEAR PATH FORWARD</span><h2>Thoughtful at every step.<br/>Accountable all the way.</h2><p>Great partnerships need more than an introduction. Our process brings clarity to what happens next.</p><Link href="/our-process" className="ax-btn ax-btn-outline">Our approach <ArrowRight size={17}/></Link></div><ol>{[['Discover','Find the right fit.','Understand the category, opportunity, and demand.'],['Evaluate','Look beyond the surface.','Assess products, suppliers, and commercial terms.'],['Connect','Turn potential into a plan.','Prepare catalogs, align supply, and launch with purpose.'],['Optimize','Keep moving forward.','Review performance and improve what comes next.']].map(([title,heading,text],i)=><li key={title}><span>0{i+1}</span><div><small>{title}</small><h3>{heading}</h3><p>{text}</p></div><ArrowUpRight size={20}/></li>)}</ol></div></section>
-    <section className="ax-section ax-wrap ax-partnership"><div><span className="ax-kicker">THE WAY WE WORK</span><h2>Strong relationships.<br/>Shared ambition.</h2><p>We work with suppliers, distributors, manufacturers, wholesalers, and brands that value clear communication and sustainable growth.</p><Link href="/about" className="ax-text-link">Get to know Auronix <ArrowRight size={17}/></Link></div><div className="ax-principles">{[{icon:ShieldCheck,title:'Clarity from the start',text:'A structured process and straightforward communication.'},{icon:Handshake,title:'A long-term perspective',text:'Relationships built around mutual fit and shared goals.'},{icon:Layers3,title:'Discipline in the details',text:'Practical operations, from sourcing to marketplace readiness.'}].map(({icon:Icon,title,text})=><article key={title}><Icon size={23}/><div><h3>{title}</h3><p>{text}</p></div></article>)}</div></section>
-    <section className="ax-wrap ax-cta"><div><span className="ax-kicker">LET’S BUILD WHAT’S NEXT</span><h2>Your next opportunity<br/>starts with a conversation.</h2></div><div><p>Have a product, a catalog, or a partnership in mind?<br/>We’d like to hear from you.</p><Link href="/contact" className="ax-btn ax-btn-mint">Connect with Auronix <ArrowUpRight size={18}/></Link></div></section>
-  </div>;
+const network = [
+ ['Auronix Websites','Custom websites and online stores','https://websites.auronixcommerce.com'],
+ ['Clipmoss Studio','Short-form product video editing','https://clipmoss.auronixcommerce.com'],
+ ['Snuzeiiii','AI-assisted web search','/snuzeiiii'],
+ ['Auronix Intelligence','AI tools and chat','/aio']
+];
+
+export default function Home(){
+ return <div className="co-home">
+  <section className="co-cover">
+   <div className="co-sea" aria-hidden="true" />
+   <div className="co-wrap co-intro">
+    <div className="co-caption">Auronix Commerce LLC <i/> Florida, USA</div>
+    <h1><span>From supplier</span><span>to <em>storefront.</em></span></h1>
+    <p>We buy wholesale from brands and distributors and sell to customers across the United States through AuronixDirect.</p>
+    <div className="co-actions">
+     <Link href="/supplier" className="co-button">Become a supplier <ArrowUpRight/></Link>
+     <Link href="/solutions" className="co-button co-clear">Explore solutions <ArrowRight/></Link>
+    </div>
+   </div>
+   <nav aria-label="Quick links" className="co-strip co-wrap">
+    {[['Track application','/seller/application/track'],['Partner portal','/partner-portal'],['Amazon store','/amazon-store']].map(([title,href])=><Link key={title} href={href}>{title}<ArrowUpRight/></Link>)}
+   </nav>
+  </section>
+  <section className="co-wrap co-pair">
+    <div><div className="co-caption">Our process</div><h2>How we work<br/>with suppliers.</h2>
+     <Link className="co-link" href="/about">About Auronix <ArrowRight/></Link></div>
+    <div className="co-steps">{stages.map(([label,body,href,action],index)=><details key={label} open={index===0}>
+     <summary><small>0{index+1}</small>{label}<Plus/></summary>
+     <div><p>{body}</p><Link className="co-link" href={href}>{action}<ArrowRight/></Link></div>
+    </details>)}</div>
+  </section>
+  <section className="co-retail"><div className="co-wrap">
+    <div><div className="co-caption">Our retail storefront</div><h2>AuronixDirect</h2><p>Explore our current selection on Amazon US.</p></div>
+    <AmazonLink/>
+  </div></section>
+  <section className="co-wrap co-pair">
+   <div><div className="co-caption">Beyond retail</div><h2>Inside Auronix.</h2><p>Meet the studios and digital products we build alongside our commerce business.</p></div>
+   <div className="co-network">{network.map(([title,body,href])=><Link href={href} key={href}><span>{title}<small>{body}</small></span><ArrowUpRight/></Link>)}</div>
+  </section>
+  <SiteIntelligence featured/>
+  <section className="co-wrap co-end"><h2>Have a catalog to share?</h2><Link className="co-button" href="/contact">Contact our team <ArrowRight/></Link></section>
+ </div>
 }

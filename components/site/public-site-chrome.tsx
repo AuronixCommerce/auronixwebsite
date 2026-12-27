@@ -55,16 +55,17 @@ export function PublicSiteChrome({
     );
   }
 
+  const commerce = !/^\/(aio|snuzeiiii|seller|account|partner-portal|support|projects)(\/|$)/.test(pathname);
   return (
     <>
       <a className="ac-skip" href="#main-content">Skip to content</a>
       <Header />
       <SearchHost />
 
-      <main id="main-content" tabIndex={-1} className="ac-shell">
-        <AioLaunchStrip />
-        <SiteIntelligence />
+      <main id="main-content" tabIndex={-1} className={commerce ? "ac-shell commerce-shell" : "ac-shell"}>
+        {!commerce && <><AioLaunchStrip /><SiteIntelligence /></>}
         {children}
+        {commerce && pathname !== '/' && <SiteIntelligence />}
       </main>
 
       <Footer />
