@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+import { TradeRoutes } from './trade-routes';
 import Link from 'next/link';
 import { ArrowUpRight, ImageIcon, Orbit } from 'lucide-react';
 import { SpatialStage } from './spatial-stage';
@@ -22,7 +23,7 @@ export function ChapterArt(){
   const [diagram,toggle]=useState(false);
   return <div className="chapter-art" data-art={chapter.art}>
     <div className="chapter-frame">
-      {diagram ? <SpatialStage/> : <div className="chapter-print" aria-hidden="true"><span>{chapter.label}</span></div>}
+      {diagram ? <SpatialStage/> : <div className="chapter-print" aria-hidden="true"><TradeRoutes compact/><span>{chapter.label}</span></div>}
     </div>
     <div className="chapter-tools">
       <Link href={chapter.href===path?'/contact':chapter.href}>{chapter.href===path?'Contact Auronix':chapter.action} <ArrowUpRight size={16}/></Link>

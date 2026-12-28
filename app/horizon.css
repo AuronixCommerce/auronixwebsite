@@ -306,3 +306,142 @@ body .aio-support-panel.aio-window .aio-welcome .aio-starters>button:hover{backg
  body:has(.aio-workspace) .op-feedback-trigger{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;left:58px;padding:9px;width:36px;height:36px;justify-content:center}
  body:has(.aio-workspace) .op-feedback-trigger span{display:none}
 }
+
+/* Frosted navigation over the opening landscape */
+body .ax-header[data-home=true][data-scrolled=false]{
+ background:linear-gradient(110deg,#d9edff21,#d7e6ff0a 50%,#c1ddff20),#1023457d;
+ box-shadow:inset 0 1px 1px #ffffff33,0 12px 40px #02092326;
+ border-color:#ebf5ff40;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%)
+}
+body .ax-header[data-home=true][data-scrolled=false] .ax-nav :is(.ax-brand,.ax-brand small,.ax-sign-in,.ax-desktop-nav>a,.ax-desktop-nav>button,.ax-nav-actions>button,.sn-header-link span){color:white}
+body .ax-header[data-home=true][data-scrolled=false] .ax-nav .ax-signature-mark{filter:invert(1);mix-blend-mode:screen}
+body .ax-header[data-home=true][data-scrolled=false] .ax-nav .ax-header-apply{background:#eff5ff;color:#101a31}
+body .ax-header[data-home=true][data-scrolled=false] .ax-nav :is(.sn-header-link,.ax-nav-actions>button){background:#ffffff10;border-color:#ffffff29}
+body .ax-header[data-home=true][data-scrolled=false] .ax-nav :is(.ax-desktop-nav>a,.ax-desktop-nav>button,.ax-nav-actions>button):hover{background:#ffffff22}
+body .ax-header[data-home=true][data-scrolled=false] .ax-nav :focus-visible{outline:2px solid white;outline-offset:2px}
+.horizon .hz-intro .ax-kicker{padding:9px 16px;border-radius:40px;border:1px solid #f1f6ff38;background:linear-gradient(113deg,#ffffff16,#ffffff08);box-shadow:inset 0 1px #ffffff12}
+.hz-mist{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.hz-mist:before,.hz-mist:after{content:"";position:absolute;inset:-4%;background:radial-gradient(ellipse 30% 50% at 6% 45%,#a7d9ff30,transparent),radial-gradient(ellipse 38% 38% at 94% 50%,#96caff24,transparent)}
+.hz-mist:after{background:radial-gradient(ellipse 36% 7% at 6% 74%,#e4f5ff51,transparent),radial-gradient(ellipse 50% 9% at 87% 77%,#d6ebff54,transparent)}
+.horizon:not([data-view="0"]) .hz-mist{opacity:.5}
+.hz-landscape>div{inset:-12px;translate:var(--pan-x,0) var(--pan-y,0);transition:translate .96s var(--hz-ease),opacity .85s ease,transform 1.3s var(--hz-ease)}
+.hz-mist:before{translate:calc(-2 * var(--pan-x,0px)) calc(-2 * var(--pan-y,0px));transition:translate 1.12s ease-out}
+
+/* Glass chapter selector with a single sliding highlight */
+.hz-selector{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));isolation:isolate}
+.hz-selector:before{content:"";position:absolute;inset:0 auto 0 0;width:33.333333%;background:#f6faff;border-radius:99px;box-shadow:0 3px 10px #0a254538,inset 0 1px white;z-index:-1}
+.horizon[data-view="1"] .hz-selector:before{transform:translateX(100%)}
+.horizon[data-view="2"] .hz-selector:before{transform:translateX(200%)}
+.hz-dock{box-shadow:0 10px 35px #00183855,inset 0 1px 2px #ffffff55,inset 0 -1px 1px #ffffff22;background:linear-gradient(135deg,#e2f5ff21,#cee5ff09),#06152fc2}
+.hz-dock .hz-selector button:nth-child(n){width:100%;padding-inline:14px;background:none}
+.hz-dock .hz-selector button[aria-pressed=false]:hover{background:#ffffff1f}
+.horizon .hz-dock .hz-selector button:focus-visible{outline-color:#9ec8ff;outline-offset:-2px}
+@supports (backdrop-filter:blur(18px)) or (-webkit-backdrop-filter:blur(18px)){
+ .hz-dock{background:linear-gradient(135deg,#e2f5ff21,#cee5ff09),#071c4280}
+}
+
+/* A shallow arc follows the ridgeline and connects two actual destinations. */
+.trade-routes{position:absolute;left:0;bottom:9%;height:42%;width:100%;pointer-events:none;color:white}
+.trade-routes>svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.trade-line{opacity:.45;stroke-width:1}
+.trade-routes g:nth-child(2) .trade-line{stroke-dasharray:2 6;opacity:.6}
+.trade-glint{stroke-width:2;stroke-dasharray:2.8 100;stroke-dashoffset:-24;opacity:.9}
+.trade-routes g:nth-child(2) .trade-glint{stroke-dashoffset:-74}
+.trade-west{left:14.8%;top:32.6667%}
+.trade-east{left:85%;top:38.3333%}
+.trade-pin,.trade-node{position:absolute;transform:translate(-50%,-50%)}
+.trade-node{width:8px;height:8px;background:white;border-radius:100%;box-shadow:0 0 0 5px #ffffff33,0 0 12px 4px #b4deff66}
+.trade-node:before{content:"";position:absolute;inset:-9px;border:1px solid #e2f2ff70;border-radius:100%}
+.trade-pin{pointer-events:auto;margin-top:-53px;display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 15px;border-radius:32px;background:linear-gradient(115deg,#e3f3ff22,#dbecff05),#081f44a6;backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px #ffffff2e,0 6px 26px #091d3e28;border:1px solid #ffffff4a;color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.trade-pin:after{content:"";position:absolute;width:1px;top:100%;height:21px;background:#f5fbff9c;left:50%}
+.trade-pin:hover,.trade-pin:focus-visible{background-color:#102f5eeb;border-color:#ffffffaa}
+.trade-pin:hover~.trade-node{box-shadow:0 0 0 7px #ffffff42,0 0 25px 7px #d8ebff80}
+.chapter-print .trade-inset{bottom:auto;top:0;height:50%;opacity:.8}
+.chapter-print .trade-inset .trade-node{width:5px;height:5px}
+.chapter-print .trade-inset .trade-line{opacity:.32}
+.chapter-print .trade-inset .trade-node:before{inset:-6px}
+.chapter-art{background:linear-gradient(140deg,#ffffff12,transparent),var(--hz-glass);box-shadow:0 30px 72px -40px #0d2e644a,inset 0 1px #ffffff38}
+.chapter-tools button{border:1px solid var(--hz-hair)}
+body .ax-header .ax-mega{background:hsl(var(--card)/.955);box-shadow:var(--hz-shadow),0 28px 64px #05133822}
+body .aio-support-panel .aio-welcome .hz-aio-mark{position:relative;isolation:isolate}
+.hz-aio-mark:before{content:"";position:absolute;inset:-19px;border:1px solid #a6ceff44;border-radius:50%;box-shadow:inset 0 0 28px #8abbff22,0 0 32px #3672ef24;z-index:-1}
+body .aio-support-panel.aio-window .aio-welcome .aio-starters>button{background-image:linear-gradient(124deg,#89bfff13,transparent 60%);box-shadow:inset 0 1px 1px #ffffff0f}
+body .aio-window .aio-composer:focus-within{box-shadow:0 8px 36px -16px #6a9aff63,inset 0 1px 1px #ffffff14}
+@media(max-width:1179px){
+ .trade-routes:not(.trade-inset){bottom:15%;height:32%}
+}
+@media(max-width:960px){
+ .trade-routes:not(.trade-inset){height:130px;bottom:174px}
+ .trade-pin{display:none}
+ .hz-dock .hz-selector button:nth-child(n){padding-inline:10px}
+}
+@media(max-width:700px){
+ .hz-dock .hz-selector button:nth-child(n){padding-inline:clamp(3px,1.6vw,10px)}
+ .horizon .hz-intro .ax-kicker{padding:8px 11px}
+ .trade-routes:not(.trade-inset){height:90px;bottom:191px}
+ .trade-routes .trade-node{width:5px;height:5px}
+ .trade-node:before{inset:-6px}
+ .hz-mist:after{background:radial-gradient(ellipse 60% 9% at 6% 76%,#c5e8ff3b,transparent),radial-gradient(ellipse 56% 9% at 98% 74%,#c3deff2e,transparent)}
+}
+@media(max-width:359px){
+ .hz-dock .hz-selector button:nth-child(n){padding:0 3px}
+}
+
+@keyframes hz-travel{from{stroke-dashoffset:3}to{stroke-dashoffset:-100}}
+@keyframes hz-ripple{from{scale:.6;opacity:0}30%{opacity:1}to{scale:1.75;opacity:0}}
+@keyframes hz-lift{from{opacity:0;translate:0 13px;filter:blur(5px)}to{opacity:1;translate:0 0;filter:blur(0)}}
+@keyframes hz-drift{from{transform:translate3d(-4%,3%,0)}to{transform:translate3d(3%,0,0)}}
+@keyframes hz-scroll-depth{from{transform:translateY(0)}to{transform:translateY(15%)}}
+@keyframes hz-refract{0%{translate:-125% 0}100%{translate:125% 0}}
+@keyframes hz-curtain{from{opacity:.3;clip-path:inset(8% 3% 0 round 26px)}to{opacity:1;clip-path:inset(0 round 26px)}}
+@media(prefers-reduced-motion:no-preference){
+ .hz-selector:before{transition:transform .49s cubic-bezier(.22,.89,.28,1.12)}
+ .hz-dock .hz-selector button{transition:color .2s,background-color .25s}
+ .hz-dock>button svg,.trade-pin svg:last-child,.chapter-tools a svg,.ax-actions>a svg,.pf-text a svg{transition:transform .4s var(--hz-ease)}
+ .hz-dock>button:last-child:hover svg,.hz-intro .ax-actions>a:last-child:hover svg{transform:translateX(3px)}
+ .hz-dock>button:first-child:hover svg{transform:translateX(-3px)}
+ .trade-pin:hover svg:last-child,.chapter-tools a:hover svg,.ax-actions>a:first-child:hover svg,.pf-text a:first-child:hover svg{transform:translate(2px,-2px)}
+ .trade-pin,.chapter-tools button,.trade-node{transition:background-color .3s,border-color .3s,box-shadow .35s}
+ .hz-mist:after{animation:hz-drift 4.9s ease-out both}
+ .trade-glint{animation:hz-travel 4.6s ease-in-out both}
+ .trade-routes g:nth-child(2) .trade-glint{animation:hz-travel 3.95s ease-in-out .9s reverse both}
+ .trade-node:before{animation:hz-ripple 1.9s ease-out .4s 2}
+ .trade-east:before{animation-delay:.85s}
+ .trade-pin,.horizon .hz-intro .ax-kicker,.ax-header .ax-mega-links a,.chapter-frame>.spatial-stage,.chapter-print span,.ac-mobile-menu-v2 .mobile-menu-shortcuts a{animation:hz-lift .62s var(--hz-ease) backwards}
+ .trade-pin{animation-delay:.5s}
+ .trade-pin.trade-east{animation-delay:.63s}
+ .chapter-print span{animation-delay:.12s}
+ .ax-header .ax-mega-links a:nth-child(2),.ac-mobile-menu-v2 .mobile-menu-shortcuts a:nth-child(2){animation-delay:.05s}
+ .ax-header .ax-mega-links a:nth-child(n+3),.ac-mobile-menu-v2 .mobile-menu-shortcuts a:nth-child(n+3){animation-delay:.1s}
+ .parent-site .ax-home .horizon h1>:is(span,em){animation-name:hz-lift;animation-duration:.8s}
+ .parent-site .ax-home .horizon h1>span:nth-of-type(2){animation-delay:.085s}
+ .parent-site .ax-home .horizon h1>em{animation-delay:.17s}
+ .parent-site .hz-intro>p{animation-delay:.26s}
+ .parent-site .hz-intro .ax-actions{animation-delay:.33s}
+ .hz-intro .ax-actions>a,.chapter-frame,.parent-site .pf-text a:first-child{position:relative;overflow:hidden;isolation:isolate}
+ .hz-intro .ax-actions>a:before,.chapter-frame:after,.parent-site .pf-text a:first-child:before{
+  content:"";position:absolute;inset:0;pointer-events:none;translate:-125% 0;
+  background:linear-gradient(110deg,transparent 20%,#ffffff42 46%,#ffffff0a 65%,transparent 75%)
+ }
+ .hz-intro .ax-actions>a:hover:before,.chapter-frame:hover:after,.parent-site .pf-text a:first-child:hover:before{animation:hz-refract .95s var(--hz-ease)}
+ .hz-aio-mark:before{animation:hz-ripple 2.25s ease-out 2}
+ body .ax-header .ax-nav :is(.ax-sign-in,.ax-brand,.ax-brand small,.ax-nav-actions>button,.ax-desktop-nav>a,.ax-desktop-nav>button){transition:color .3s,background-color .25s,transform .24s}
+ @supports(animation-timeline:view()){
+  .horizon{view-timeline-name:--horizon-scroll}
+  .hz-landscape{animation:hz-scroll-depth linear both;animation-timeline:--horizon-scroll;animation-range:exit 0% exit 100%}
+  .parent-site .parent-feature,.parent-site .ax-amazon-feature,.parent-site .ax-cta,.ac-shell .sn-aio-visual{
+    animation:hz-curtain linear backwards;animation-timeline:view();animation-range:entry 0% entry 65%
+  }
+  .ac-shell .ax-approach li>span,.ac-shell .ax-capability>div:first-child,.ac-shell .ax-principles h3,.ac-shell .ac-section-heading h2{
+    animation:hz-rise linear backwards;animation-timeline:view();animation-range:entry 0% entry 90%
+  }
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .hz-landscape>div,.hz-mist:before{transition:none}
+ .trade-glint{display:none}
+}
+@media(min-width:961px) and (max-width:1280px){
+ .parent-site .ax-home .horizon .hz-intro>p{max-width:min(49vw,61ch)}
+ .trade-pin{gap:7px;padding-inline:12px;font-size:12px}
+}
