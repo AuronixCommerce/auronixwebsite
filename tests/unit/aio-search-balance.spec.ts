@@ -1,3 +1,4 @@
+import {cleanWebCitations,linkWebCitations} from '../../lib/aio/web-citations';
 import {test,expect} from '@playwright/test';
 import {publicAioSearchRequired, searchSnuzeiiii} from '../../lib/aio/web-search';
 import {revealAioWords} from '../../lib/aio/reveal-stream';
@@ -54,4 +55,20 @@ test('stream retains whitespace, punctuation, table boundaries and completion or
     if(e.type==='message_complete')expect(text).toBe(parts.join(''));
   }
   expect(text).toBe(parts.join(''));
+});
+
+const citations=[{id:'web:2',title:'Earth',sourceType:'website' as const,url:'https://example.org/earth',excerpt:''}];
+for (const marker of ['[2]', '【2】','[2](https://wrong.example)', '[[2]](https://wrong.example)',
+  '[[2](https://example.org/earth)](https://wrong.example)', '[2] (https://wrong.example)']) {
+  test('binds a single search result for '+marker,()=>{
+    const text='| Earth | 12,742 km'+marker+' |';
+    expect(linkWebCitations(text,citations)).toBe('| Earth | 12,742 km[2](https://example.org/earth) |');
+  });
+}
+test('repairs saved nested table links without changing code or normal links',()=>{
+  const sample='[[2](https://example.org/earth)](https://example.org/earth)';
+  expect(cleanWebCitations(sample)).toBe('[2](https://example.org/earth)');
+  const text='[Earth](https://example.org) `'+sample+'`\n```\n[2]\n```';
+  expect(cleanWebCitations(text)).toBe(text);
+  expect(linkWebCitations(text,citations)).toBe(text);
 });

@@ -1,4 +1,5 @@
 "use client";
+import { cleanWebCitations } from "@/lib/aio/web-citations";
 import Link from "next/link";
 import { DeveloperLogo } from "@/components/developers/brand";
 import { isDeveloperTopic } from "@/lib/aio/developer-brand";
@@ -11,10 +12,14 @@ import "./aio-reply-animation.css";
 // Stable component identities preserve the table element, selection and scroll
 // position when ReactMarkdown parses another chunk.
 const components: Components = {
-  a: ({ href, children }) => (
-    <a href={href} target={href?.startsWith("/") ? undefined : "_blank"}
+  a: ({ href, children }) => {
+    const citation = typeof children === "string" && /^\d{1,3}$/.test(children) && href?.startsWith("http");
+    return (
+    <a href={href} className={citation ? "aio-cite" : undefined}
+       aria-label={citation ? "Source " + children : undefined} target={href?.startsWith("/") ? undefined : "_blank"}
        rel={href?.startsWith("/") ? undefined : "noopener noreferrer"}>{children}</a>
-  ),
+    );
+  },
   table: ({ children, node }) => {
     const head = node?.children.find((item):item is Element=>item.type==="element" && item.tagName==="thead");
     const row = head?.children.find((item):item is Element=>item.type==="element" && item.tagName==="tr");
@@ -56,7 +61,7 @@ export function AIMessageContent({ content, developerContext = false, streaming 
         rehypePlugins={streaming ? [followText] : []}
         components={components}
       >
-        {content}
+        {cleanWebCitations(content)}
       </ReactMarkdown>
     </div>
   );
