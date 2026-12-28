@@ -264,7 +264,7 @@ export function ensureNewsletterHtml(html: string, unsubscribeUrl: string, prefe
     preheader: subject, title: subject, category: "AURONIX JOURNAL",
     body: `${styles}${/<h1\b/i.test(content) ? "" : `<h1>${emailEscape(subject)}</h1>`}${content}`,
     footerNote: "You are receiving this email because you subscribed to Auronix Commerce updates.",
-    footerHtml: `<p style="margin:0 0 14px"><a href="${emailEscape(preferencesUrl)}" style="color:#393e47;text-decoration:underline">Manage preferences</a> &nbsp;&middot;&nbsp; <a href="${emailEscape(unsubscribeUrl)}" style="color:#393e47;text-decoration:underline">Unsubscribe</a></p>`,
+    footerHtml: `<p style="margin:0 0 14px"><a href="${emailEscape(preferencesUrl)}" style="color:#10584c;font-weight:700;text-decoration:underline">Manage preferences</a> &nbsp;&middot;&nbsp; <a href="${emailEscape(unsubscribeUrl)}" style="color:#10584c;font-weight:700;text-decoration:underline">Unsubscribe</a></p>`,
   });
 }
 

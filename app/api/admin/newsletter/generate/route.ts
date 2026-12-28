@@ -1,3 +1,4 @@
+import { emailButton } from '@/lib/email/design';
 import { userFacingError } from '@/lib/user-facing-error';
 import { adminDb } from '@/lib/firebase-admin';
 
@@ -138,7 +139,7 @@ function markdownToHtml(
     )
     .map(
       paragraph =>
-        '<p style="margin:0 0 18px;color:#333333;font-size:15px;line-height:1.8;">' +
+        '<p style="margin:0 0 18px;font-size:16px;line-height:1.65;">' +
         paragraph.replace(
           /\n/g,
           '<br />'
@@ -154,8 +155,6 @@ function buildNewsletter(
 ) {
   const content =
     [
-      page.headline,
-      page.subheadline,
       page.description,
       ...page.blocks.map(
         (block: any) => {
@@ -198,47 +197,14 @@ function buildNewsletter(
       .filter(Boolean)
       .join('\n\n');
 
-  return (
-    '<!doctype html>' +
-    '<html><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;">' +
-    '<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 14px;">' +
-    '<table width="100%" cellpadding="0" cellspacing="0" style="max-width:700px;background:#ffffff;border-radius:24px;overflow:hidden;">' +
-    '<tr><td style="padding:28px 32px;border-bottom:1px solid #eeeeee;">' +
-    '<div style="font-size:20px;font-weight:800;">AURONIX</div>' +
-    '<div style="margin-top:3px;font-size:9px;font-weight:700;letter-spacing:3px;color:#888888;">COMMERCE LLC</div>' +
-    '</td></tr>' +
-    '<tr><td style="padding:38px 32px 30px;">' +
-    '<h1 style="margin:0;font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-0.04em;">' +
-    escapeHtml(page.headline) +
-    '</h1>' +
-    '<p style="margin:16px 0;color:#666666;font-size:15px;line-height:1.75;">' +
-    escapeHtml(page.subheadline) +
-    '</p>' +
-    markdownToHtml(content) +
-    '<div style="margin-top:28px;">' +
-    '<a href="' +
-    campaignUrl +
-    '" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#111111;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;">' +
-    escapeHtml(page.primaryCtaText) +
-    '</a>' +
-    '</div>' +
-    '</td></tr>' +
-    '<tr><td style="padding:28px 32px;background:#fafafa;border-top:1px solid #eeeeee;">' +
-    '<div style="font-size:14px;font-weight:700;">Regards,</div>' +
-    '<div style="margin-top:6px;font-size:14px;font-weight:700;">Auronix Commerce LLC</div>' +
-    '<div style="margin-top:4px;font-size:13px;color:#777777;">eCommerce · Procurement · Marketplace Operations</div>' +
-    '<div style="margin-top:14px;font-size:13px;"><a href="' +
-    WEBSITE +
-    '" style="color:#111111;text-decoration:none;">' +
-    WEBSITE +
-    '</a></div>' +
-    '<div style="margin-top:5px;font-size:13px;"><a href="mailto:' +
-    SUPPORT_EMAIL +
-    '" style="color:#111111;text-decoration:none;">' +
-    SUPPORT_EMAIL +
-    '</a></div>' +
-    '</td></tr></table></td></tr></table></body></html>'
-  );
+  // The delivery service adds the masthead and personalized opt-out links once.
+  return [
+    '<h1>' + escapeHtml(page.headline) + '</h1>',
+    '<p style="font:italic 22px/1.45 Georgia,serif;margin:0 0 26px">' + escapeHtml(page.subheadline) + '</p>',
+    markdownToHtml(content),
+    emailButton(page.primaryCtaText, campaignUrl),
+    '<p class="email-muted" style="font-size:14px">Regards,<br>Auronix Commerce LLC<br>eCommerce · Procurement · Marketplace Operations</p>',
+  ].join('');
 }
 
 export async function POST(

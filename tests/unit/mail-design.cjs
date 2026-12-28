@@ -119,3 +119,36 @@ test('support-style messages show bold formatting without enabling untrusted HTM
  const html=d.professionalEmailBody('Review **your catalog** and **<script>** before submitting.','Your next step');
  assert.match(html,/<strong>your catalog<\/strong>/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|\*\*/);
 });
+
+test('corporate masthead, safe references and coded prompts survive HTML and plain text', () => {
+  const d = mailHarness().load('@/lib/email/design');
+  const action = d.emailButton('Review request', 'https://auronixcommerce.com/account/verify?code=test&next=account');
+  const html = d.emailShell({
+    title: 'Supplier onboarding', preheader: 'Your next step',
+    body: d.emailReference('Resume ID', 'ID-00<test>') + action,
+  });
+  assert.equal((d.ensureBrandedEmail(html,'Again').match(/class="email-header"/g)||[]).length,1);
+  assert.match(html, /PARTNER RELATIONS/);
+  assert.match(html, /ID-00&lt;test&gt;/);
+  assert.match(html, /code=test&amp;next=account/);
+  assert.match(d.emailPlainText(html), /code=test&next=account/);
+  for(const line of ['Your security code: 012345.', 'Your confirmation code is 012345.']){
+    const body=d.professionalEmailBody(line+' Expires in 5 minutes.','Verification');
+    assert.equal((body.match(/012345/g)||[]).length,1);
+    assert.match(body,/class="email-code"/);
+    assert.match(body,/Expires in 5 minutes/);
+  }
+});
+
+test('support and seller messages retain the action and identifiers in the right section', async () => {
+  const h=mailHarness(),mail=h.load('@/lib/server-mail');
+  const base={email:'recipient@example.test', name:'Taylor'};
+  await mail.sendSellerResumeIdEmail({...base,resumeId:'AX-PRIVATE-DEMO-987654321'});
+  await mail.sendTicketResponseEmail({...base,automated:true,message:'Your **next step** is ready.'});
+  assert.match(h.sent[0].html,/class="email-reference"/);
+  assert.match(h.sent[0].html,/AX-PRIVATE-DEMO-987654321/);
+  assert.match(h.sent[0].html,/Resume application/);
+  assert.match(h.sent[1].html,/AURONIX SUPPORT/);
+  assert.equal((h.sent[1].html.match(/<h1\b/g)||[]).length,1);
+  assert.match(h.sent[1].html,/prepared by AIO/);
+});

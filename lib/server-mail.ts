@@ -1,5 +1,5 @@
 import { waitUntil } from "@vercel/functions";
-import { emailShell, emailButton as cta, emailCode, ensureBrandedEmail, emailLogoAttachment, professionalEmailBody, emailPlainText } from "@/lib/email/design";
+import { emailShell, emailButton as cta, emailCode, emailReference, ensureBrandedEmail, emailLogoAttachment, professionalEmailBody, emailPlainText } from "@/lib/email/design";
 export { emailShell } from "@/lib/email/design";
 import { cleanupCustomerActionSessions } from "@/lib/aio/customer-session-cleanup";
 import nodemailer from "nodemailer";
@@ -275,9 +275,10 @@ export async function sendSellerInvitationEmail(input: {
   const html = emailShell({
     preheader: "Your Auronix seller application has been approved.",
     title: "Create your seller account",
+    category: "PARTNER RELATIONS",
     footerNote:
       "For your security, this invitation can be used once and should not be forwarded.",
-    body: `<h1 style="margin:0 0 16px;font-size:27px;line-height:1.2">Your application is approved</h1><p>Hello ${escapeHtml(input.name || "Seller")},</p><p>You can now create your Auronix Commerce seller account. This secure, one-time invitation expires ${input.expiresAt ? `on <strong>${escapeHtml(expiry)}</strong>` : `in <strong>${expiry}</strong>`}.</p>${cta("Create seller account", url)}<p style="color:#6b7280;font-size:13px">If you did not expect this message, contact our team. Never share this link or your password.</p>`,
+    body: `<h1 style="font:400 36px/1.12 Georgia,serif;margin:0 0 22px">Your application is approved</h1><p>Hello ${escapeHtml(input.name || "Seller")},</p><p>You can now create your Auronix Commerce seller account. This secure, one-time invitation expires ${input.expiresAt ? `on <strong>${escapeHtml(expiry)}</strong>` : `in <strong>${expiry}</strong>`}.</p>${cta("Create seller account", url)}<p class="email-muted" style="color:#526a67;font-size:14px;line-height:1.55">If you did not expect this message, contact our team. Never share this link or your password.</p>`,
   });
   return sendNotificationMail({
     expiresAt: input.expiresAt,
@@ -298,7 +299,7 @@ export async function sendPasswordResetEmail(input: {
     preheader: "Use this secure link to reset your Auronix password.",
     title: "Reset your password",
     footerNote: "This security link is time-limited and can only be used once.",
-    body: `<h1 style="margin:0 0 16px;font-size:27px;line-height:1.2">Reset your password</h1><p>Hello ${escapeHtml(input.name || "there")},</p><p>We received a request to reset your Auronix Commerce account password.</p>${cta("Reset password", url)}<p style="color:#6b7280;font-size:13px">If you did not request a password reset, you can safely ignore this email. Your password will not change.</p>`,
+    body: `<h1 style="font:400 36px/1.12 Georgia,serif;margin:0 0 22px">Reset your password</h1><p>Hello ${escapeHtml(input.name || "there")},</p><p>We received a request to reset your Auronix Commerce account password.</p>${cta("Reset password", url)}<p class="email-muted" style="color:#526a67;font-size:14px;line-height:1.55">If you did not request a password reset, you can safely ignore this email. Your password will not change.</p>`,
   });
   return sendNotificationMail({
     expiresAt: Date.now() + 55 * 60_000,
@@ -320,11 +321,11 @@ export async function sendSellerEmailVerification(input: {
     minute: "2-digit",
   });
   const html = emailShell({
-    preheader: `${input.code} is your seller application verification code.`,
+    preheader: "Your seller application verification code is inside.",
     title: "Verify your seller application email",
     footerNote:
       "Never share this verification code. Auronix representatives will not ask you for it.",
-    body: `<h1 style="margin:0 0 16px;font-size:27px;line-height:1.2">Verify your email</h1><p>Enter this six-digit code in the Auronix seller application:</p>${emailCode(input.code)}<p>The code expires at <strong>${escapeHtml(expiry)} UTC</strong>.</p>`,
+    body: `<h1 style="font:400 36px/1.12 Georgia,serif;margin:0 0 22px">Verify your email</h1><p>Enter this six-digit code in the Auronix seller application:</p>${emailCode(input.code)}<p>The code expires at <strong>${escapeHtml(expiry)} UTC</strong>.</p>`,
   });
   return sendNotificationMail({
     expiresAt: input.expiresAt,
@@ -345,7 +346,7 @@ export async function sendSellerResumeIdEmail(input: {
     title: "Resume your seller application",
     footerNote:
       "Keep your resume ID private. It provides access to your unfinished application.",
-    body: `<h1 style="margin:0 0 16px;font-size:27px;line-height:1.2">Your progress is saved</h1><p>Use the private resume ID below to continue your Auronix seller application:</p><div style="margin:24px 0;padding:18px;border-radius:14px;background:#f3f4f6;text-align:center;font-size:23px;font-weight:800;letter-spacing:.08em">${escapeHtml(input.resumeId)}</div>${cta("Resume application", url)}<p style="color:#6b7280;font-size:13px">If you did not start this application, contact support.</p>`,
+    body: `<h1 style="font:400 36px/1.12 Georgia,serif;margin:0 0 22px">Your progress is saved</h1><p>Use the private resume ID below to continue your Auronix seller application:</p>${emailReference("RESUME ID", input.resumeId)}${cta("Resume application", url)}<p class="email-muted" style="color:#526a67;font-size:14px;line-height:1.55">If you did not start this application, contact support.</p>`,
   });
   return sendNotificationMail({
     to: input.email,
@@ -376,7 +377,7 @@ export async function sendNewsletterUnsubscribeEmail(input: {
     title: "Confirm newsletter unsubscribe",
     footerNote:
       "This link and verification code expire soon. If you did not request this, no action is required.",
-    body: `<h1 style="margin:0 0 16px;font-size:27px;line-height:1.2">Unsubscribe from newsletters?</h1><p>We received a request to stop newsletter emails for <strong>${escapeHtml(input.email)}</strong>.</p>${cta("Review unsubscribe request", url)}<p>Or enter this six-digit confirmation code on the unsubscribe page:</p>${emailCode(input.code)}<p style="color:#6b7280;font-size:13px">The link and code expire at <strong>${escapeHtml(expiry)} UTC</strong>. You will remain subscribed until you confirm.</p>`,
+    body: `<h1 style="font:400 36px/1.12 Georgia,serif;margin:0 0 22px">Unsubscribe from newsletters?</h1><p>We received a request to stop newsletter emails for <strong>${escapeHtml(input.email)}</strong>.</p>${cta("Review unsubscribe request", url)}<p>Or enter this six-digit confirmation code on the unsubscribe page:</p>${emailCode(input.code)}<p class="email-muted" style="color:#526a67;font-size:14px;line-height:1.55">The link and code expire at <strong>${escapeHtml(expiry)} UTC</strong>. You will remain subscribed until you confirm.</p>`,
   });
   return sendNotificationMail({
     to: input.email,
@@ -406,7 +407,7 @@ export async function sendNewsletterOptInEmail(input: {
     title: "Confirm your newsletter subscription",
     footerNote:
       "You will not receive newsletters unless you confirm. If you did not request this, no action is required.",
-    body: `<h1 style="margin:0 0 16px;font-size:27px;line-height:1.2">One click to confirm</h1><p>Confirm that <strong>${escapeHtml(input.email)}</strong> should receive Auronix Commerce newsletters.</p>${cta("Confirm subscription", url)}<p style="color:#6b7280;font-size:13px">This secure confirmation link expires on <strong>${escapeHtml(expiry)}</strong>.</p>`,
+    body: `<h1 style="font:400 36px/1.12 Georgia,serif;margin:0 0 22px">One click to confirm</h1><p>Confirm that <strong>${escapeHtml(input.email)}</strong> should receive Auronix Commerce newsletters.</p>${cta("Confirm subscription", url)}<p class="email-muted" style="color:#526a67;font-size:14px;line-height:1.55">This secure confirmation link expires on <strong>${escapeHtml(expiry)}</strong>.</p>`,
   });
   return sendNotificationMail({
     to: input.email,
@@ -428,11 +429,11 @@ export async function sendAdminMfaCodeEmail(input: {
     minute: "2-digit",
   });
   const html = emailShell({
-    preheader: `${input.code} is your Auronix Admin security code.`,
+    preheader: "Verify your Auronix Admin sign-in.",
     title: "Admin sign-in verification",
     footerNote:
       "This code protects administrative access. Never share it with anyone, including Auronix support.",
-    body: `<h1 style="margin:0 0 16px;font-size:27px;line-height:1.2">Verify admin sign-in</h1><p>Enter this one-time code to continue signing in${input.device ? ` from <strong>${escapeHtml(input.device)}</strong>` : ""}:</p>${emailCode(input.code)}<p>The code expires at <strong>${escapeHtml(expiry)} UTC</strong>.</p>`,
+    body: `<h1 style="font:400 36px/1.12 Georgia,serif;margin:0 0 22px">Verify admin sign-in</h1><p>Enter this one-time code to continue signing in${input.device ? ` from <strong>${escapeHtml(input.device)}</strong>` : ""}:</p>${emailCode(input.code)}<p>The code expires at <strong>${escapeHtml(expiry)} UTC</strong>.</p>`,
   });
   return sendNotificationMail({
     expiresAt: input.expiresAt,
@@ -463,7 +464,8 @@ export async function sendTicketResponseEmail(
   const html = emailShell({
     preheader: subject,
     title: subject,
-    body: `<h1>${input.automated ? "AIO has a next step for you." : "An update from your team."}</h1>${professionalEmailBody(message, "", undefined).replace(/^<h1>[\s\S]*?<\/h1><p>Hello,<\/p>/, "")}${ticketId ? `<p class="email-muted" style="font-size:13px;margin-top:24px">Reference: ${escapeHtml(ticketId)}</p>` : ""}<p style="margin-top:24px">Reply to this email to continue the conversation.</p>`,
+    category: "AURONIX SUPPORT",
+    body: `<h1>${input.automated ? "AIO has a next step for you." : "An update from your team."}</h1>${professionalEmailBody(message, "", undefined).replace(/^<h1>[\s\S]*?<\/h1><p>Hello,<\/p>/, "")}${ticketId ? emailReference("SUPPORT REFERENCE", ticketId) : ""}<p style="margin-top:24px">Reply to this email to continue the conversation.</p>`,
     footerNote: input.automated ? "This reply was prepared by AIO, Auronix’s automated assistant, while the team was offline. Requests requiring a decision remain with the team." : "Your reply will be added to the same Auronix support conversation.",
   });
   return sendBusinessMail({
