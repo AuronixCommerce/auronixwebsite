@@ -1,4 +1,5 @@
 ﻿'use client';
+import { SectionMotion } from './section-motion';
 import { SiteTools } from '@/components/partner/site-tools';
 import { SiteIntelligence } from './site-intelligence';
 
@@ -60,6 +61,7 @@ export function PublicSiteChrome({
     <>
       <a className="ac-skip" href="#main-content">Skip to content</a>
       <Header />
+      {pathname !== '/aio/chat' && <SectionMotion key={pathname} />}
       <SearchHost />
 
       <main id="main-content" tabIndex={-1} className={corporate ? "ac-shell parent-site" : "ac-shell platform-site"}>
@@ -72,3 +74,4 @@ export function PublicSiteChrome({
     </>
   );
 }
+

@@ -35,9 +35,9 @@ export function CompanyDirectory() {
       {properties.map((item,i)=><button key={item.id} type="button" role="tab"
         id={'company-'+item.id} aria-controls={'panel-'+item.id} aria-selected={i===current} tabIndex={i===current?0:-1}
         onClick={()=>change(i)} onKeyDown={event=>{
-          const next: Record<string,number> = {ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:properties.length-1};
+          const next: Record<string,number> = {ArrowLeft:i-1,ArrowRight:i+1,ArrowDown:i+1,ArrowUp:i-1,Home:0,End:properties.length-1};
           if(Object.prototype.hasOwnProperty.call(next,event.key)){ event.preventDefault();change(next[event.key],true); }
-        }}>{item.name}</button>)}
+        }}><small aria-hidden="true">0{i+1}</small>{item.name}<ArrowUpRight size={16} aria-hidden="true"/></button>)}
     </div>
     {properties.map((item,i)=><div className={'parent-feature pf-'+item.id} key={item.id} id={'panel-'+item.id}
       role="tabpanel" aria-labelledby={'company-'+item.id} tabIndex={0} hidden={i!==current}>
@@ -50,3 +50,4 @@ export function CompanyDirectory() {
     </div>)}
   </section>;
 }
+

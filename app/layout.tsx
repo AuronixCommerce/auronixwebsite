@@ -28,6 +28,7 @@ import './aio-motion.css';
 import './site-intelligence.css';
 import './parent-edition.css';
 import './horizon.css';
+import './dispatch.css';
 import { MotionRuntime } from '@/components/site/motion-runtime';
 import { SpatialWorld } from '@/components/site/spatial-world';
 
@@ -362,3 +363,4 @@ export default async function RootLayout({
     </html>
   );
 }
+

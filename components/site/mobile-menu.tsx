@@ -40,12 +40,12 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
         <div className="mobile-menu-shortcuts">
           {[{href:"/",label:"Home",Icon:House},{href:"/solutions",label:"Solutions",Icon:Handshake},{href:"/support",label:"Support",Icon:LifeBuoy}].map(({href,label,Icon}) => <Link key={href} href={href} onClick={onClose} aria-current={pathname===href?"page":undefined}><Icon size={21}/><span>{label}</span></Link>)}
         </div>
-        <Link href="/aio/developers" className="mobile-menu-developer" onClick={onClose} aria-current={pathname?.startsWith('/aio/developers')?"page":undefined}><DeveloperLogo/><span><Code2 size={15}/> Explore the developer platform</span></Link>
-        <Link href="/snuzeiiii" className="mobile-menu-snuzeiiii" onClick={onClose} aria-current={pathname==='/snuzeiiii'?"page":undefined}><span className="sn-mobile-brand-row"><SnuzeiiiiBrand/><span className="sn-free-tag">FREE</span></span><span className="sn-mobile-caption"><Search size={15}/> Smart search. AIO Overviews.</span></Link>
         <div className="mobile-menu-groups">{NAV_GROUPS.map((group,index) => {const Icon=groupIcons[index] || BookOpen;const active=expanded===group.title;return <section key={group.title}>
           <button type="button" aria-expanded={active} aria-controls={`mobile-group-${index}`} onClick={()=>setExpanded(active?null:group.title)}><Icon size={18}/><span>{group.title}</span><ChevronDown size={17}/></button>
           <div id={`mobile-group-${index}`} hidden={!active}>{group.paths.map(path=>{const page=pageFor(path);return page?<Link key={path} href={path} onClick={onClose} aria-current={pathname===path?"page":undefined}>{page.title}</Link>:null;})}</div>
         </section>;})}</div>
+        <Link href="/aio/developers" className="mobile-menu-developer" onClick={onClose} aria-current={pathname?.startsWith('/aio/developers')?"page":undefined}><DeveloperLogo/><span><Code2 size={15}/> Explore the developer platform</span></Link>
+        <Link href="/snuzeiiii" className="mobile-menu-snuzeiiii" onClick={onClose} aria-current={pathname==='/snuzeiiii'?"page":undefined}><span className="sn-mobile-brand-row"><SnuzeiiiiBrand/><span className="sn-free-tag">FREE</span></span><span className="sn-mobile-caption"><Search size={15}/> Smart search. AIO Overviews.</span></Link>
         <AmazonLink destination="page" compact onClick={onClose} className="mobile-menu-amazon"/>
       </nav>
       <div className="mobile-menu-footer">
@@ -57,3 +57,4 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
 }
 export const MobileNav = MobileMenu;
 export default MobileMenu;
+

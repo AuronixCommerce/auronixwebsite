@@ -1,89 +1,203 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { TradeRoutes } from './trade-routes';
-import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, Globe2, ChevronRight, ChevronLeft } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import { Freight } from "./freight";
+import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  MapPin,
+  ArrowDown,
+  ChevronRight,
+  ChevronLeft,
+} from "lucide-react";
 
 const routes = [
-  {name:'Overview', image:'/brand/alps.webp'},
-  {name:'Sourcing', image:'/brand/commerce.webp'},
-  {name:'Distribution', image:'/commerce-ocean.webp'},
+  {
+    name: "Overview",
+    title: ["Commerce", "in motion."],
+    tag: "Florida-based · U.S. marketplace operations",
+    caption:
+      "Wholesale sourcing. Marketplace execution. Built for the U.S. market.",
+    body: "Auronix Commerce connects wholesale procurement, product evaluation, and Amazon.com marketplace operations with a clear path for qualified supplier partners.",
+    primary: ["Become a supplier", "/supplier"],
+    secondary: ["Explore our capabilities", "/solutions"],
+  },
+  {
+    name: "Sourcing",
+    title: ["What makes a product", "right for our catalog?"],
+    tag: "Supplier partnerships",
+    caption: "Product evaluation and wholesale procurement",
+    body: "We review product categories, wholesale terms, and marketplace fit. Share your catalog or follow an application you’ve already started.",
+    primary: ["Supplier guide", "/supplier"],
+    secondary: ["Track an application", "/seller/application/track"],
+  },
+  {
+    name: "Distribution",
+    title: ["From warehouse", "to doorstep."],
+    tag: "Marketplace operations",
+    caption: "Amazon.com · FBM / FBA fulfillment workflows",
+    body: "See how Auronix connects inventory, product listings and fulfillment for customers on Amazon.com.",
+    primary: ["Marketplace expertise", "/marketplace-expertise"],
+    secondary: ["Explore AuronixDirect", "/amazon-store"],
+  },
 ] as const;
 
 export function Horizon() {
-  const [index,setIndex]=useState(0);
-  const [visited,remember]=useState([0]);
+  const [index, setIndex] = useState(0);
+  const item = routes[index];
+  const drag = useRef<{ x: number; y: number } | null>(null);
   const hero = useRef<HTMLElement>(null);
-  useEffect(()=>{
-    const el=hero.current;
-    if(!el) return;
-    const enabled=window.matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
-    let frame=0;
-    function reset(){
+  useEffect(() => {
+    const el = hero.current;
+    if (!el) return;
+    const enabled = window.matchMedia(
+      "(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)",
+    );
+    let frame = 0;
+    function reset() {
       cancelAnimationFrame(frame);
-      el?.style.removeProperty('--pan-x');
-      el?.style.removeProperty('--pan-y');
+      el?.style.removeProperty("--pan-x");
+      el?.style.removeProperty("--pan-y");
     }
-    function move(event:PointerEvent){
-      if(!enabled.matches || event.pointerType==='touch')return;
-      const {clientX,clientY}=event;
+    function move(event: PointerEvent) {
+      if (!enabled.matches || event.pointerType === "touch") return;
+      const { clientX, clientY } = event;
       cancelAnimationFrame(frame);
-      frame=requestAnimationFrame(()=>{
-        if(!el)return;
-        const rect=el.getBoundingClientRect();
-        el.style.setProperty('--pan-x',((clientX-rect.left)/rect.width-.5)*20+'px');
-        el.style.setProperty('--pan-y',((clientY-rect.top)/rect.height-.5)*12+'px');
+      frame = requestAnimationFrame(() => {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty(
+          "--pan-x",
+          ((clientX - rect.left) / rect.width - 0.5) * 20 + "px",
+        );
+        el.style.setProperty(
+          "--pan-y",
+          ((clientY - rect.top) / rect.height - 0.5) * 12 + "px",
+        );
       });
     }
-    el.addEventListener('pointermove',move,{passive:true});
-    el.addEventListener('pointerleave',reset);
-    enabled.addEventListener('change',reset);
-    return ()=>{
+    const visibility = new IntersectionObserver(([entry]) => {
+      el.toggleAttribute("data-offscreen", !entry.isIntersecting);
+    });
+    visibility.observe(el);
+    el.addEventListener("pointermove", move, { passive: true });
+    el.addEventListener("pointerleave", reset);
+    enabled.addEventListener("change", reset);
+    return () => {
       reset();
-      el.removeEventListener('pointermove',move);
-      el.removeEventListener('pointerleave',reset);
-      enabled.removeEventListener('change',reset);
+      visibility.disconnect();
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", reset);
+      enabled.removeEventListener("change", reset);
     };
-  },[]);
-  function select(next:number){
-    const position=(next+routes.length)%routes.length;
-    remember(items=>items.includes(position)?items:[...items,position]);
+  }, []);
+  function select(next: number) {
+    const position = (next + routes.length) % routes.length;
+
     setIndex(position);
   }
-  return <section ref={hero} className="ax-hero horizon" data-view={index} aria-label="Auronix Commerce" aria-roledescription="carousel">
-    <div className="hz-landscape" aria-hidden="true">
-      {routes.map((r,i)=>visited.includes(i)&&<div data-visible={index===i} key={r.name} style={{backgroundImage:'url('+r.image+')'}}/>)}
-    </div>
-    <div aria-hidden="true" className="hz-mist"/>
-    <div className="ax-wrap ax-hero-grid">
-      <div className="ax-hero-copy" aria-live="polite" aria-atomic="true">
-      {index===0?<div className="hz-intro" key="overview">
-        <span className="ax-kicker"><i/> FLORIDA-BASED · U.S. MARKETPLACE OPERATIONS</span><h1><span>Wholesale sourcing.</span><br/><span>Marketplace execution.</span><br/><em>Built for the U.S. market.</em></h1><p>Auronix Commerce connects wholesale procurement, product evaluation, and Amazon.com marketplace operations—with a clear path for qualified supplier partners.</p><div className="ax-actions"><Link href="/supplier" className="ax-btn ax-btn-mint">Become a supplier <ArrowUpRight size={18}/></Link><Link href="/solutions" className="ax-text-link">Explore our capabilities <ArrowRight size={17}/></Link>
-      </div></div>:index===1?<div className="hz-intro" key="suppliers">
-        <span className="ax-kicker"><i/>Supplier partnerships</span>
-        <h1><span>What makes a product</span><br/><em>right for our catalog?</em></h1>
-        <p>We review product categories, wholesale terms, and marketplace fit. Share your catalog or follow an application you’ve already started.</p>
-        <div className="ax-actions"><Link className="ax-btn ax-btn-mint" href="/supplier">Supplier guide <ArrowUpRight size={18}/></Link><Link className="ax-text-link" href="/seller/application/track">Track an application <ArrowRight size={17}/></Link></div>
-      </div>:<div className="hz-intro" key="distribution">
-        <span className="ax-kicker"><i/>Marketplace operations</span>
-        <h1><span>From warehouse</span><br/><em>to doorstep.</em></h1>
-        <p>See how Auronix connects inventory, product listings and fulfillment for customers on Amazon.com.</p>
-        <div className="ax-actions"><Link className="ax-btn ax-btn-mint" href="/marketplace-expertise">Marketplace expertise <ArrowUpRight size={18}/></Link><Link className="ax-text-link" href="/amazon-store">Explore AuronixDirect <ArrowRight size={17}/></Link></div>
-      </div>}
-      </div>
-    </div>
-    <TradeRoutes scene={index}/>
-    <div className="ax-wrap hz-base">
-      <div className="hz-geo"><Globe2 size={16}/><span>Florida, United States<small>Amazon.com · FBM / FBA fulfillment workflows</small></span></div>
-      <div className="hz-dock" role="group" aria-label="Choose a chapter">
-        <button type="button" onClick={()=>select(index-1)} aria-label="Previous chapter"><ChevronLeft size={18}/></button>
-        <div className="hz-selector">
-        {routes.map((r,i)=><button type="button" key={r.name} aria-pressed={index===i} onClick={()=>select(i)}>{r.name}</button>)}
+  return (
+    <section
+      ref={hero}
+      className="dispatch"
+      data-view={index}
+      aria-label="Auronix Commerce"
+      aria-roledescription="carousel"
+    >
+      <div className="dispatch-grid">
+        <div aria-live="polite" aria-atomic="true" className="dispatch-intro">
+          <div key={index}>
+            <span className="dispatch-index">
+              <i />
+              {item.tag}
+            </span>
+            <h1 aria-label={item.title.join(" ")}>
+              {item.title.map((line) => (
+                <span key={line}>
+                  <b>{line} </b>
+                </span>
+              ))}
+            </h1>
+            <p>{item.body}</p>
+            <div className="dispatch-actions">
+              <Link href={item.primary[1]}>
+                {item.primary[0]} <ArrowUpRight size={18} />
+              </Link>
+              <Link href={item.secondary[1]}>
+                {item.secondary[0]} <ArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
         </div>
-        <button type="button" onClick={()=>select(index+1)} aria-label="Next chapter"><ChevronRight size={18}/></button>
+        <div className="yard">
+          <div className="yard-field" aria-hidden="true" />
+          <div
+            className="yard-lift"
+            onPointerDown={(e) => {
+              if (!e.isPrimary || e.button !== 0) return;
+              drag.current = { x: e.clientX, y: e.clientY };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+            }}
+            onPointerUp={(e) => {
+              const point = drag.current;
+              drag.current = null;
+              if (!point) return;
+              const dx = e.clientX - point.x;
+              if (
+                Math.abs(dx) > 45 &&
+                Math.abs(dx) > Math.abs(e.clientY - point.y) * 1.4
+              )
+                select(index + (dx < 0 ? 1 : -1));
+            }}
+          >
+            <Freight focus={index} />
+          </div>
+          <div
+            className="yard-controls"
+            role="group"
+            aria-label="Choose a chapter"
+          >
+            <button
+              type="button"
+              aria-label="Previous chapter"
+              onClick={() => select(index - 1)}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            {routes.map((route, i) => (
+              <button
+                key={route.name}
+                type="button"
+                onClick={() => select(i)}
+                aria-pressed={index === i}
+              >
+                {route.name}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => select(index + 1)}
+              aria-label="Next chapter"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
       </div>
-      <a className="hz-family" href="#companies">Explore the Auronix family <ArrowRight size={16}/></a>
-    </div>
-  </section>
+      <div className="dispatch-base">
+        <span>
+          <MapPin size={16} />
+          Florida, United States
+        </span>
+        <p key={index}>{item.caption}</p>
+        <a href="#companies">
+          Explore the Auronix family <ArrowDown size={16} />
+        </a>
+      </div>
+    </section>
+  );
 }
