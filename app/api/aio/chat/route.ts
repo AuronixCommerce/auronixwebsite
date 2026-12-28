@@ -1,6 +1,6 @@
 import {AioFileError,FILE_FORMATS,fileSystemPrompt,parseFilePlan,requestedFileFormat,suppressesWebSearch} from '@/lib/aio/files/schema';
 import {planWebQuery,linkWebCitations} from '@/lib/aio/web-query';
-import {searchSnuzeiiii,webSearchQuery,webEvidence,publicAioSearchRequired} from '@/lib/aio/web-search';
+import {searchSnuzeiiii,webSearchQuery,webEvidence,publicAioSearchRequired,privateSearchTurn} from '@/lib/aio/web-search';
 import {adminAioPreviewMode,adminAioWebPreview,isAdministratorAioPreview} from '@/lib/aio/admin-preview';
 import {aioThreeReasoningEffort,AIO_THREE_RESPONSE_GUIDANCE} from '@/lib/aio/three-profile';
 import { isEcosystemTopic, isPartnerTopic, publicPartnerKnowledge } from '@/lib/aio/ecosystem-knowledge';
@@ -586,7 +586,19 @@ export async function POST(request: Request) {
   ];
 
   if(fileFormat)providerMessages[0].content+='\n\n'+fileSystemPrompt(fileFormat);
-  const useWebSearch=Boolean(webPreview)||(!adminPreview&&publicAioSearchRequired(latestUserMessage,{mode,enabled:parsed.data.preferences?.webSearch,file:Boolean(fileFormat),auronixTopic:decision.requiresRetrieval}));
+  // General marketplace comparisons and external product lookups can need the web
+  // even though the site router also suggests Auronix knowledge for those words.
+  const externalIntent = decision.intent==='marketplace' ||
+    (decision.intent==='navigation' && /^(?:find|show me)\b/i.test(latestUserMessage) &&
+      !/\b(?:your|our|my|page|portal|login|dashboard|application|contact|support)\b/i.test(latestUserMessage));
+  const internalTopic = (decision.requiresRetrieval && !externalIntent) ||
+    /\b(?:auronix(?:direct)?|aio|snuze[i]+|your store|your products)\b/i.test(latestUserMessage);
+  const useWebSearch = mode==='aio-3'
+    ? publicAioSearchRequired(latestUserMessage,{
+        mode, enabled:adminPreview ? Boolean(webPreview) : parsed.data.preferences?.webSearch,
+        file:Boolean(fileFormat),auronixTopic:internalTopic,focusedQuery:webPreview?.query,
+      })
+    : Boolean(webPreview);
   const reasoningEffort=fileFormat?'medium':mode==='aio-3'?aioThreeReasoningEffort(latestUserMessage,replyLength):consideredMode?'high':mode==='aio-2-fast'&&replyLength!=='detailed'?'low':'medium';
   return streamResponse(async (send, signal) => {
     let fullText = "";
@@ -608,8 +620,12 @@ export async function POST(request: Request) {
 
     if(useWebSearch&&!suppressesWebSearch(latestUserMessage)&&(!fileFormat||/\b(?:latest|current|research|search|browse|today|recent)\b/i.test(latestUserMessage))){
       send({type:'status',label:'Preparing a focused web search…'});
-      const query=webPreview?.query?.trim()?webSearchQuery(webPreview.query):await planWebQuery(messages,signal,Math.min(startedAt+12000,Date.now()+5000));
+      const query=webPreview?.query?.trim()?webSearchQuery(webPreview.query):await planWebQuery(messages.filter(m=>m.role==='user'&&!privateSearchTurn(m.content)&&!suppressesWebSearch(m.content)),signal,Math.min(startedAt+12000,Date.now()+5000));
       if(signal.aborted)return;
+      if(!query || privateSearchTurn(query)){
+        send({type:'web_search',phase:'failed',query:'',sources:[],message:'No public query available.'});
+        providerMessages[0].content+='\nNo web results were retrieved. Do not claim to have browsed.';
+      } else {
       send({type:'web_search',phase:'searching',query,sources:[]});
       send({type:'status',label:'Searching the web with Snuzeiiii…'});
       try{
@@ -623,6 +639,7 @@ export async function POST(request: Request) {
         if(signal.aborted)return;
         send({type:'web_search',phase:'failed',query,sources:[],message:'Web search is unavailable. No current web results were retrieved.'});
         providerMessages[0].content+='\n\nWEB SEARCH FAILED: No current web evidence was retrieved. State this limitation before answering any request requiring current facts. Do not invent search results or claim to have browsed.';
+      }
       }
     }
     for (const source of sources) {

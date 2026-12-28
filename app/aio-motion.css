@@ -14,17 +14,6 @@ html[data-aio-theme=light] .auronix-ai-window.aio-window{--background:0 0% 100%;
 .aio-window .aio-starters>button:hover{border-color:var(--aio-blue);transform:translateX(3px)}
 /* Launcher */
 .auronix-ai-launcher.aio-launcher{background:#111827!important;color:#fff}
-/* Snuzeiiii search */
-.snz-search{position:relative;overflow:hidden;max-width:100%;margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1px solid hsl(var(--border));background:hsl(var(--card))}
-.snz-head{display:flex;align-items:center;gap:12px}
-.snz-head>div{flex:1;min-width:0}
-.snz-head strong{display:block;font-size:13px;font-weight:600}
-.snz-head small{display:block;font-size:12px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.snz-mark{position:relative;display:grid;place-items:center;width:40px;height:40px;flex:none}
-.snz-count{flex:none;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid hsl(var(--border))}
-.snz-beam{position:absolute;left:0;bottom:0;height:2px;width:35%;background:var(--aio-blue,#2559d6)}
-.snz-sites{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
-.snz-sites li{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:hsl(var(--secondary));font-size:11px}
 @media (prefers-reduced-motion:no-preference){
 .auronix-ai-window.aio-window:not(.aio-page-window){transform-origin:100% 100%;transition:width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),border-radius .45s}
 .aio-window .aio-header,.aio-window .aio-composer-area{animation:aio-rise .45s cubic-bezier(.2,.8,.2,1) both}
@@ -32,22 +21,76 @@ html[data-aio-theme=light] .auronix-ai-window.aio-window{--background:0 0% 100%;
 .aio-window .aio-starters>button:nth-child(2){animation-delay:.07s}
 .aio-window .aio-starters>button:nth-child(3){animation-delay:.14s}
 .aio-window .aio-message{animation:aio-rise .35s cubic-bezier(.2,.8,.2,1) both}
-.aio-window .aio-streaming .aio-markdown>*,.aio-window .aio-streaming .aio-markdown li,.snz-sites li{animation:aio-rise .4s both}
 .aio-window .aio-thinking-text{background:linear-gradient(90deg,hsl(var(--foreground)/.45) 35%,hsl(var(--foreground)) 50%,hsl(var(--foreground)/.45) 65%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aio-sweep 1.8s linear infinite}
 .aio-window .aio-composer>button:active:not(:disabled){transform:scale(.92)}
-.snz-search{animation:aio-rise .4s both}
-.snz-search[data-phase=searching] .snz-mark::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid hsl(var(--border));border-top-color:var(--aio-blue,#2559d6);animation:aio-spin .9s linear infinite}
-.snz-beam{animation:aio-scan 1.6s ease-in-out infinite}
 }
 @keyframes aio-rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes aio-sweep{from{background-position:100%}to{background-position:-50%}}
 @keyframes aio-spin{to{transform:rotate(1turn)}}
-@keyframes aio-scan{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 
-.snz-steps{display:flex;gap:8px;margin:10px 0 0;padding:0;list-style:none;font-size:11px}
-.snz-steps li{flex:1;border-top:2px solid hsl(var(--border));padding-top:4px;opacity:.5;transition:opacity .3s,border-color .5s}
-.snz-steps li[data-on=true]{opacity:1;border-color:var(--aio-blue,#2559d6)}
-.snz-skeleton{display:grid;gap:6px;margin-top:10px}
-.snz-skeleton i{height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(var(--secondary)) 30%,hsl(var(--border)) 50%,hsl(var(--secondary)) 70%) 0/250% 100%}
-.snz-skeleton i:nth-child(2){width:82%}.snz-skeleton i:nth-child(3){width:64%}
-@media (prefers-reduced-motion:no-preference){.snz-skeleton i{animation:aio-sweep 1.5s linear infinite}}
+/* Snuzeiiii activity follows real web_search frames, including fast and empty searches. */
+.snz-search{
+  --snz-blue:var(--aio-blue,#578bfa);
+  box-sizing:border-box;position:relative;isolation:isolate;overflow:hidden;
+  width:100%;max-width:38rem;min-width:0;margin:2px 0 17px;
+  border:1px solid hsl(var(--foreground)/.13);border-radius:20px;
+  background:linear-gradient(115deg,#568cff14,transparent 72%),hsl(var(--card)/.78);
+  color:hsl(var(--foreground));box-shadow:inset 0 1px #ffffff0c,0 12px 34px -25px #08193959;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.snz-title{display:flex;align-items:center;gap:13px;min-height:70px;padding:13px 16px}
+.snz-orbit{position:relative;flex:0 0 40px;height:40px;display:grid;place-items:center}
+.snz-orbit img{width:26px;height:26px;border-radius:8px}
+.snz-orbit i{position:absolute;inset:0;border-radius:50%;border:1px solid #76a2ff36}
+.snz-orbit i+i{display:none}
+.snz-search[data-phase=searching] .snz-orbit{box-shadow:0 0 24px #4a80fe33;border-radius:50%}
+.snz-search[data-phase=searching] .snz-orbit i{border-color:#7aa1ff36;border-top:2px solid var(--snz-blue);border-right-color:#7aa1ff96}
+.snz-search[data-phase=searching] .snz-orbit i+i{display:block;inset:-4px;border-color:transparent;border-bottom:1px solid #8eb4ffaf}
+.snz-copy{min-width:0;flex:1}
+.snz-copy strong,.snz-copy>span{display:block;line-height:1.4;overflow-wrap:anywhere}
+.snz-copy strong{font-size:14px;font-weight:650;letter-spacing:-.018em}
+.snz-copy>span{margin-top:4px;font-size:12px;opacity:.78;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.snz-total{font-size:11px;line-height:1.5;font-weight:600;white-space:nowrap;padding:4px 8px;border-radius:99px;background:#668ff51c;border:1px solid #82a5fa33}
+.snz-wave{display:flex;align-items:center;gap:3px;height:24px}
+.snz-wave i{display:block;width:3px;height:18px;border-radius:5px;background:var(--snz-blue);transform:scaleY(.45)}
+.snz-wave i:nth-child(3){height:24px}
+.snz-wave i:is(:first-child,:last-child){height:12px}
+.snz-track{display:block;position:absolute;bottom:0;left:0;right:0;height:2px;overflow:hidden;background:#5c8ff91c}
+.snz-track i{display:block;height:100%;width:55%;background:linear-gradient(90deg,transparent,var(--snz-blue),#8ccaff,transparent)}
+.snz-evidence{border-top:1px solid hsl(var(--foreground)/.09)}
+.snz-evidence summary,.snz-evidence a{display:flex;align-items:center;gap:10px;min-height:44px;padding:7px 16px;cursor:pointer;list-style:none;font-size:12px;font-weight:600}
+.snz-evidence summary::-webkit-details-marker{display:none}
+.snz-evidence summary svg,.snz-evidence a svg{margin-inline-start:auto;flex:none}
+.snz-evidence[open] summary svg{transform:rotate(180deg)}
+.snz-evidence :is(summary,a):hover{background:#538cfa12}
+.snz-evidence :is(summary,a):focus-visible{outline:2px solid var(--snz-blue);outline-offset:-3px}
+.snz-stack{display:flex;padding-left:5px}
+.snz-stack i{display:grid;place-items:center;margin-left:-5px;width:22px;height:22px;border-radius:50%;border:2px solid hsl(var(--card));color:#132441;background:#c9dbff;font:700 10px/1 system-ui}
+.snz-stack i:nth-child(2){background:#e1eaff}
+.snz-stack i:nth-child(3){background:#9ebcfc}
+.snz-evidence ol{list-style:none;padding:0;margin:0;max-height:230px;overflow:auto;overscroll-behavior:contain}
+.snz-evidence a{color:inherit;text-decoration:none;padding-block:11px;border-top:1px solid hsl(var(--foreground)/.085)}
+.snz-evidence a span{min-width:0;overflow-wrap:anywhere}
+.snz-evidence a b{font-size:13px;font-weight:600}
+.snz-evidence small{display:block;opacity:.73;font-size:11px;margin-top:3px}
+@keyframes snz-trace{from{transform:translateX(-100%)}to{transform:translateX(190%)}}
+@keyframes snz-breathe{0%,100%{transform:scaleY(.35);opacity:.6}50%{transform:scaleY(1);opacity:1}}
+@keyframes snz-arrive{from{opacity:.4;transform:translateY(5px)}}
+@media(prefers-reduced-motion:no-preference){
+ .snz-search[data-phase=searching]{animation:snz-arrive .32s cubic-bezier(.2,.75,.25,1) both}
+ .snz-search[data-phase=searching] .snz-orbit i{animation:aio-spin 1.2s linear infinite}
+ .snz-search[data-phase=searching] .snz-orbit i+i{animation:aio-spin 1.8s linear infinite reverse}
+ .snz-track i{animation:snz-trace 1.9s ease-in-out infinite}
+ .snz-wave i{animation:snz-breathe 1.15s ease-in-out infinite}
+ .snz-wave i:nth-child(2){animation-delay:-.14s}
+ .snz-wave i:nth-child(3){animation-delay:-.28s}
+ .snz-wave i:nth-child(4){animation-delay:-.42s}
+ .snz-wave i:nth-child(5){animation-delay:-.56s}
+ .snz-evidence summary svg{transition:transform .3s}
+ .snz-evidence[open] ol{animation:snz-arrive .24s ease-out}
+}
+@media(max-width:430px){
+ .snz-title{gap:10px;padding:12px}
+ .snz-copy strong{font-size:13px}
+ .snz-total{font-size:10px;padding:3px 6px}
+}

@@ -48,13 +48,39 @@ export async function searchSnuzeiiii(query:string,signal:AbortSignal,fetcher:ty
 }
 export function webEvidence(sources:AioSource[]){return JSON.stringify(sources.map((source,index)=>({citation:index+1,title:source.title,url:source.url,snippet:source.excerpt})));}
 
-/** Public AIO 3 can retrieve external facts without acquiring preview permissions. */
-export function publicAioSearchRequired(question:string,options:{mode:string;enabled?:boolean;file?:boolean;auronixTopic?:boolean}){
- if(options.mode!=='aio-3'||options.enabled===false||suppressesWebSearch(question)||containsPrivateSearchData(question))return false;
- const explicit=/\b(?:search|research|look up|browse|latest|current|recent|today|news|web|online)\b|تازہ|تلاش|سرچ/i.test(question);
- if(explicit)return true;
+// Web access is a permission, not a command to send every message to search.
+export function privateSearchTurn(text:string){
+ return containsPrivateSearchData(text)
+   || /\b(?:ACL|AX-T)-[A-Z0-9_-]{4,96}\b|\b(?:my|our)\s+(?:application|ticket|password|account|order|address|email|invoice|phone|private|bank|api key)\b/i.test(text)
+   || /\b(?:otp|passcode|password|secret|api[ _-]?key|access token)\s+(?:is\s+)?\S+|\b(?:\d[ .()-]*){10,15}\b/i.test(text);
+}
+
+function smallTalk(text:string){
+ const words=text.toLowerCase().replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ // Match the entire utterance so "hey, how do satellites work?" still searches.
+ const rest=words.split(' ').filter(word=>!['hey','hi','heya','hello','hii','yo','bro','dude','mate','buddy','there','aio','salam','salaam','please','pls','thanks','ok','okay','sir','bhai','yaar'].includes(word)).join(' ');
+ return !rest || /^(?:how (?:are|r) (?:you|u)(?: doing| today| doing today)?|how (?:you|u) doing|hows it going|how do you feel|whats up|sup|good (?:morning|afternoon|evening|night)|thank you(?: so much)?|thank u|yes|no|continue|go on|keep going|tell me more|more|next|done|cool|nice|sorry|bye|goodbye|help(?: me)?|can (?:you|u) help(?: me)?|who (?:are|r) (?:you|u)|what can (?:you|u) do|what is your name|whats your name|are (?:you|u)(?: there| online| real| available)?|how (?:r|are) (?:u|you) (?:feeling|doing) (?:now|today)|how have you been|how is your day|hru|wyd|whats (?:going on|new with you)|kaise ho|kese ho|kya haal hai|kia hal h|kya haal h|kia haal ha|kia haal hai|kaisy ho|kesy ho|assalam(?: o)? alaikum|کیسے ہو|آپ کیسے ہیں|السلام علیکم)$/.test(rest);
+}
+
+export function publicAioSearchRequired(question:string,options:{
+ mode:string;enabled?:boolean;file?:boolean;auronixTopic?:boolean;focusedQuery?:string;
+}){
+ const text=question.trim().replace(/\s+/g,' ').replace(/’/g,"'");
+ if(options.mode!=='aio-3'||options.enabled===false||!text||privateSearchTurn(text)||suppressesWebSearch(text))return false;
+ if(/\b(?:don['’]?t|do not|never|no need to)\s+(?:use|check|look up|go)\b.{0,32}\b(?:online|internet|sources|snuze[i]+|web)\b|\b(?:search mat|search na|bina search)\b/i.test(text))return false;
+ const focused=options.focusedQuery?.trim();
+ if(smallTalk(text))return false;
+ if(focused)return !privateSearchTurn(focused);
+ if(/\b(?:search(?: the web)? for|web search|research|look up|browse|search (?:using|with|on)|find sources|cite sources|check online|search karo)\b|تلاش|سرچ/i.test(text))return true;
+ if(/^(?:(?:hey|hi|bro|can you|please|pls|could you)\W+)*(?:rewrite|translate|proofread|summari[sz]e|paraphrase|rephrase|debug|fix|calculate|solve|format|continue|draft|compose|write|draw|design|edit|convert|generate|refactor|shorten|simplify|correct)\b/i.test(text)
+    && !/\b(?:latest|recent|current|news|research|sources)\b/i.test(text))return false;
+ if(/^(?:(?:what is|what\x27s|whats|solve|calculate)\s+)?(?:[\d\s.,()+*/%=^-]+[?]?)$/i.test(text)||/\x60\x60\x60|\b(?:this|my|the following) (?:code|text|passage|document|email|paragraph|file)\b/i.test(text))return false;
+ if(/\b(?:search|latest|current|recent|today|news|online|yesterday|tomorrow|live scores?|weather|forecast|trending|updates?|as of)\b|تازہ/i.test(text))return true;
  if(options.file||options.auronixTopic)return false;
- if(/^(?:hi|hello|hey|thanks?|thank you|ok|continue|go on|yes|no)[!. ?]*$/i.test(question))return false;
- if(/\b(?:write|rewrite|translate|draft|poem|story|code|debug|calculate|solve)\b/i.test(question))return false;
- return /\b(?:who|what|when|where|why|how|explain|compare|tell me about|information)\b|\?|کیا|کون|کیسے/i.test(question);
+ if(/\b(?:poem|joke|short story|song lyrics|bedtime story|roleplay|brainstorm|write me|a caption)\b/i.test(text))return false;
+ if(/\b(?:what|who|when|which|where|why|how|explain|compar(?:e|ing|ison|isons)|describe|define|list|recommend|suggest|find|tell me about|information|examples of|difference|versus|vs|prices?|pricing|costs?|rates?|specs|best|top|reviews?|history|facts|pros and cons|benefits|requirements|meaning|kya|kia|kaise|kon|kitna|batao|btao)\b|کیا|کون|کیسے|قیمت|[?؟]/i.test(text))return true;
+ // Short topical queries, e.g. "NASA Artemis missions" or "Pakistan GDP 2025".
+ return text.split(' ').length<=12 && /\p{L}/u.test(text)
+   && !/\b(?:i|i'm|me|my|we|our|you|your|it|this|that|make|create|do|send|add|give|help|again|code|continue|thanks|thank|great|okay|nice|fine|good|love|sorry)\b/i.test(text)
+   && (/\b(?:19|20)\d{2}\b/.test(text)||/\b[A-Z]{2,}\b/.test(text)&&text.includes(' ')||/^[A-Z][a-z]+ [A-Z][\p{L} -]+$/u.test(text));
 }

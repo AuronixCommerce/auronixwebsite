@@ -1,7 +1,7 @@
 import type { AioStreamEvent } from './types';
 
 /** Preserve SSE order and exact text, but reveal complete words rather than arbitrary chunks. */
-export async function* revealAioWords(events: AsyncIterable<AioStreamEvent>, signal: AbortSignal, interval = 55): AsyncGenerator<AioStreamEvent> {
+export async function* revealAioWords(events: AsyncIterable<AioStreamEvent>, signal: AbortSignal, interval = 36): AsyncGenerator<AioStreamEvent> {
   const reduced = typeof window !== 'undefined' && (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.acReduceMotion === 'true');
   if (reduced) { for await (const event of events) yield event; return; }
   let pending = '';
@@ -31,7 +31,7 @@ export async function* revealAioWords(events: AsyncIterable<AioStreamEvent>, sig
   for await (const event of events) {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     if (event.type === 'token') { pending += event.token; yield* flush(false); }
-    else if (event.type === 'message_complete') { yield* flush(true); if (last) await wait(Math.max(0, 550 - (Date.now() - last))); yield event; }
+    else if (event.type === 'message_complete') { yield* flush(true); yield event; }
     else yield event;
   }
   yield* flush(true);

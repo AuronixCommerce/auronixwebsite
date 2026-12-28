@@ -974,7 +974,7 @@ export function AIChat({
      } catch (failure) {
       const delay = Math.max(retryAfter * 1000, Math.min(30_000, 2_000 * 2 ** attempt++));
       if (!isCurrent() || permanent || streamedCustomerAction || Date.now() + delay > retryUntil) throw failure;
-      streamedAnswer = ""; streamedSources = []; streamedActions = [];
+      streamedAnswer = ""; streamedSources = []; streamedActions = []; streamedWebSearch = undefined; setActiveWebSearch(undefined);
       streamedFile = undefined; completed = false; truncated = false; retryAfter = 0;
       currentAnswerRef.current = "";
       setVisibleAnswer(""); setActiveSources([]);
@@ -1683,9 +1683,8 @@ export function AIChat({
                           {visibleAnswer ? (
                             <div className="aio-streaming">
                               <AIMessageContent content={visibleAnswer} streaming developerContext={isDeveloperTopic(messages[messages.length - 1]?.role === "user" ? messages[messages.length - 1].content : "")} />
-                              <span className="aio-stream-cursor" />
                             </div>
-                          ) : (
+                          ) : activeWebSearch?.phase === "searching" ? null : (
                             <div className="aio-thinking" role="status">
                               <span>
                                 <i />
@@ -1815,7 +1814,7 @@ export function AIChat({
                       <DropdownMenuTrigger asChild><button type="button" className="aio-composer-tool" aria-label="Open chat tools" disabled={loading}><Plus size={21}/></button></DropdownMenuTrigger>
                       <DropdownMenuContent side="top" align="start" sideOffset={12} className={`aio-chat-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`}>
                         {normalizeAioModelId(preferences.model,launched) === 'aio-3' && <>
-                          <DropdownMenuCheckboxItem checked={preferences.webSearch} onCheckedChange={value=>preference("webSearch",value===true)}>Search with Snuzeiiii</DropdownMenuCheckboxItem>
+                          <DropdownMenuCheckboxItem checked={preferences.webSearch} onCheckedChange={value=>preference("webSearch",value===true)}>Search automatically with Snuzeiiii</DropdownMenuCheckboxItem>
                           <DropdownMenuSeparator/>
                           <DropdownMenuLabel>Create a file</DropdownMenuLabel>
                           <DropdownMenuRadioGroup value={pendingFileFormat || 'auto'} onValueChange={value => setPendingFileFormat(value === 'auto' ? undefined : value as AioFileFormat)}>

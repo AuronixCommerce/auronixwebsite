@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
-import {useState} from "react";
-import { Check, ChevronDown, Search, Globe2 } from "lucide-react";
+import {memo} from "react";
+import { Check, ChevronDown, Search, ArrowUpRight, AlertCircle } from "lucide-react";
 import { DeveloperLogo } from "@/components/developers/brand";
 import { sourceActivityItems } from "@/lib/aio/source-activity";
 import type { AioSource, AioStreamEvent } from "@/lib/aio/types";
@@ -19,23 +19,56 @@ export function AISearchActivity({ sources, active = false }: { sources: AioSour
   </details>;
 }
 
-function WebSiteIcon({url}:{url?:string}){
- const [failed,setFailed]=useState(false);let host='';try{host=new URL(url||'').hostname;}catch{}
- return host&&!failed?<Image unoptimized src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`} width={18} height={18} alt="" referrerPolicy="no-referrer" loading="lazy" onError={()=>setFailed(true)}/>:<Globe2 size={16} aria-hidden="true"/>;
+type SearchEvent = Extract<AioStreamEvent,{type:"web_search"}>;
+
+function destination(source:AioSource) {
+  if (!source.id.startsWith("web:") || !source.url) return [];
+  try {
+    const url=new URL(source.url);
+    if (!["https:","http:"].includes(url.protocol) || url.username || url.password) return [];
+    return [{ id:source.id, href:url.href, title:source.title, host:url.hostname.replace(/^www\./,"") }];
+  } catch { return []; }
 }
-export function AIOWebSearchActivity({event,sources}:{event?:Extract<AioStreamEvent,{type:'web_search'}>;sources:AioSource[]}){
- const websites=sources.filter(source=>source.id.startsWith('web:'));
- if(!event&&!websites.length)return null;
- const phase=event?.phase||'complete';
- const host=(url?:string)=>{try{return new URL(url||'').hostname.replace(/^www\./,'');}catch{return 'website';}};
- return <div className="snz-search" data-phase={phase} role="status">
-  <div className="snz-head">
-   <span className="snz-mark"><Image unoptimized src="/snuzeiiii/mark.svg" width={30} height={30} alt="Snuzeiiii logo"/></span>
-   <div><strong>{phase==='searching'?'Searching with Snuzeiiii…':phase==='failed'?'Snuzeiiii search unavailable':websites.length?'Snuzeiiii search results retrieved':'Snuzeiiii returned no results'}</strong>{event?.query&&<small>{event.query}</small>}</div>
-   {!!websites.length&&<span className="snz-count">{websites.length} {websites.length===1?'site':'sites'}</span>}
-  </div>
-  {phase!=='failed'&&<ol className="snz-steps" aria-hidden="true">{['Search','Sources','Answer'].map((label,i)=><li key={label} data-on={i<=(phase==='searching'?0:2)}>{label}</li>)}</ol>}
-  {phase==='searching'&&<><span className="snz-skeleton" aria-hidden="true"><i/><i/><i/></span><span className="snz-beam" aria-hidden="true"/></>}
-  {!!websites.length&&<ul className="snz-sites" aria-label="Websites found">{websites.slice(0,6).map((source,i)=><li key={source.id} title={source.title} style={{animationDelay:`${i*90}ms`}}><WebSiteIcon url={source.url}/>{host(source.url)}</li>)}</ul>}
- </div>;
-}
+
+export const AIOWebSearchActivity = memo(function AIOWebSearchActivity({
+  event,sources,
+}:{event?:SearchEvent;sources:AioSource[]}) {
+  const phase=event?.phase || "complete";
+  // Completion can precede individual source events on the SSE stream.
+  const results=(event?.sources?.length ? event.sources : sources).flatMap(destination);
+  if(!event && !results.length)return null;
+  const loading=phase==="searching";
+  const failed=phase==="failed";
+  const label=loading?"Searching with Snuzeiiii":failed?"Snuzeiiii unavailable":
+    results.length?"Snuzeiiii":"No web results";
+  const hosts=Array.from(new Set(results.map(item=>item.host)));
+  return <section className="snz-search" data-phase={phase} aria-label="Snuzeiiii web search">
+    <div className="snz-title" role="status" aria-atomic="true">
+      <span className="snz-orbit" aria-hidden="true">
+        <Image unoptimized src="/snuzeiiii/mark.svg" width={26} height={26} alt=""/>
+        <i/><i/>
+      </span>
+      <div className="snz-copy">
+        <strong>{label}</strong>
+        {event?.query && <span dir="auto" title={event.query}>{event.query}</span>}
+      </div>
+      {loading ? <span className="snz-wave" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i}/>)}</span> :
+        failed ? <AlertCircle size={17} aria-hidden="true"/> :
+        results.length>0 && <span className="snz-total">{results.length} {results.length===1?"result":"results"}</span>}
+    </div>
+    {loading && <span className="snz-track" aria-hidden="true"><i/></span>}
+    {phase==="complete" && results.length>0 && <details className="snz-evidence">
+      <summary>
+        <span className="snz-stack" aria-hidden="true">{hosts.slice(0,3).map(host=>
+          <i key={host}>{host[0].toUpperCase()}</i>)}</span>
+        <span>View sources</span><ChevronDown size={15} aria-hidden="true"/>
+      </summary>
+      <ol>{results.map(item=><li key={item.id}>
+        <a href={item.href} target="_blank" rel="noopener noreferrer">
+          <span><b dir="auto">{item.title||item.host}</b><small>{item.host}</small></span>
+          <ArrowUpRight size={16} aria-hidden="true"/>
+        </a>
+      </li>)}</ol>
+    </details>}
+  </section>;
+});
