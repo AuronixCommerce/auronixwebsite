@@ -26,6 +26,7 @@ import './chat-comfort.css';
 import './aio-support-panel.css';
 import './aio-motion.css';
 import './site-intelligence.css';
+import './parent-edition.css';
 import { MotionRuntime } from '@/components/site/motion-runtime';
 import { SpatialWorld } from '@/components/site/spatial-world';
 
