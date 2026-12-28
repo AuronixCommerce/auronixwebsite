@@ -43,7 +43,6 @@ export default function Page() {
             </Link>
           </div>
         </nav>
-        <AioNextPreview compact />
         <section className="dev-hero">
           <div>
             <span className="dev-kicker">
@@ -92,6 +91,7 @@ export default function Page() {
             </div>
           </div>
         </section>
+        <AioNextPreview compact />
         <DeveloperVideoGuide />
         <section className="dev-benefits" aria-label="Platform benefits">
           {[

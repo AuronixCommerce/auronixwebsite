@@ -11,13 +11,13 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <>
-      <DeveloperLegalNotice privacy />
       <LegalPage
         slug="privacy"
         eyebrow="Legal"
         title="Privacy Policy"
         description="How Auronix Commerce LLC collects, uses, and protects information."
       />
+      <DeveloperLegalNotice privacy />
     </>
   );
 }

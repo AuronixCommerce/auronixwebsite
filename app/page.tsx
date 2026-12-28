@@ -1,3 +1,4 @@
+import { Horizon } from '@/components/site/horizon';
 import { CompanyDirectory } from '@/components/site/company-directory';
 import { AioLaunchStrip } from '@/components/site/aio-launch';
 import { SiteIntelligence } from '@/components/site/site-intelligence';
@@ -17,15 +18,13 @@ const capabilities = [
 ];
 export default function HomePage() {
   return <div className="ax-home">
-    <section className="ax-hero"><div className="parent-ocean" aria-hidden="true"/><div className="ax-wrap ax-hero-grid">
-      <div className="ax-hero-copy"><span className="ax-kicker"><i/> FLORIDA-BASED · U.S. MARKETPLACE OPERATIONS</span><h1><span>Wholesale sourcing.</span><br/><span>Marketplace execution.</span><br/><em>Built for the U.S. market.</em></h1><p>Auronix Commerce connects wholesale procurement, product evaluation, and Amazon.com marketplace operations—with a clear path for qualified supplier partners.</p><div className="ax-actions"><Link href="/supplier" className="ax-btn ax-btn-mint">Become a supplier <ArrowUpRight size={18}/></Link><Link href="/solutions" className="ax-text-link">Explore our capabilities <ArrowRight size={17}/></Link><Link href="/snuzeiiii" className="sn-home-shortcut"><img src="/snuzeiiii/mark.svg" width="22" height="22" alt=""/>Meet Snuzeiiii</Link></div><div className="ax-hero-foot"><Globe2 size={17}/><span>Florida, United States</span><span className="ax-dot-separator"/><span>Amazon.com · FBM / FBA fulfillment workflows</span></div></div>
-      <a className="parent-jump" href="#companies">Explore the Auronix family <ArrowRight size={17}/></a>
-    </div></section>
-    <section className="ax-pathways"><div className="ax-wrap"><span>YOUR NEXT CONNECTION</span>{[{title:'Explore AuronixDirect on Amazon',href:'/amazon-store'},{title:'Work with Auronix',href:'/partners'},{title:'Partner portal',href:'/partner-portal'},{title:'Track an application',href:'/seller/application/track'}].map(x=><Link href={x.href} key={x.href}>{x.title}<ArrowUpRight size={17}/></Link>)}</div></section>
+    <Horizon/>
+    <section className="ax-pathways"><div className="ax-wrap"><span>YOUR NEXT CONNECTION</span><Link href="/snuzeiiii" className="hz-search"><img src="/snuzeiiii/mark.svg" width="22" height="22" alt=""/>Meet Snuzeiiii</Link>{[{title:'Explore AuronixDirect on Amazon',href:'/amazon-store'},{title:'Work with Auronix',href:'/partners'},{title:'Partner portal',href:'/partner-portal'},{title:'Track an application',href:'/seller/application/track'}].map(x=><Link href={x.href} key={x.href}>{x.title}<ArrowUpRight size={17}/></Link>)}</div></section>
+    <CompanyDirectory/>
     <section className="ax-wrap ax-section" aria-label="Operational facts"><div className="grid gap-4 md:grid-cols-3">{[{label:'U.S. business',value:'Florida LLC',detail:'Auronix Commerce LLC operates in the U.S. market.'},{label:'Marketplace channel',value:'Amazon.com',detail:'Explore the live AuronixDirect storefront.'},{label:'Partner access',value:'Supplier & seller portals',detail:'Applications, catalog workflows, and account tools.'}].map(x=><article key={x.label} className="rounded-2xl border border-border bg-card p-6"><span className="ax-kicker">{x.label}</span><h3 className="mt-3 text-xl font-semibold">{x.value}</h3><p className="mt-2 text-sm leading-6 text-foreground-muted">{x.detail}</p></article>)}</div></section>
     <section className="ax-section ax-wrap" id="capabilities"><div className="ax-section-heading"><div><span className="ax-kicker">BUILT AROUND THE WHOLE JOURNEY</span><h2>From a promising product<br/>to its next opportunity.</h2></div><p>Commerce has a lot of moving parts.<br/>We make them work together.</p></div><div className="ax-capabilities">{capabilities.map(({number,title,text,icon:Icon,href})=><Link href={href} className="ax-capability" key={number}><div><Icon size={27} strokeWidth={1.5}/><span>{number}</span></div><h3>{title}</h3><p>{text}</p><span className="ax-capability-link">Explore capability <ArrowUpRight size={16}/></span></Link>)}</div></section>
     <section className="ax-amazon-feature ax-wrap"><div><span className="ax-kicker">OUR AMAZON STOREFRONT</span><h2>AuronixDirect. Now on Amazon.</h2><p>Explore products offered by AuronixDirect, directly on Amazon.</p></div><div><AmazonLink /><Link href="/amazon-store" className="ax-text-link">Explore our Amazon store <ArrowRight size={16}/></Link></div></section>
-    <CompanyDirectory/>
+
     <SnuzeiiiiPromo/>
     <AioLaunchStrip/>
     <SiteIntelligence featured/>

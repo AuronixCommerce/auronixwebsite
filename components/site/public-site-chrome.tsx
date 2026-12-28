@@ -55,18 +55,16 @@ export function PublicSiteChrome({
     );
   }
 
-  // Keep account, model, and workspace layouts independent of the corporate theme.
-  const corporate = /^\/(?:about|solutions|our-process|why-work-with-us|partners|contact|company-verification|careers|supplier|become-a-supplier|marketplace-expertise|amazon-store|partnership-call|blog|guides?|whats-new|faq|privacy|terms|disclaimer|cookie-policy|help)?\/?$/.test(pathname);
+  const corporate = pathname === '/' || /^\/(about|solutions|our-process|why-work-with-us|partners|contact|company-verification|careers|supplier|become-a-supplier|marketplace-expertise|amazon-store|partnership-call|blog|guides?|whats-new|faq|privacy|terms|disclaimer|cookies?|cookie-policy|help|support|status|newsletter|seller|partner-portal|notifications)(\/|$)/.test(pathname);
   return (
     <>
       <a className="ac-skip" href="#main-content">Skip to content</a>
       <Header />
       <SearchHost />
 
-      <main id="main-content" tabIndex={-1} className={corporate ? "ac-shell parent-site" : "ac-shell"}>
-        {!corporate && <><AioLaunchStrip /><SiteIntelligence /></>}
+      <main id="main-content" tabIndex={-1} className={corporate ? "ac-shell parent-site" : "ac-shell platform-site"}>
         {children}
-        {corporate && pathname !== '/' && <><SiteIntelligence /><AioLaunchStrip /></>}
+        {pathname !== '/' && <><SiteIntelligence /><AioLaunchStrip /></>}
       </main>
 
       <Footer />

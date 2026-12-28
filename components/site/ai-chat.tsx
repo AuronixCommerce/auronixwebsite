@@ -1518,6 +1518,8 @@ export function AIChat({
                 >
                   {!messages.length && !visibleAnswer && !error && (
                     <div className="aio-welcome">
+                      <div className="hz-aio-mark" aria-hidden="true"><AuronixMark /></div>
+                      <h2>How can I help?</h2>
                       <div className="aio-starters" aria-label="Suggested questions">
                         {[
                           'What does Auronix Commerce do?',
