@@ -31,15 +31,19 @@ function destination(source:AioSource) {
 }
 
 export const AIOWebSearchActivity = memo(function AIOWebSearchActivity({
-  event,sources,
-}:{event?:SearchEvent;sources:AioSource[]}) {
-  const phase=event?.phase || "complete";
+  event,sources,pending=false,
+}:{event?:SearchEvent;sources:AioSource[];pending?:boolean}) {
   // Completion can precede individual source events on the SSE stream.
   const results=(event?.sources?.length ? event.sources : sources).flatMap(destination);
   if(!event && !results.length)return null;
+  // A restored or interrupted turn may have missed its final web_search event.
+  // Only show a spinner while the current stream is awaiting search results.
+  const phase=event?.phase==="searching" && !pending
+    ? (results.length ? "complete" : "interrupted")
+    : event?.phase || "complete";
   const loading=phase==="searching";
-  const failed=phase==="failed";
-  const label=loading?"Searching with Scout":failed?"Scout unavailable":
+  const failed=phase==="failed" || phase==="interrupted";
+  const label=loading?"Searching with Scout":phase==="interrupted"?"Search interrupted":failed?"Scout unavailable":
     results.length?"Scout":"No web results";
   const hosts=Array.from(new Set(results.map(item=>item.host)));
   return <section className="snz-search" data-phase={phase} aria-label="Scout web search">

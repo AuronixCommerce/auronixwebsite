@@ -1687,7 +1687,7 @@ export function AIChat({
                           <strong>AIO</strong>
                         </div>
                         <div className="aio-message-body">
-                          <AIOWebSearchActivity event={activeWebSearch} sources={activeSources}/>
+                          <AIOWebSearchActivity pending={!visibleAnswer} event={activeWebSearch} sources={activeSources}/>
                           {visibleAnswer ? (
                             <div className="aio-streaming">
                               <AIMessageContent content={visibleAnswer} streaming developerContext={isDeveloperTopic(messages[messages.length - 1]?.role === "user" ? messages[messages.length - 1].content : "")} />
