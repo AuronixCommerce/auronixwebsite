@@ -93,7 +93,7 @@ export function SiteIntelligence({ featured = false }: { featured?: boolean }) {
 }
 
 function IntelligencePanel({ profile, pathname, featured }: { profile: PageProfile; pathname: string; featured: boolean }) {
-  const [expanded, setExpanded] = useState(featured);
+  const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState('');
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
@@ -115,7 +115,7 @@ function IntelligencePanel({ profile, pathname, featured }: { profile: PageProfi
     const controller = new AbortController();
     request.current = controller;
     conversationId.current ||= 'page-' + (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-    setExpanded(true);
+    setExpanded(false);
     setQuestion(prompt);
     setInput('');
     setAnswer('');
@@ -177,46 +177,38 @@ function IntelligencePanel({ profile, pathname, featured }: { profile: PageProfi
     request.current = null;
     setPhase('stopped');
   }
-  function toggle() {
-    if (expanded && working) stop();
-    setExpanded(!expanded);
-  }
   function continueInChat() {
     openAio(question ? 'Help me follow up on this question: ' + question : 'Help me understand the Auronix ' + profile.title + ' page.', answer.slice(0, 3500) || undefined);
   }
 
-  return <section className={'ai-site-assistant' + (featured ? ' ai-site-featured ax-wrap' : pathname.startsWith('/aio') || pathname === '/snuzeiiii' ? ' ax-wrap' : ' ac-container')} data-site-intelligence data-no-selection-actions aria-label={'AIO assistant for ' + profile.title}>
-    <div className="ai-site-shell">
-      <div className="ai-site-atmosphere" aria-hidden="true"><i/><i/><i/></div>
-      <header className="ai-site-heading">
-        <div className="ai-site-orbit" aria-hidden="true"><span/><AuronixMark/></div>
-        <div className="ai-site-heading-text">
-          <div className="ai-site-provider"><span className="ai-site-indicator"/>AURONIX INTELLIGENCE <span className="ai-site-context">{profile.title}</span></div>
-          <h2>{profile.headline}</h2>
-          {featured && <p>{profile.description}</p>}
-        </div>
-        <button className="ai-site-toggle" type="button" onClick={toggle} aria-label={expanded ? 'Minimize page assistant' : 'Open page assistant'} aria-expanded={expanded} aria-controls="ai-site-panel">
-          <span>{expanded ? 'Minimize' : 'Ask AIO'}</span><ChevronDown size={18} className={expanded ? 'ai-site-chevron-open' : ''}/>
-        </button>
-      </header>
-      {expanded && <div className="ai-site-content" id="ai-site-panel">
-        <div className="ai-site-tools" aria-label="Suggested AI actions">
-          {profile.tools.map((tool, index) => {
-            const Icon = icons[tool.icon];
-            return <button key={tool.title} type="button" disabled={working} onClick={() => void ask(tool.question)} style={{ animationDelay: (index * 55) + 'ms' }}>
-              <span className="ai-site-tool-icon"><Icon size={19} strokeWidth={1.7}/></span>
-              <span><strong>{tool.title}</strong><small>{tool.detail}</small></span>
-              <ArrowUpRight size={15} className="ai-site-tool-arrow"/>
-            </button>;
-          })}
-        </div>
+  return <section className="v-assist" data-featured={featured} data-site-intelligence data-no-selection-actions aria-label={'AIO assistant for ' + profile.title}>
+    <div className="v-assist-inner">
+      <div className="v-assist-title">
+        <span className="v-aio-label"><span aria-hidden="true" className="v-sound" data-working={working}>
+          {[12,20,28,16,24,12,18].map((height,i)=><i key={i} style={{height,animationDelay:i*90+'ms'}}/>)}
+        </span>Auronix Intelligence</span>
+        <h2>{featured?'Ask AIO.':profile.headline}</h2>
+        {featured && <p>Explore Auronix, prepare a supplier checklist or get help with a marketplace question.</p>}
+      </div>
+      <div className="ai-site-shell v-query">
         <form className="ai-site-input" onSubmit={event => { event.preventDefault(); void ask(input); }}>
-          <MessageCircle size={20} aria-hidden="true"/>
-          <input value={input} onChange={event => setInput(event.target.value)} maxLength={1600} disabled={working} placeholder={'Ask about ' + profile.title.toLowerCase() + '…'} aria-label={'Ask AIO about ' + profile.title}/>
+          <AuronixMark/>
+          <input value={input} onChange={event => setInput(event.target.value)} maxLength={1600} disabled={working} placeholder={featured?'What would you like to know?':'Ask about this page…'} aria-label={'Ask AIO about ' + profile.title}/>
           {working ? <button className="ai-site-send" type="button" onClick={stop} aria-label="Stop response"><Square size={17} fill="currentColor"/></button> : <button className="ai-site-send" type="submit" disabled={!input.trim()} aria-label="Ask AIO"><ArrowUp size={21}/></button>}
         </form>
+        <div className="v-quick">
+          <button type="button" disabled={working} onClick={()=>void ask(profile.tools[0].question)}><BookOpen size={15}/>Summarize</button>
+          <button type="button" aria-expanded={expanded} aria-controls="ai-site-panel" disabled={working} onClick={()=>setExpanded(!expanded)}>Suggestions<ChevronDown size={15}/></button>
+          <button type="button" onClick={continueInChat}>Open chat<ArrowUpRight size={15}/></button>
+        </div>
+        <div id="ai-site-panel" hidden={!expanded}>
+          {profile.tools.slice(1).map((tool,i)=>{
+            const Icon=icons[tool.icon];
+            return <button key={tool.title} type="button" onClick={()=>void ask(tool.question)} style={{animationDelay:i*55+'ms'}}><Icon size={17}/>{tool.question}<ArrowUpRight size={16}/></button>
+          })}
+        </div>
         {phase !== 'idle' && <div className="ai-site-response" data-phase={phase}>
-          <div className="ai-site-response-header">
+          <p className="v-asked">{question}</p><div className="ai-site-response-header">
             <div className="ai-site-answer-brand"><AuronixMark/><span>AIO <small>· Page assistant</small></span></div>
             {working && <span role="status" className="ai-site-status"><i/>{status}</span>}
             {phase === 'complete' && <span className="ai-site-status"><Check size={14}/>Answer ready</span>}
@@ -233,8 +225,15 @@ function IntelligencePanel({ profile, pathname, featured }: { profile: PageProfi
             <button type="button" onClick={continueInChat}><MessageCircle size={15}/> Continue in AIO chat <ArrowRight size={14}/></button>
           </div>}
         </div>}
-        <div className="ai-site-footer"><span><ShieldCheck size={14}/>Uses public page context. AI answers can be inaccurate.</span><button type="button" onClick={continueInChat}>Open AIO chat <ArrowUpRight size={14}/></button></div>
-      </div>}
+        <small className="v-disclose"><ShieldCheck size={14}/>AIO uses public information and can make mistakes.</small>
+      </div>
     </div>
+    {featured && <details className="v-explore">
+      <summary>Explore the AIO platform <ChevronDown size={18}/></summary>
+      <p>Explore Auronix-developed chat, reference retrieval, and developer API tools built around supplier and marketplace questions. AIO uses externally hosted foundation models.</p>
+      <nav aria-label="Explore AIO">
+        {[['/aio','Platform overview'],['/aio/3','Meet AIO 3'],['/aio/developers','Developer API'],['/aio/one/goodbye','The AIO One farewell']].map(([href,label])=><Link key={href} href={href}>{label}<ArrowUpRight size={16}/></Link>)}
+      </nav>
+    </details>}
   </section>;
 }

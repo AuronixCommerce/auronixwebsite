@@ -5,6 +5,7 @@ import { Spinner } from "@/components/design/primitives";
 import { FormEvent, useEffect, useState } from "react";
 
 import Link from "next/link";
+import { FooterDirectory } from "./footer-directory";
 import { AmazonLink } from "./amazon-link";
 import { AuronixMark } from "@/components/site/auronix-mark";
 
@@ -187,22 +188,17 @@ export function Footer() {
     }
   };
 
-  const groups = [
-    { title: "Commerce & partners", links: [["/solutions", "What we do"], ["/amazon-store", "AuronixDirect on Amazon"], ["/supplier", "Become a supplier"], ["/supplier/track", "Supplier workspace"], ["/seller", "Seller access"], ["/partnership-call", "Book a partnership call"]] },
-    { title: "AIO & discovery", links: [["/account", "Your Auronix account"],["/snuzeiiii", "Snuzeiiii · Free search"],["/aio", "Meet AIO"], ["/aio/3", "Hello, AIO 3"], ["/aio/one/goodbye", "Goodbye, AIO One"], ["/aio/chat", "Open chat workspace"], ["/aio/developers", "AIO for developers"], ["/aio/developers/console", "Developer console"], ["/whats-new", "What’s new"]] },
-    { title: "Company & help", links: [["/about", "About Auronix"], ["/#companies", "Our companies & products"], ["/company-verification", "Company verification"], ["/guides", "Video guides"], ["/help", "Help center"], ["/support/contact", "Contact support"], ["/status", "Service status"]] },
-  ];
   return (
     <footer className="ac-footer site-footer border-t border-border text-foreground" data-feedback-label="Website footer">
       <div className="site-footer-inner">
-        <div className="site-footer-columns">
+        <div className="dc-footer-main">
           <div className="site-footer-brand">
             <Link href="/" className="inline-flex items-center gap-3"><AuronixMark/><span className="font-semibold tracking-tight">{company.companyName || "Auronix Commerce LLC"}</span></Link>
             <p>{company.footerDescription || "Wholesale relationships. Thoughtful commerce. Built around the next opportunity."}</p>
             <AmazonLink destination="page" compact className="amazon-footer-link" />
             {socials.length>0 && <div className="site-footer-socials" aria-label="Auronix Commerce social profiles">{socials.map(item=>{const Icon=item.icon;return <a key={item.key} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`Auronix Commerce on ${item.label}`}><Icon size={18}/></a>;})}</div>}
           </div>
-          {groups.map(group=><div className="site-footer-group" key={group.title}><h3>{group.title}</h3><nav aria-label={group.title}>{group.links.map(([href,label])=><Link key={href} href={href} data-feedback-label={label}>{label}</Link>)}</nav></div>)}
+          <FooterDirectory />
         </div>
         <section className="site-footer-newsletter" aria-labelledby="footer-news-title" data-feedback-label="Footer newsletter subscription">
           <div><span className="site-footer-eyebrow"><Mail size={15}/> A NOTE FROM AURONIX</span><h3 id="footer-news-title">Good things. In your inbox.</h3><p>Product updates, partnership news and what’s next for AIO.</p></div>
@@ -210,7 +206,7 @@ export function Footer() {
           {message&&<p className={success?'site-footer-success':'site-footer-error'} role={success?'status':'alert'}>{success&&<CheckCircle2 size={16}/>} {message}</p>}
           <p className="site-footer-consent">Confirm by email. <Link href="/newsletter/unsubscribe">Unsubscribe</Link> whenever you like.</p></div>
         </section>
-        <div className="site-footer-bottom"><p>© {new Date().getFullYear()} Auronix Commerce LLC.</p><nav aria-label="Policies and preferences"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/seller/policy">Seller policy</Link><Link href="/cookie-policy">Cookies</Link><button type="button" onClick={()=>window.dispatchEvent(new Event("auronix:open-cookie-settings"))}>Cookie settings</button><button type="button" onClick={()=>window.dispatchEvent(new Event("auronix:feedback"))}>Report an issue</button><a href={SHOP_URL} target="_blank" rel="noopener noreferrer">Affiliate shop ↗</a></nav></div>
+        <div className="site-footer-bottom"><p>© {new Date().getFullYear()} Auronix Commerce LLC.</p><nav aria-label="Policies and preferences"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/seller/policy">Seller policy</Link><Link href="/disclaimer">Disclaimer</Link><Link href="/cookie-policy">Cookies</Link><button type="button" onClick={()=>window.dispatchEvent(new Event("auronix:open-cookie-settings"))}>Cookie settings</button><button type="button" onClick={()=>window.dispatchEvent(new Event("auronix:feedback"))}>Report an issue</button><a href={SHOP_URL} target="_blank" rel="noopener noreferrer">Affiliate shop ↗</a></nav></div>
       </div>
     </footer>
   );

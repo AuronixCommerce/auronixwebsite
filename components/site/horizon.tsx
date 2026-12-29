@@ -6,8 +6,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  MapPin,
-  ArrowDown,
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
@@ -15,7 +13,7 @@ import {
 const routes = [
   {
     name: "Overview",
-    title: ["Commerce", "in motion."],
+    title: ["Auronix", "Commerce."],
     tag: "Florida-based · U.S. marketplace operations",
     caption:
       "Wholesale sourcing. Marketplace execution. Built for the U.S. market.",
@@ -100,103 +98,97 @@ export function Horizon() {
   return (
     <section
       ref={hero}
-      className="dispatch"
+      className="voyage"
       data-view={index}
       aria-label="Auronix Commerce"
       aria-roledescription="carousel"
+      onPointerDown={(e) => {
+        if (
+          e.isPrimary &&
+          e.button === 0 &&
+          !(e.target as Element).closest("a,button")
+        ) {
+          drag.current = { x: e.clientX, y: e.clientY };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+      }}
+      onPointerUp={(e) => {
+        const point = drag.current;
+        drag.current = null;
+        if (!point || !e.isPrimary) return;
+        const dx = e.clientX - point.x;
+        if (
+          Math.abs(dx) > 45 &&
+          Math.abs(dx) > Math.abs(e.clientY - point.y) * 1.4
+        )
+          select(index + (dx < 0 ? 1 : -1));
+      }}
     >
-      <div className="dispatch-grid">
-        <div aria-live="polite" aria-atomic="true" className="dispatch-intro">
-          <div key={index}>
-            <span className="dispatch-index">
-              <i />
-              {item.tag}
-            </span>
-            <h1 aria-label={item.title.join(" ")}>
-              {item.title.map((line) => (
-                <span key={line}>
-                  <b>{line} </b>
-                </span>
-              ))}
-            </h1>
-            <p>{item.body}</p>
-            <div className="dispatch-actions">
-              <Link href={item.primary[1]}>
-                {item.primary[0]} <ArrowUpRight size={18} />
-              </Link>
-              <Link href={item.secondary[1]}>
-                {item.secondary[0]} <ArrowRight size={16} />
-              </Link>
-            </div>
+      <div className="voyage-frame" key={index} aria-hidden="true">
+        {index === 2 ? (
+          <Freight focus={index} />
+        ) : (
+          <div className="voyage-shot" />
+        )}
+      </div>
+      <div className="voyage-copy" aria-live="polite" aria-atomic="true">
+        <div key={item.name}>
+          <div className="voyage-tag">
+            <i />
+            {item.tag}
           </div>
-        </div>
-        <div className="yard">
-          <div className="yard-field" aria-hidden="true" />
-          <div
-            className="yard-lift"
-            onPointerDown={(e) => {
-              if (!e.isPrimary || e.button !== 0) return;
-              drag.current = { x: e.clientX, y: e.clientY };
-              e.currentTarget.setPointerCapture(e.pointerId);
-            }}
-            onPointerCancel={() => {
-              drag.current = null;
-            }}
-            onPointerUp={(e) => {
-              const point = drag.current;
-              drag.current = null;
-              if (!point) return;
-              const dx = e.clientX - point.x;
-              if (
-                Math.abs(dx) > 45 &&
-                Math.abs(dx) > Math.abs(e.clientY - point.y) * 1.4
-              )
-                select(index + (dx < 0 ? 1 : -1));
-            }}
-          >
-            <Freight focus={index} />
-          </div>
-          <div
-            className="yard-controls"
-            role="group"
-            aria-label="Choose a chapter"
-          >
-            <button
-              type="button"
-              aria-label="Previous chapter"
-              onClick={() => select(index - 1)}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            {routes.map((route, i) => (
-              <button
-                key={route.name}
-                type="button"
-                onClick={() => select(i)}
-                aria-pressed={index === i}
-              >
-                {route.name}
-              </button>
+          <h2 aria-label={item.title.join(" ")}>
+            {item.title.map((line) => (
+              <span key={line}>
+                <b>{line} </b>
+              </span>
             ))}
-            <button
-              type="button"
-              onClick={() => select(index + 1)}
-              aria-label="Next chapter"
-            >
-              <ChevronRight size={18} />
-            </button>
+          </h2>
+          <p>{item.body}</p>
+          <div className="voyage-actions">
+            <Link href={item.primary[1]}>
+              {item.primary[0]}
+              <ArrowUpRight size={17} />
+            </Link>
+            <Link href={item.secondary[1]}>
+              {item.secondary[0]}
+              <ArrowRight size={16} />
+            </Link>
           </div>
         </div>
       </div>
-      <div className="dispatch-base">
-        <span>
-          <MapPin size={16} />
-          Florida, United States
-        </span>
-        <p key={index}>{item.caption}</p>
-        <a href="#companies">
-          Explore the Auronix family <ArrowDown size={16} />
-        </a>
+      <div className="voyage-rail" role="group" aria-label="Choose a chapter">
+        {routes.map((route, i) => (
+          <button
+            type="button"
+            key={route.name}
+            onClick={() => select(i)}
+            aria-pressed={index === i}
+            title={route.caption}
+          >
+            <small>0{i + 1}</small>
+            {route.name}
+          </button>
+        ))}
+        <div>
+          <button
+            type="button"
+            onClick={() => select(index - 1)}
+            aria-label="Previous chapter"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            type="button"
+            onClick={() => select(index + 1)}
+            aria-label="Next chapter"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </div>
       </div>
     </section>
   );

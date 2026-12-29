@@ -8,7 +8,7 @@ import {
 } from 'next/navigation';
 
 import { SearchHost } from '@/components/design/search-trigger';
-import { AioLaunchStrip } from './aio-launch';
+
 import {
   Header,
 } from './header';
@@ -64,9 +64,9 @@ export function PublicSiteChrome({
       {pathname !== '/aio/chat' && <SectionMotion key={pathname} />}
       <SearchHost />
 
-      <main id="main-content" tabIndex={-1} className={corporate ? "ac-shell parent-site" : "ac-shell platform-site"}>
+      <main data-route={pathname} id="main-content" tabIndex={-1} className={corporate ? "ac-shell parent-site" : "ac-shell platform-site"}>
         {children}
-        {pathname !== '/' && <><SiteIntelligence /><AioLaunchStrip /></>}
+        {pathname !== '/' && <SiteIntelligence />}
       </main>
 
       <Footer />

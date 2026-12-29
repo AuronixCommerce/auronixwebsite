@@ -29,6 +29,7 @@ import './site-intelligence.css';
 import './parent-edition.css';
 import './horizon.css';
 import './dispatch.css';
+import './voyage.css';
 import { MotionRuntime } from '@/components/site/motion-runtime';
 import { SpatialWorld } from '@/components/site/spatial-world';
 

@@ -7,10 +7,10 @@ import {
   ArrowUpRight,
   ImageIcon,
   Orbit,
-  Check,
-  ShieldCheck,
-  Mail,
+  Search,
+  ArrowDown,
 } from "lucide-react";
+import { openSearch } from "@/components/design/search-trigger";
 import { SpatialStage } from "./spatial-stage";
 
 const chapters = [
@@ -60,50 +60,89 @@ const chapters = [
   },
 ];
 
-function Stationery({ mail }: { mail: boolean }) {
-  return (
-    <div className="folio" aria-hidden="true">
-      <div className="folio-back" />
-      <div className="folio-sheet">
-        <strong>
-          <i /> AURONIX
-        </strong>
-        <span />
-        <span />
-        <span />
-        {mail ? <Mail /> : <ShieldCheck />}
-      </div>
-      {mail ? (
-        <div className="folio-envelope">
-          <div />
-          <div />
-        </div>
-      ) : (
-        <div className="folio-seal">
-          <Check size={36} />
-        </div>
-      )}
-    </div>
-  );
+const directories: Record<string, [string, string][]> = {
+  mail: [
+    ["/support/contact", "Contact support"],
+    ["/support/chat", "Live support"],
+    ["/help", "Help center"],
+    ["/status", "Service status"],
+  ],
+  paper: [
+    ["/privacy", "Privacy"],
+    ["/terms", "Terms"],
+    ["/cookie-policy", "Cookies"],
+    ["/disclaimer", "Disclaimer"],
+    ["/company-verification", "Company verification"],
+  ],
+  library: [
+    ["/blog", "Insights"],
+    ["/guide", "Getting started"],
+    ["/guides", "Video guides"],
+    ["/whats-new", "What’s new"],
+  ],
+};
+function jumpToContent(event: React.MouseEvent<HTMLButtonElement>) {
+  const hero = event.currentTarget.closest("section");
+  const next = hero?.nextElementSibling;
+  if (!(next instanceof HTMLElement)) return;
+  if (!next.hasAttribute("tabindex")) next.tabIndex = -1;
+  next.focus({ preventScroll: true });
+  next.scrollIntoView({
+    block: "start",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
 }
-
 export function ChapterArt() {
   const path = usePathname() || "/";
   const chapter = chapters.find((item) => item.matches.test(path))!;
   const [diagram, toggle] = useState(false);
-  const paper = chapter.art === "paper" || chapter.art === "mail";
+  const links = directories[chapter.art];
+  const scene = chapter.art;
   return (
-    <div className="atlas" data-scene={chapter.art} data-open={diagram}>
-      {diagram ? (
-        <SpatialStage />
-      ) : paper ? (
-        <Stationery mail={chapter.art === "mail"} />
-      ) : (
-        <div className="atlas-picture" aria-hidden="true" />
+    <div className="folio-index" data-type={scene}>
+      {links && (
+        <div className="folio-nav">
+          {scene !== "paper" && (
+            <button
+              type="button"
+              className="folio-search"
+              onClick={() => openSearch()}
+            >
+              <Search size={20} />
+              Search Auronix
+              <ArrowUpRight size={18} />
+            </button>
+          )}
+          <nav aria-label="Related pages">
+            {links
+              .filter(([p]) => p !== path)
+              .map(([p, label]) => (
+                <Link href={p} key={p}>
+                  {label}
+                  <ArrowUpRight size={15} />
+                </Link>
+              ))}
+          </nav>
+        </div>
       )}
-      <div className="atlas-bar">
+      {diagram ? (
+        <div className="folio-scene">
+          <SpatialStage />
+        </div>
+      ) : (
+        !links && (
+          <div className="folio-photo" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+        )
+      )}
+      <div className="folio-actions">
         <Link href={chapter.href === path ? "/contact" : chapter.href}>
-          {chapter.href === path ? "Contact Auronix" : chapter.action}{" "}
+          {chapter.href === path ? "Contact Auronix" : chapter.action}
           <ArrowUpRight size={16} />
         </Link>
         <button
@@ -113,16 +152,24 @@ export function ChapterArt() {
         >
           {diagram ? (
             <>
-              <ImageIcon size={16} /> Cover
+              <ImageIcon size={16} />
+              Overview
             </>
           ) : (
             <>
-              <Orbit size={16} /> Motion view
+              <Orbit size={16} />
+              Motion view
             </>
           )}
         </button>
+        <button
+          type="button"
+          onClick={jumpToContent}
+          aria-label="Skip introduction"
+        >
+          <ArrowDown size={18} />
+        </button>
       </div>
-      <span className="atlas-caption">{chapter.label}</span>
     </div>
   );
 }
