@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 
 import Link from "next/link";
 import { FooterDirectory } from "./footer-directory";
+import { WeChatContact } from "./wechat-contact";
 import { AmazonLink } from "./amazon-link";
 import { AuronixMark } from "@/components/site/auronix-mark";
 
@@ -196,6 +197,7 @@ export function Footer() {
             <Link href="/" className="inline-flex items-center gap-3"><AuronixMark/><span className="font-semibold tracking-tight">{company.companyName || "Auronix Commerce LLC"}</span></Link>
             <p>{company.footerDescription || "Wholesale relationships. Thoughtful commerce. Built around the next opportunity."}</p>
             <AmazonLink destination="page" compact className="amazon-footer-link" />
+            <WeChatContact />
             {socials.length>0 && <div className="site-footer-socials" aria-label="Auronix Commerce social profiles">{socials.map(item=>{const Icon=item.icon;return <a key={item.key} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`Auronix Commerce on ${item.label}`}><Icon size={18}/></a>;})}</div>}
           </div>
           <FooterDirectory />
