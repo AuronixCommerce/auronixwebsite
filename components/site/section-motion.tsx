@@ -4,6 +4,13 @@ import { useEffect } from "react";
 
 const sections = [
   ".dispatch-facts article",
+  ".chapter-diagram",
+  "#route-content .ac-journey-story",
+  "#route-content .ac-section-heading + .grid > div",
+  "#route-content .dev-section-title",
+  "#route-content .aio-model-cards article",
+  "#route-content .sn-section-heading",
+  "#route-content .amazon-section-title",
   ".ax-section-heading",
   ".ax-capability",
   ".parent-directory-heading",

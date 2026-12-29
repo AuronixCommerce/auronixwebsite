@@ -1,57 +1,52 @@
-// Three perspective-projected glass plates. Only draw on input, resize and entrance.
+// Each refracting surface follows a real, focusable link. The anchors remain
+// readable and interactive if the driver refuses a context or is suspended.
 const vertex = `
 attribute vec2 corner;
-uniform vec2 tilt;
-uniform float layer, progress, enter, aspect;
+uniform vec2 size, angles;
+uniform vec4 rect;
 varying vec2 uv;
-mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-void main(){
-  uv = corner;
-  float spread=1.+.65*progress;
-  vec3 v=vec3(corner*vec2(.595,.394),0.);
-  v.yz=turn(-.13+tilt.y*.24+progress*.12)*v.yz;
-  v.xz=turn(.44+tilt.x*.33-progress*.32)*v.xz;
-  v.xy=turn(.13+layer*.087+tilt.x*.08-progress*.08)*v.xy;
-  v.z+=layer*.23;
-  v.xy+=vec2(.135*layer*spread,.145*layer*spread);
-  v.y-=(1.-enter)*(.35+.16*layer);
-  float w=1.-v.z*.34;
-  gl_Position=vec4(v.x,v.y*aspect,0.,w);
+void main() {
+ uv = corner;
+ vec2 p = corner * rect.zw * .5;
+ float z = -p.x*sin(angles.x);
+ vec3 local=vec3(p.x*cos(angles.x),p.y*cos(angles.y)-z*sin(angles.y),p.y*sin(angles.y)+z*cos(angles.y));
+ float w=1.-local.z/900.;
+ gl_Position=vec4((rect.xy/size*2.-1.)*w + local.xy/size*2.,0.,w);
 }`;
 const fragment = `
 precision highp float;
+uniform sampler2D landscape;
+uniform vec2 tilt, size;
+uniform vec4 rect,view;
+uniform float progress,hover,number,enter;
 varying vec2 uv;
-uniform sampler2D landscape, printMap;
-uniform vec2 resolution, tilt;
-uniform vec4 view;
-uniform float progress, layer, enter;
 void main(){
-  vec2 point=uv*vec2(1.,.662);
-  vec2 q=abs(point)-vec2(.897,.559);
-  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.087;
-  float aa=3./resolution.x;
-  float mask=1.-smoothstep(-aa,aa,d);
-  if(mask<.001)discard;
-  vec2 normal=normalize(max(q,0.)+.00001)*sign(point);
-  float bevel=smoothstep(-.071,.0,d);
-  vec2 pixel=gl_FragCoord.xy/resolution;
-  vec2 base=view.xy+pixel*view.zw;
-  vec2 offset=(vec2(.02,-.055)+tilt*.028-point*.05+normal*bevel*.105);
-  vec3 refracted=texture2D(landscape,base+offset,1.7).rgb;
-  float sheen=dot(uv,vec2(.71,.43))+tilt.x*.34+progress*.52+(1.-enter)*1.4;
-  float shine=pow(max(0.,1.-abs(sheen-.35)),9.)*.25;
-  vec3 ice=mix(vec3(.058,.155,.334),vec3(.56,.735,.94),.38+.29*uv.y+.13*uv.x);
-  vec3 color=mix(refracted*(.62+.36*progress),ice,.48);
-  color+=vec3(.8,.91,1.)*(shine+.10*max(0.,uv.y)+.07*layer);
-  color+=.085*smoothstep(.21,.218,sheen);
-  float rim=1.-smoothstep(.002,.013+aa,abs(d+.013));
-  float light=.58+.36*sin(uv.y*5.+uv.x*3.+tilt.x*2.);
-  color+=vec3(.65,.86,1.)*(rim*light+bevel*.28);
-  float printAlpha=texture2D(printMap,uv*.5+.5).a;
-  if(layer>.5)color=mix(color,vec3(.97,.989,1.),printAlpha);
-  gl_FragColor=vec4(color,mask*(.79+layer*.085+rim*.12)*enter);
+ vec2 halfSize=rect.zw*.5;
+ float radius=min(22.,halfSize.y*.5);
+ vec2 q=abs(uv)*halfSize-halfSize+radius+1.;
+ float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
+ float edge=1.-smoothstep(-.8,.3,d);
+ if(edge<.001) discard;
+ vec2 normal=normalize(max(q,0.)+vec2(.001))*sign(uv);
+ float bevel=smoothstep(-8.,.0,d);
+ vec2 base=view.xy+(gl_FragCoord.xy/size)*view.zw;
+ vec2 warp=tilt*.024+vec2(.014,-.044)-uv*vec2(.03,.01)+normal*bevel*.11;
+ vec3 background=texture2D(landscape,base+warp,2.3).rgb;
+ float sheen=dot(uv,vec2(.79,.23))+.3*tilt.x+.42*progress-.2*number+.35*hover+(1.-enter)*1.4;
+ float shine=pow(max(0.,1.-abs(sheen-.44)),7.)*.115;
+ vec3 ice=mix(vec3(.034,.092,.205),vec3(.31,.52,.82),.28+.16*uv.y+.09*uv.x);
+ vec3 color=mix(background*(.31+.15*progress),ice,.66);
+ color+=vec3(.69,.84,1.)*(shine+.05*max(0.,uv.y)+.09*hover+.026*smoothstep(.29,.3,sheen));
+ float rim=1.-smoothstep(.0,1.4,abs(d+1.1));
+ float light=.40+.25*sin(uv.y*5.+uv.x*3.+tilt.x*2.);
+ color+=vec3(.65,.86,1.)*(rim*light+bevel*.26);
+ gl_FragColor=vec4(color,min(1.,.86+rim*.14)*edge*enter);
 }`;
-export function mountGlass(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
+export function mountGlass(
+  canvas: HTMLCanvasElement,
+  photo: HTMLImageElement,
+  cards: HTMLElement[],
+) {
   const gl = canvas.getContext("webgl", {
     alpha: true,
     premultipliedAlpha: false,
@@ -94,79 +89,40 @@ export function mountGlass(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
   const corner = gl.getAttribLocation(program, "corner");
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  const lettering = document.createElement("canvas");
-  lettering.width = 1024;
-  lettering.height = 512;
-  const pen = lettering.getContext("2d");
-  if (!pen) {
-    gl.deleteBuffer(buffer);
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const tmp = document.createElement("canvas");
+  tmp.width = 1024;
+  tmp.height = 1024;
+  const ctx = tmp.getContext("2d");
+  if (!ctx) {
+    gl.deleteTexture(tex);
     gl.deleteProgram(program);
+    gl.deleteBuffer(buffer);
     return null;
   }
-  pen.scale(1, 512 / 678);
-  pen.fillStyle = "white";
-  pen.strokeStyle = "white";
-  pen.lineWidth = 51;
-  pen.beginPath();
-  pen.arc(512, 282, 89, 0, Math.PI * 2);
-  pen.stroke();
-  pen.font = "bold 55px Arial, sans-serif";
-  pen.textAlign = "center";
-  pen.fillText("AURONIX", 512, 484);
-  pen.font = "500 20px Arial, sans-serif";
-  pen.fillText("C O M M E R C E   L L C", 512, 520);
-  pen.lineWidth = 2;
-  for (let i = 0; i < 75; i++) {
-    pen.fillRect(65 + i * 4.3, 608, 1.7, i % 5 === 0 ? 15 : 8);
-  }
-  pen.textAlign = "right";
-  pen.font = "500 20px Arial, sans-serif";
-  pen.fillText("F L O R I D A    /    U S A", 956, 622);
-  pen.textAlign = "left";
-  pen.fillText("01   /   03", 66, 76);
-  for (let i = 0; i < 3; i++) {
-    pen.beginPath();
-    pen.moveTo(896 + i * 16, 76);
-    pen.lineTo(910 + i * 16, 50);
-    pen.stroke();
-  }
-  const loc = (n: string) => gl.getUniformLocation(program, n);
-  const textures = [photo, lettering].map((img, i) => {
-    const tex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0 + i);
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    // Resample the photo to a power-of-two texture for WebGL 1 mip filtering.
-    const tmp = document.createElement("canvas");
-    tmp.width = 2048;
-    tmp.height = 1024;
-    if (!i) tmp.getContext("2d")!.drawImage(img, 0, 0, tmp.width, tmp.height);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      i ? img : tmp,
-    );
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(
-      gl.TEXTURE_2D,
-      gl.TEXTURE_MIN_FILTER,
-      gl.LINEAR_MIPMAP_LINEAR,
-    );
-    gl.uniform1i(loc(i ? "printMap" : "landscape"), i);
-    return tex;
-  });
-  const size = loc("resolution"),
+  ctx.drawImage(photo, 0, 0, tmp.width, tmp.height);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
+  const loc = (name: string) => gl.getUniformLocation(program, name);
+  const size = loc("size"),
+    rect = loc("rect"),
     view = loc("view"),
+    angles = loc("angles"),
     tilt = loc("tilt"),
-    aspect = loc("aspect"),
-    layer = loc("layer"),
+    enter = loc("enter"),
     progress = loc("progress"),
-    enter = loc("enter");
+    hover = loc("hover"),
+    number = loc("number");
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(
     gl.SRC_ALPHA,
@@ -174,17 +130,18 @@ export function mountGlass(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
     gl.ONE,
     gl.ONE_MINUS_SRC_ALPHA,
   );
+  let boxes: number[][] = [];
   return {
     resize() {
-      const box = canvas.getBoundingClientRect(),
+      const bounds = canvas.getBoundingClientRect(),
         frame = photo.getBoundingClientRect();
-      if (!box.width || !box.height) return;
-      const density = Math.min(devicePixelRatio, 1.65, 1150 / box.width);
-      canvas.width = Math.round(box.width * density);
-      canvas.height = Math.round(box.height * density);
+      const { width, height } = bounds;
+      if (!width || !height) return;
+      const scale = Math.min(devicePixelRatio, 1.75, 1080 / width);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(size, canvas.width, canvas.height);
-      gl.uniform1f(aspect, box.width / box.height);
+      gl.uniform2f(size, width, height);
       const zoom = Math.max(
         frame.width / photo.naturalWidth,
         frame.height / photo.naturalHeight,
@@ -193,28 +150,38 @@ export function mountGlass(canvas: HTMLCanvasElement, photo: HTMLImageElement) {
         h = photo.naturalHeight * zoom;
       gl.uniform4f(
         view,
-        ((w - frame.width) / 2 + box.left - frame.left) / w,
-        ((h - frame.height) / 2 + frame.bottom - box.bottom) / h,
-        box.width / w,
-        box.height / h,
+        ((w - frame.width) / 2 + bounds.left - frame.left) / w,
+        ((h - frame.height) / 2 + frame.bottom - bounds.bottom) / h,
+        width / w,
+        height / h,
       );
+      boxes = cards.map((c) => [
+        c.offsetLeft + c.offsetWidth / 2,
+        height - c.offsetTop - c.offsetHeight / 2,
+        c.offsetWidth,
+        c.offsetHeight,
+      ]);
     },
-    render(x: number, y: number, day: number, t: number) {
+    render(x: number, y: number, day: number, t: number, focus: number[]) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(tilt, x, y);
       gl.uniform1f(progress, day);
-      for (let i = -1; i <= 1; i++) {
-        gl.uniform1f(layer, i);
-        gl.uniform1f(
-          enter,
-          1 -
-            Math.pow(1 - Math.min(1, Math.max(0, t * 1.4 - (i + 1) * 0.2)), 3),
-        );
+      boxes.forEach(([cx, cy, w, h], i) => {
+        const lift = focus[i];
+        const entering =
+          1 - Math.pow(1 - Math.min(1, Math.max(0, t * 1.45 - i * 0.225)), 3);
+        const bend = (0.165 + 0.1 * x - 0.09 * day) * (1 - lift);
+        const cross = 0.1 * y * (1 - lift);
+        gl.uniform2f(angles, bend, cross);
+        gl.uniform4f(rect, cx + lift * 6, cy + lift * 3, w, h);
+        gl.uniform1f(hover, lift);
+        gl.uniform1f(number, i);
+        gl.uniform1f(enter, entering);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
+      });
     },
     dispose() {
-      textures.forEach((tex) => gl.deleteTexture(tex));
+      gl.deleteTexture(tex);
       gl.deleteProgram(program);
       gl.deleteBuffer(buffer);
     },

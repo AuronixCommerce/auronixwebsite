@@ -551,326 +551,6 @@ body .ac-shell .v-assist[data-featured="true"] h2 {
     display: none;
   }
 }
-/* The opening spread changes with the kind of work on each page. */
-body .ac-shell .ac-page-hero:has(.folio-index) {
-  background: hsl(var(--background));
-  color: var(--dc-ink);
-  padding: clamp(18px, 2vw, 44px) 0 clamp(36px, 4vw, 80px);
-  border-bottom: 1px solid var(--dc-line);
-}
-.ac-shell .ac-page-hero:has(.folio-index) .spatial-page-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 30px 6%;
-  align-items: center;
-  margin-top: clamp(30px, 3.5vw, 70px);
-}
-.ac-shell .ac-page-hero:has(.folio-index) .ac-page-hero-grid {
-  align-self: end;
-}
-.ac-shell .ac-page-hero:has(.folio-index) .ac-page-hero-grid h1 {
-  color: inherit;
-  line-height: 1.04;
-  letter-spacing: -0.065em;
-  font-size: clamp(43px, 4.9vw, 88px);
-  font-weight: 550;
-  margin-top: 18px;
-  max-width: 21ch;
-}
-.ac-shell .ac-page-hero:has(.folio-index) .ac-eyebrow {
-  color: var(--dc-blue);
-}
-.ac-page-hero:has(.folio-index) + * {
-  scroll-margin-top: 105px;
-}
-.folio-index {
-  display: contents;
-}
-.folio-photo,
-.folio-scene,
-.folio-nav {
-  grid-column: 2;
-  grid-row: 1/3;
-  min-width: 0;
-}
-.folio-photo {
-  display: flex;
-  gap: 2.6%;
-  height: clamp(390px, 36vw, 660px);
-}
-.folio-photo i {
-  width: 31.6%;
-  border-radius: 999px;
-  background: url("/commerce-ocean.webp") no-repeat;
-  background-size: 450% 100%;
-}
-.folio-photo i:nth-child(1) {
-  background-position: 31% center;
-  transform: translateY(4%);
-}
-.folio-photo i:nth-child(2) {
-  background-position: 60% center;
-  transform: translateY(-4%);
-}
-.folio-photo i:nth-child(3) {
-  background-position: 89% center;
-  transform: translateY(4%);
-}
-.folio-actions {
-  grid-row: 2;
-  grid-column: 1;
-  align-self: start;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.folio-actions :is(a, button),
-.folio-nav a,
-.folio-search {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 46px;
-  padding: 10px 19px;
-  border: 1px solid var(--dc-line);
-  color: var(--dc-ink);
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 550;
-  transition:
-    transform 0.3s var(--dc-ease),
-    background-color 0.3s;
-}
-.folio-actions button:last-child {
-  width: 46px;
-  padding: 0;
-}
-.folio-actions a,
-.folio-actions button[aria-pressed="true"] {
-  background: var(--dc-ink);
-  color: var(--dc-paper);
-}
-.folio-actions :is(a, button):hover,
-.folio-search:hover {
-  transform: translateY(-3px);
-}
-.folio-nav nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.folio-nav a {
-  font-size: 14px;
-  min-height: 44px;
-  justify-content: space-between;
-}
-.folio-nav a:hover {
-  background: var(--dc-light);
-}
-.folio-search {
-  width: 100%;
-  background: hsl(var(--background));
-  box-shadow: 0 18px 50px -26px #15356566;
-  font-size: 16px;
-  color: var(--dc-fade);
-  min-height: 66px;
-  margin-bottom: 24px;
-  gap: 15px;
-}
-.folio-search svg:last-child {
-  margin-left: auto;
-}
-.folio-index[data-type="goods"] .folio-photo {
-  background: url("/brand/commerce.webp") 53% center/cover;
-  border-radius: clamp(24px, 3vw, 52px) clamp(100px, 15vw, 280px)
-    clamp(24px, 3vw, 52px) clamp(24px, 3vw, 52px);
-}
-.folio-index:is([data-type="goods"], [data-type="summit"]) i {
-  display: none;
-}
-.ac-shell .ac-page-hero .spatial-page-intro:has([data-type="summit"]) {
-  grid-template-columns: 100%;
-  gap: 28px;
-  text-align: center;
-  margin-top: 20px;
-}
-.ac-shell
-  .ac-page-hero
-  .spatial-page-intro:has([data-type="summit"])
-  :is(h1, .ac-page-hero-grid > p) {
-  margin-inline: auto;
-  text-align: center;
-  max-width: 19ch;
-}
-.ac-shell
-  .ac-page-hero
-  .spatial-page-intro:has([data-type="summit"])
-  .ac-page-hero-grid
-  > p {
-  max-width: 62ch;
-}
-.folio-index[data-type="summit"] .folio-actions {
-  justify-content: center;
-}
-.folio-index[data-type="summit"] :is(.folio-photo, .folio-scene) {
-  grid-column: 1;
-  grid-row: 3;
-}
-.folio-index[data-type="summit"] .folio-photo {
-  height: clamp(240px, 26vw, 540px);
-  border-radius: 28px;
-  background: url("/brand/alps.webp") center 72% / cover;
-  margin-top: 12px;
-}
-body .ac-shell .ac-page-hero:has([data-type="mail"]) {
-  background:
-    radial-gradient(ellipse at 50% 115%, var(--dc-light), transparent 66%),
-    hsl(var(--background));
-}
-.ac-shell .ac-page-hero .spatial-page-intro:has([data-type="mail"]) {
-  grid-template-columns: 100%;
-  text-align: center;
-  gap: 24px;
-  margin-top: 12px;
-}
-.ac-shell
-  .ac-page-hero
-  .spatial-page-intro:has([data-type="mail"])
-  :is(h1, .ac-page-hero-grid > p) {
-  text-align: center;
-  margin-inline: auto;
-}
-.folio-index[data-type="mail"] .folio-actions {
-  grid-row: 3;
-  justify-content: center;
-}
-.folio-index[data-type="mail"] .folio-nav {
-  width: min(100%, 670px);
-  margin: auto;
-  grid-row: 2;
-  grid-column: 1;
-}
-.folio-index[data-type="mail"] nav {
-  justify-content: center;
-}
-.folio-index[data-type="mail"] .folio-scene {
-  grid-column: 1;
-  grid-row: 4;
-}
-.folio-index[data-type="paper"] .folio-nav nav {
-  display: grid;
-  gap: 0;
-  border-top: 1px solid var(--dc-line);
-}
-.folio-index[data-type="paper"] nav a {
-  border: 0;
-  border-bottom: 1px solid var(--dc-line);
-  border-radius: 0;
-  font-size: 17px;
-  min-height: 57px;
-  padding: 10px 5px;
-}
-.folio-index:is([data-type="paper"], [data-type="library"]) .folio-scene {
-  grid-column: 1/-1;
-  grid-row: 3;
-}
-.ac-shell .ac-page-hero .spatial-page-intro:has([data-type="library"]) {
-  padding-block: clamp(30px, 4vw, 64px);
-  border-top: 3px solid var(--dc-ink);
-  border-bottom: 1px solid var(--dc-line);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .folio-scene,
-  .folio-nav {
-    animation: v-arrive 0.7s var(--dc-ease) backwards;
-  }
-  .folio-index[data-type="freight"] i {
-    animation: v-leaf 0.9s var(--dc-ease) backwards;
-    transition: translate 0.7s var(--dc-ease);
-  }
-  .folio-index[data-type="freight"] i:nth-child(2) {
-    animation-delay: 0.11s;
-  }
-  .folio-index[data-type="freight"] i:nth-child(3) {
-    animation-delay: 0.22s;
-  }
-  .folio-photo:hover i:nth-child(odd) {
-    translate: 0 -4%;
-  }
-  .folio-photo:hover i:nth-child(even) {
-    translate: 0 4%;
-  }
-  .folio-index:not([data-type="freight"]) .folio-photo {
-    animation: v-cover 1s var(--dc-ease) backwards;
-  }
-}
-@keyframes v-cover {
-  from {
-    clip-path: inset(0 32% round 120px);
-  }
-  to {
-    clip-path: inset(0 round 0px);
-  }
-}
-@keyframes v-leaf {
-  from {
-    opacity: 0;
-    translate: 0 18%;
-  }
-}
-@media (max-width: 880px) {
-  .ac-shell .ac-page-hero:has(.folio-index) .spatial-page-intro {
-    grid-template-columns: 100%;
-    gap: 24px;
-  }
-  .ac-shell .ac-page-hero:has(.folio-index) .ac-page-hero-grid h1 {
-    font-size: clamp(34px, 8.5vw, 62px);
-  }
-  .folio-photo,
-  .folio-scene,
-  .folio-nav {
-    grid-column: 1;
-    grid-row: 3;
-  }
-  .folio-index:is([data-type="paper"], [data-type="library"]) .folio-scene {
-    grid-row: 4;
-  }
-  .folio-photo {
-    height: clamp(232px, 64vw, 430px);
-    margin-block: 10px;
-  }
-  .folio-index[data-type="summit"] .folio-photo {
-    height: clamp(180px, 46vw, 330px);
-  }
-  .folio-actions {
-    gap: 7px;
-  }
-  .folio-actions :is(a, button),
-  .folio-nav a {
-    font-size: clamp(11px, 3.15vw, 14px);
-    padding-inline: 3vw;
-    gap: 5px;
-  }
-  .folio-actions button:last-child {
-    width: 40px;
-  }
-  .folio-index[data-type="paper"] nav a {
-    font-size: 15px;
-  }
-  .folio-nav {
-    width: 100%;
-  }
-  .folio-search {
-    min-height: 54px;
-    margin-bottom: 16px;
-  }
-}
-@media (max-width: 385px) {
-  .folio-actions button:last-child {
-    display: none;
-  }
-}
 /* One set of type roles and a common twelve-column grid. */
 .ac-shell {
   --display: clamp(38px, 4.75vw, 88px);
@@ -993,63 +673,6 @@ body .ac-shell .dawn .dawn-text h1 {
   border-radius: 999px;
   transform: translateY(105%);
 }
-.dawn-art {
-  grid-column: 7/-1;
-  grid-row: 1;
-  aspect-ratio: 1.12;
-  position: relative;
-  pointer-events: none;
-  transform: translateX(6%);
-}
-.dawn-art canvas,
-.dawn-static {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.dawn-art canvas {
-  filter: drop-shadow(0 22px 34px #06163366);
-}
-.dawn-static {
-  display: grid;
-  place-items: center;
-  perspective: 900px;
-}
-.dawn-static i {
-  grid-area: 1/1;
-  width: 60%;
-  aspect-ratio: 1.5;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 12px;
-  border-radius: 8%;
-  border: 1px solid #ffffffa3;
-  background: linear-gradient(140deg, #ffffff52, #2352c655);
-  backdrop-filter: blur(12px);
-  color: white;
-  transform: rotateY(-25deg) rotate(-8deg);
-  font-size: var(--label);
-  letter-spacing: 0.12em;
-  font-style: normal;
-  font-weight: 650;
-}
-.dawn-static i:first-child {
-  translate: -9% 18%;
-}
-.dawn-static i:last-child {
-  translate: 9% -18%;
-}
-.dawn-static b {
-  width: clamp(35px, 4vw, 72px);
-  aspect-ratio: 1;
-  border: clamp(8px, 0.9vw, 16px) solid white;
-  border-radius: 50%;
-}
-.dawn-stage[data-glass] .dawn-static {
-  display: none;
-}
 .dawn .dawn-button:focus-visible {
   outline: 3px solid white;
   outline-offset: 5px;
@@ -1097,8 +720,7 @@ body .ac-shell .dawn .dawn-text h1 {
   .dawn-stage {
     position: relative;
   }
-  .voyage *,
-  .folio-index * {
+  .voyage * {
     transition: none !important;
   }
 }
@@ -1124,23 +746,13 @@ body .ax-home .voyage .voyage-copy h2 {
   line-height: 1.06;
 }
 body .ax-home .voyage-copy p,
-body .ac-shell .ac-page-hero:has(.folio-index) .ac-page-hero-grid > p,
 .ac-shell .v-assist :is(.v-assist-title p, .v-explore p) {
   font-size: var(--reading);
 }
 body .ax-home .voyage :is(.voyage-tag, .voyage-actions a, .voyage-rail small),
-body
-  .ac-shell
-  :is(
-    .v-aio-label,
-    .v-quick button,
-    .folio-actions button,
-    .folio-actions a,
-    .v-disclose
-  ) {
+body .ac-shell :is(.v-aio-label, .v-quick button, .v-disclose) {
   font-size: var(--label);
 }
-body .ac-shell .ac-page-hero:has(.folio-index) .ac-page-hero-grid h1,
 .ac-shell.parent-site .v-assist[data-featured="true"] h2 {
   font-size: var(--display);
 }
@@ -1156,37 +768,6 @@ body .ac-shell .v-query .ai-site-input input {
   max-width: 25px;
   max-height: 25px;
 }
-@media (min-width: 881px) {
-  body .ac-shell .ac-page-hero:has(.folio-index) .ac-container {
-    max-width: none;
-    width: var(--measure);
-    padding-inline: 0;
-  }
-  body
-    .ac-shell
-    .ac-page-hero
-    .spatial-page-intro:has(
-      .folio-index:not([data-type="mail"], [data-type="summit"])
-    ) {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-  }
-  .ac-page-hero
-    .spatial-page-intro:has(
-      .folio-index:not([data-type="mail"], [data-type="summit"])
-    )
-    :is(.ac-page-hero-grid, .folio-actions) {
-    grid-column: 1/7;
-  }
-  .folio-index:not([data-type="mail"], [data-type="summit"])
-    :is(.folio-nav, .folio-photo, .folio-scene) {
-    grid-column: 8/-1;
-  }
-  .folio-index:is([data-type="paper"], [data-type="library"])
-    .folio-scene.folio-scene {
-    grid-column: 1/-1;
-  }
-}
 @media (max-width: 840px) {
   .v-assist-inner {
     display: block;
@@ -1198,10 +779,6 @@ body .ac-shell .v-query .ai-site-input input {
     justify-content: center;
     gap: 0;
     padding-top: 3vh;
-  }
-  .dawn-art {
-    width: min(108%, 56svh);
-    transform: none;
   }
   .dawn-text {
     text-align: center;
@@ -1229,36 +806,6 @@ body .ac-shell .v-query .ai-site-input input {
   }
   .voyage-actions a {
     padding-inline: 2.8vw;
-  }
-}
-/* Keep the control and the artwork in the same place when toggled. */
-.folio-index:is([data-type="goods"], [data-type="freight"]) .folio-scene {
-  height: clamp(390px, 36vw, 660px);
-}
-.folio-index[data-type="summit"] .folio-scene {
-  height: clamp(240px, 26vw, 540px);
-  margin-top: 12px;
-}
-.folio-index .folio-scene .spatial-stage.spatial-stage--page {
-  height: 100%;
-  min-height: 240px;
-}
-.folio-actions button[aria-pressed] {
-  min-width: 141px;
-}
-@media (max-width: 880px) {
-  .folio-index:is([data-type="goods"], [data-type="freight"]) .folio-scene {
-    height: clamp(232px, 64vw, 430px);
-    margin-block: 10px;
-  }
-  .folio-index[data-type="summit"] .folio-scene {
-    height: clamp(180px, 46vw, 330px);
-  }
-  .folio-index .folio-scene .spatial-stage.spatial-stage--page {
-    min-height: 180px;
-  }
-  .folio-actions button[aria-pressed] {
-    min-width: 8.4em;
   }
 }
 /* Grid-aligned body copy and section titles. */

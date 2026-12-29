@@ -4,9 +4,78 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { mountGlass } from "./glass";
 
-const headline = "Commerce in motion.";
+import { openSearch } from "@/components/design/search-trigger";
+import { destinationFor, images, type Destination } from "./destinations";
+import { ArrowDown } from "lucide-react";
 
-export function Daylight() {
+function Action({ item }: { item: Destination }) {
+  const [href, title, note, Icon] = item;
+  const content = (
+    <>
+      <span className="plate-icon">
+        <Icon aria-hidden size={24} strokeWidth={1.6} />
+      </span>
+      <span className="plate-copy">
+        <strong>{title}</strong>
+        <small>{note}</small>
+      </span>
+      <ArrowUpRight className="plate-arrow" size={21} aria-hidden />
+    </>
+  );
+  if (href === "#site-search" || href === "#cookie-settings")
+    return (
+      <button
+        type="button"
+        className="plate-link"
+        onClick={() =>
+          href === "#site-search"
+            ? openSearch()
+            : window.dispatchEvent(new Event("auronix:open-cookie-settings"))
+        }
+      >
+        {content}
+      </button>
+    );
+  if (href.startsWith("https://"))
+    return (
+      <a
+        href={href}
+        className="plate-link"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {content}
+        <span className="sr-only">Opens in a new tab</span>
+      </a>
+    );
+  if (href.startsWith("#"))
+    return (
+      <a href={href} className="plate-link">
+        {content}
+      </a>
+    );
+  return (
+    <Link prefetch={false} href={href} className="plate-link">
+      {content}
+    </Link>
+  );
+}
+
+export function Daylight({ path = "/" }: { path?: string }) {
+  const page = destinationFor(path);
+  if (!page) return null;
+  return <Scene key={path} page={page} home={path === "/"} />;
+}
+function Scene({
+  page,
+  home,
+}: {
+  page: NonNullable<ReturnType<typeof destinationFor>>;
+  home: boolean;
+}) {
+  const Head = home ? "h1" : "p";
+  const headline = page.title;
+  const local = page.target.startsWith("#");
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = useRef<HTMLImageElement>(null);
@@ -16,6 +85,20 @@ export function Daylight() {
       img = photo.current;
     if (!el || !surface || !img) return;
     const frame = el.firstElementChild as HTMLElement;
+    const cards = Array.from(
+      frame.querySelectorAll<HTMLElement>(".plate-link"),
+    );
+    let active = -1;
+    const lift = cards.map(() => 0);
+    function hover(ev: Event) {
+      const next = cards.indexOf(ev.currentTarget as HTMLElement);
+      if (ev.type === "focus" || ev.type === "pointerenter") active = next;
+      else if (next === active) active = -1;
+      invalidate();
+    }
+    const events = ["focus", "blur", "pointerenter", "pointerleave"];
+    for (const card of cards)
+      for (const key of events) card.addEventListener(key, hover);
     let glass: ReturnType<typeof mountGlass> = null;
     let pending = 0,
       closed = false,
@@ -42,8 +125,22 @@ export function Daylight() {
       x = quiet ? 0 : x + (tx - x) * 0.15;
       y = quiet ? 0 : y + (ty - y) * 0.15;
       const t = quiet || !glass ? 1 : Math.min(1, (now - start) / 1050);
-      glass?.render(x, y, day, t);
-      if (t < 1 || (!quiet && Math.abs(x - tx) + Math.abs(y - ty) > 0.002))
+      let settling = false;
+      lift.forEach((v, i) => {
+        const target = active === i ? 1 : 0;
+        lift[i] = quiet ? 0 : v + (target - v) * 0.2;
+        if (!quiet && Math.abs(lift[i] - target) > 0.002) settling = true;
+      });
+      if (glass) glass.render(x, y, day, t, lift);
+      else {
+        frame.style.setProperty("--yaw", -7 + x * 5 + day * 5 + "deg");
+        frame.style.setProperty("--pitch", y * 5 + "deg");
+      }
+      if (
+        settling ||
+        t < 1 ||
+        (!quiet && Math.abs(x - tx) + Math.abs(y - ty) > 0.002)
+      )
         invalidate();
     }
     function invalidate() {
@@ -52,12 +149,15 @@ export function Daylight() {
     function resize() {
       if (!el) return;
       offset = el.getBoundingClientRect().top + scrollY;
-      travel = Math.max(1, el.offsetHeight - frame.offsetHeight);
+      travel = Math.max(
+        1,
+        el.offsetHeight - frame.offsetHeight || frame.offsetHeight * 0.48,
+      );
       glass?.resize();
       invalidate();
     }
     function move(e: PointerEvent) {
-      if (e.pointerType !== "mouse" || reduced()) return;
+      if (e.pointerType !== "mouse" || reduced() || !visible) return;
       tx = (e.clientX / innerWidth) * 2 - 1;
       ty = (e.clientY / innerHeight) * 2 - 1;
       invalidate();
@@ -77,7 +177,7 @@ export function Daylight() {
       try {
         const { mountGlass } = await import("./glass");
         if (closed) return;
-        glass = mountGlass(surface, img);
+        glass = mountGlass(surface, img, cards);
         if (!glass) return;
         start = performance.now();
         resize();
@@ -93,6 +193,8 @@ export function Daylight() {
     const size = new ResizeObserver(resize);
     size.observe(el);
     size.observe(frame);
+    size.observe(surface);
+    cards.forEach((card) => size.observe(card));
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       invalidate();
@@ -110,6 +212,8 @@ export function Daylight() {
     resize();
     return () => {
       closed = true;
+      for (const card of cards)
+        for (const key of events) card.removeEventListener(key, hover);
       cancelAnimationFrame(pending);
       io.disconnect();
       size.disconnect();
@@ -125,19 +229,25 @@ export function Daylight() {
     };
   }, []);
   return (
-    <section ref={root} className="dawn" aria-label="Auronix Commerce">
+    <section
+      ref={root}
+      className="dawn"
+      data-mode={home ? "home" : page.compact ? "utility" : "inside"}
+      data-scene={page.scene}
+      aria-label={home ? "Auronix Commerce" : headline}
+    >
       <div className="dawn-stage">
         <img
           className="dawn-photo"
           ref={photo}
-          src="/brand/alps.webp"
+          src={images[page.scene]}
           loading="eager"
           alt=""
         />
         <div className="dawn-sky" aria-hidden="true" />
         <div className="dawn-grid">
           <div className="dawn-text">
-            <h1 aria-label={headline}>
+            <Head className="dawn-headline" aria-label={headline}>
               <span aria-hidden="true">
                 {Array.from(headline, (ch, i) => (
                   <span key={i} style={{ animationDelay: i * 28 + "ms" }}>
@@ -145,9 +255,48 @@ export function Daylight() {
                   </span>
                 ))}
               </span>
-            </h1>
+            </Head>
             <Link
-              href="/supplier"
+              href={
+                page.target.endsWith("-form") ? "#route-content" : page.target
+              }
+              prefetch={false}
+              onClick={(event) => {
+                if (
+                  !local ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                const target =
+                  (page.target === "#contact-form" ||
+                  page.target === "#supplier-form"
+                    ? document.querySelector<HTMLElement>(
+                        "#route-content .ac-section form",
+                      )
+                    : document.getElementById(page.target.slice(1))) ??
+                  document.getElementById("route-content");
+                if (!target) return;
+                event.preventDefault();
+                const node =
+                  target.id === "route-content"
+                    ? target.querySelector<HTMLElement>(
+                        ".ac-section,.ac-application-panel,.dev-section,article",
+                      ) || target
+                    : target;
+                if (!node.hasAttribute("tabindex")) node.tabIndex = -1;
+                node.focus({ preventScroll: true });
+                node.scrollIntoView({
+                  block: "start",
+                  behavior:
+                    matchMedia("(prefers-reduced-motion:reduce)").matches ||
+                    document.documentElement.dataset.acReduceMotion === "true"
+                      ? "instant"
+                      : "smooth",
+                });
+              }}
               className="dawn-button"
               onPointerMove={(e) => {
                 if (e.pointerType !== "mouse") return;
@@ -166,20 +315,16 @@ export function Daylight() {
                 e.currentTarget.style.removeProperty("--my");
               }}
             >
-              Become a supplier <ArrowUpRight size={19} />
+              {page.cta}{" "}
+              {local ? <ArrowDown size={19} /> : <ArrowUpRight size={19} />}
             </Link>
           </div>
-          <div className="dawn-art" aria-hidden="true">
-            <div className="dawn-static">
-              <i />
-              <i />
-              <i>
-                <b />
-                AURONIX
-              </i>
-            </div>
-            <canvas ref={canvas} />
-          </div>
+          <nav className="plate-deck" aria-label="Quick actions">
+            <canvas ref={canvas} aria-hidden="true" />
+            {page.links.map((item) => (
+              <Action key={item[0]} item={item} />
+            ))}
+          </nav>
         </div>
       </div>
     </section>
