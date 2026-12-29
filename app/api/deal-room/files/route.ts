@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { requireAdmin, verifyIdToken } from '@/lib/server-auth';
 import { appendDealRoomTimeline, ensureDealRoom } from '@/lib/deal-room';
-import { safeObjectName, getPrivateObject, putPrivateObject } from '@/lib/server-r2';
+import { safeObjectName, getPrivateObject, deletePrivateObject, putPrivateObject } from '@/lib/server-r2';
 import { validatePartnerFile, validDocumentType } from '@/lib/document-upload';
 import { writeAuditLog } from '@/lib/server-audit';
 import { userFacingError } from '@/lib/user-facing-error';
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     const storageKey = `partner-deal-rooms/${applicationId}/${Date.now()}-${randomBytes(6).toString('hex')}-${safeObjectName(file.name)}`;
     await putPrivateObject(storageKey, Buffer.from(await file.arrayBuffer()), file.type);
     const document = { id, name: safeObjectName(file.name), type, mimeType: file.type, size: file.size, storageKey, status: 'pending', expiresAt: Number.isFinite(expiry) ? expiry : null, uploadedAt: Date.now(), uploadedBy: actor.uid, uploadedByRole: actor.role };
-    await adminDb.ref(`partnerDealRooms/${applicationId}/documents/${id}`).set(document);
+    try { await adminDb.ref(`partnerDealRooms/${applicationId}/documents/${id}`).set(document); } catch (error) { await deletePrivateObject(storageKey).catch(() => console.error("Private upload cleanup failed.")); throw error; }
     await appendDealRoomTimeline(applicationId, { type: 'document', title: 'Document uploaded', description: `${document.name} was securely added for review.`, actorRole: actor.role, actorEmail: actor.email });
     await writeAuditLog({ actorUid: actor.uid, actorEmail: actor.email, action: 'DOCUMENT_UPLOAD', targetType: 'partnerDocument', targetId: id, summary: document.name, metadata: { applicationId, type, size: file.size }, request });
     return NextResponse.json({ success: true, document: { ...document, storageKey: undefined } }, { status: 201 });

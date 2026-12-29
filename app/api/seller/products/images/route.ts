@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     const buffer = Buffer.from(await file.arrayBuffer());
     await putPrivateObject(storageKey, buffer, file.type);
     const item = { fileName, contentType: file.type, size: file.size, storageKey, createdAt: Date.now() };
-    await imageRef.set(item);
+    try { await imageRef.set(item); } catch (error) { await deletePrivateObject(storageKey).catch(() => console.error("Private upload cleanup failed.")); throw error; }
     await product.child(`imageIds/${imageRef.key}`).set(true);
     await product.update({ updatedAt: Date.now() });
     return NextResponse.json({ success: true, image: { id: imageRef.key, fileName, contentType: file.type, size: file.size, createdAt: item.createdAt } }, { status: 201 });

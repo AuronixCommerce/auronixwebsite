@@ -30,13 +30,13 @@ export async function POST(request: Request) {
     if(expiresAt!==null&&(!Number.isFinite(expiresAt)||expiresAt<Date.now()))return NextResponse.json({error:'Expiration must be a future date.'},{status:400});
     const ref=adminDb.ref(`sellerDocuments/${uid}`).push(); if(!ref.key)throw new Error('Unable to create document reference.');
     const key=`seller-documents/${uid}/${ref.key}/${safeObjectName(file.name)}`; const buffer=Buffer.from(await file.arrayBuffer()); await putPrivateObject(key,buffer,file.type||'application/octet-stream');
-    const now=Date.now(); const item={id:ref.key,name,originalName:file.name,category,type:extension.toUpperCase(),status:'uploaded',contentType:file.type||'application/octet-stream',size:file.size,storageKey:key,expiresAt,createdAt:now,updatedAt:now}; await ref.set(item);
+    const now=Date.now(); const item={id:ref.key,name,originalName:file.name,category,type:extension.toUpperCase(),status:'uploaded',contentType:file.type||'application/octet-stream',size:file.size,storageKey:key,expiresAt,createdAt:now,updatedAt:now}; try { await ref.set(item); } catch (error) { await deletePrivateObject(key).catch(() => console.error("Private upload cleanup failed.")); throw error; }
     const notification=adminDb.ref(`sellerNotifications/${uid}`).push(); await notification.set({id:notification.key,type:'document',title:'Document uploaded',message:`${name} is now stored in your secure seller vault.`,documentId:ref.key,createdAt:now});
     return NextResponse.json({success:true,document:safeView(item)},{status:201});
   } catch(error){console.error('Seller document upload failed:',error);return NextResponse.json({error:userFacingError(error,'Unable to upload this document.')},{status:500});}
 }
 
 export async function DELETE(request: Request) {
-  try { const {uid}=await sellerContext(request); const id=cleanText(new URL(request.url).searchParams.get('id'),160); if(!id)return NextResponse.json({error:'Document ID is required.'},{status:400}); const ref=adminDb.ref(`sellerDocuments/${uid}/${id}`); const snapshot=await ref.get(); if(!snapshot.exists())return NextResponse.json({error:'Document not found.'},{status:404}); const item=snapshot.val()||{}; if(item.storageKey)await deletePrivateObject(String(item.storageKey)).catch(error=>console.error('Document object cleanup failed:',error)); await ref.remove(); return NextResponse.json({success:true}); }
+  try { const {uid}=await sellerContext(request); const id=cleanText(new URL(request.url).searchParams.get('id'),160); if(!/^[a-zA-Z0-9_-]{1,160}$/.test(id))return NextResponse.json({error:'Document ID is required.'},{status:400}); const ref=adminDb.ref(`sellerDocuments/${uid}/${id}`); const snapshot=await ref.get(); if(!snapshot.exists())return NextResponse.json({error:'Document not found.'},{status:404}); const item=snapshot.val()||{}; if(item.storageKey)await deletePrivateObject(String(item.storageKey)); await ref.remove(); return NextResponse.json({success:true}); }
   catch(error){return NextResponse.json({error:userFacingError(error,'Unable to delete this document.')},{status:400});}
 }

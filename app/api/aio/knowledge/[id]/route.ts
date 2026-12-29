@@ -1,3 +1,4 @@
+import {getPrivateObject} from "@/lib/server-r2";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { verifyIdToken } from "@/lib/server-auth";
@@ -27,7 +28,18 @@ export async function GET(
       );
     }
   }
-  return new Response(Buffer.from(document.pdf, "base64"), {
+  let bytes: Buffer;
+  try {
+    if (document.storageKey) {
+      if (document.storageKey !== `knowledge-documents/${(await params).id}/source.pdf`) throw new Error();
+      bytes = (await getPrivateObject(document.storageKey)).body;
+    } else {
+      bytes = Buffer.from(document.pdf, "base64");
+    }
+  } catch {
+    return NextResponse.json({error:"Source not available."},{status:503});
+  }
+  return new Response(new Uint8Array(bytes), {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": 'attachment; filename="auronix-knowledge.pdf"',

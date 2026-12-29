@@ -8,7 +8,7 @@ import {
 } from "@/lib/server-protection";
 import { randomBytes } from "crypto";
 import { validatePartnerFile } from "@/lib/document-upload";
-import { putPrivateObject, safeObjectName } from "@/lib/server-r2";
+import { deletePrivateObject, putPrivateObject, safeObjectName } from "@/lib/server-r2";
 import { sendProfessionalEmail } from "@/lib/server-mail";
 
 const clean = (value: unknown, max = 2000) =>
@@ -21,6 +21,7 @@ export async function submitSupplierApplication(
   request: Request,
   operationId?: string,
 ) {
+  const stagedKeys: string[] = [];
   try {
     const contentType = request.headers.get("content-type") || "";
     const formData = contentType.includes("multipart/form-data")
@@ -129,6 +130,7 @@ export async function submitSupplierApplication(
         Buffer.from(await file.arrayBuffer()),
         file.type,
       );
+      stagedKeys.push(storageKey);
       documents[documentId] = {
         id: documentId,
         name: safeObjectName(file.name),
@@ -171,6 +173,7 @@ export async function submitSupplierApplication(
       updatedAt: now,
     };
     await ref.set({ id: submissionId, ...submission });
+    stagedKeys.length = 0;
     await notify(email,'Supplier submission received',`We received the supplier submission for ${companyName}. Reference: ${submissionId}`,'supplier-submitted',submissionId,false).catch(()=>undefined);
     await adminDb.ref(`supplierDrafts/${fingerprint(email)}`).remove().catch(()=>undefined);
     const mailRef = adminDb.ref("emailDeliveryLogs").push();
@@ -211,6 +214,7 @@ export async function submitSupplierApplication(
     }
     return NextResponse.json({ success: true, submissionId }, { status: 201 });
   } catch (error) {
+    await Promise.allSettled(stagedKeys.map(key => deletePrivateObject(key)));
     const protectedError = publicRequestErrorResponse(error);
     if (protectedError)
       return NextResponse.json(protectedError.body, {

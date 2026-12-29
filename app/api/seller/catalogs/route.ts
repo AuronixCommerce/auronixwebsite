@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       updatedAt: now,
       version: 1,
     };
-    await ref.set(item);
+    try { await ref.set(item); } catch (error) { await deletePrivateObject(storageKey).catch(() => console.error("Private upload cleanup failed.")); throw error; }
     const notification = adminDb.ref(`sellerNotifications/${uid}`).push();
     await notification.set({ id: notification.key, type: 'catalog', title: 'Catalog uploaded', message: `${name} was uploaded securely and is ready for processing.`, catalogId: ref.key, href: '/seller/dashboard/catalogs', createdAt: now });
     return NextResponse.json({ success: true, catalog: publicCatalog(item) }, { status: 201 });
@@ -75,12 +75,12 @@ export async function DELETE(request: Request) {
   try {
     const { uid } = await sellerContext(request);
     const id = cleanText(new URL(request.url).searchParams.get('id'), 160);
-    if (!id) return NextResponse.json({ error: 'Catalog ID is required.' }, { status: 400 });
+    if (!/^[a-zA-Z0-9_-]{1,160}$/.test(id)) return NextResponse.json({ error: 'Catalog ID is required.' }, { status: 400 });
     const ref = adminDb.ref(`sellerData/${uid}/catalogs/${id}`);
     const snapshot = await ref.get();
     if (!snapshot.exists()) return NextResponse.json({ error: 'Catalog not found.' }, { status: 404 });
     const item = snapshot.val() || {};
-    if (item.storageKey) await deletePrivateObject(String(item.storageKey)).catch(error => console.error('Catalog object cleanup failed:', error));
+    if (item.storageKey) await deletePrivateObject(String(item.storageKey));
     await ref.remove();
     return NextResponse.json({ success: true });
   } catch (error) {

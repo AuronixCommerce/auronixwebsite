@@ -523,14 +523,14 @@ export function CustomerActionPanel({
                         <div className="aio-action-uploads">
                           {[
                             ["catalogFile", "Catalog document"],
-                            ["authorizationFile", "Brand authorization"],
+                            ["authorizationFile", "Letter of authorization (LOA)"],
                           ].map(([key, label]) => (
                             <label key={key}>
                               <Upload size={15} />
                               <span>
                                 {label}
                                 <small>
-                                  Optional · PDF, images, spreadsheets · 12 MB
+                                  Optional · PDF, images, spreadsheets · 4 MB combined
                                   max
                                 </small>
                               </span>
@@ -540,9 +540,10 @@ export function CustomerActionPanel({
                                 onChange={(e) => {
                                   const file = e.target.files?.[0];
                                   if (file) {
-                                    if (file.size > 12 * 1024 * 1024) {
+                                    if (Object.values({...fileRefs.current,[key]:file}).reduce((sum, f) => sum + f.size, 0) > 4 * 1024 * 1024) {
+                                      delete fileRefs.current[key];
                                       setError(
-                                        "Each document must be 12 MB or smaller.",
+                                        "Documents must total 4 MB or less.",
                                       );
                                       e.target.value = "";
                                       return;

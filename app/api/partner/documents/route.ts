@@ -13,7 +13,7 @@ import {
 import { validId, text } from "@/lib/partner/model";
 import { validatePartnerFile, validDocumentType } from "@/lib/document-upload";
 import {
-  putPrivateObject,
+  deletePrivateObject, putPrivateObject,
   getPrivateObject,
   safeObjectName,
 } from "@/lib/server-r2";
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     updates[`suppliers/${supplier.id}/requests/${requestId}/status`] =
       "uploaded";
     updates[`suppliers/${supplier.id}/updatedAt`] = now;
-    await adminDb.ref().update(updates);
+    try { await adminDb.ref().update(updates); } catch (error) { await deletePrivateObject(key).catch(() => console.error("Private upload cleanup failed.")); throw error; }
     await timeline(supplier.id, {
       type: "document-upload",
       title: "Requested document uploaded",

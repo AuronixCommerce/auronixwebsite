@@ -61,6 +61,8 @@ export function PartnerWorkspace({
     form.set("supplierId", supplierId);
     form.set("requestId", requestId);
     try {
+      const file = form.get("file");
+      if (file instanceof File && file.size > 4 * 1024 * 1024) throw Error("Choose a document of 4 MB or less.");
       const r = await fetch("/api/partner/documents", {
         method: "POST",
         body: form,
@@ -217,7 +219,7 @@ export function PartnerWorkspace({
                             accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xls,.xlsx"
                           />
                         </label>
-                        <small>Up to 12 MB. Documents stay private.</small>
+                        <small>Up to 4 MB. Documents stay private.</small>
                         <button className="op-secondary" disabled={!!busy}>
                           {busy === r.id ? "Uploading…" : "Upload document"}
                         </button>

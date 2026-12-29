@@ -83,6 +83,10 @@ export default function BecomeSupplierPage() {
     if (submitting) return;
     if (!validate()) return;
 
+    if ((catalogFile?.size || 0) + (authorizationFile?.size || 0) > 4 * 1024 * 1024) {
+      toast({ title: 'Files too large', description: 'Keep the catalog and LOA under 4 MB combined.', variant: 'destructive' });
+      return;
+    }
     setSubmitting(true);
     try {
       const submission = {
@@ -284,9 +288,9 @@ export default function BecomeSupplierPage() {
                 </div>
                 <div className="grid sm:grid-cols-2 gap-5">
                   <FileField label="Product catalog" file={catalogFile} onChange={setCatalogFile} />
-                  <FileField label="Authorization document" file={authorizationFile} onChange={setAuthorizationFile} />
+                  <FileField label="Letter of authorization (LOA)" file={authorizationFile} onChange={setAuthorizationFile} />
                 </div>
-                <p className="text-xs text-foreground-muted">PDF, JPG, PNG, WebP, CSV, XLS, or XLSX · 12 MB maximum per file</p>
+                <p className="text-xs text-foreground-muted">PDF, JPG, PNG, WebP, CSV, XLS, or XLSX · 4 MB combined maximum</p>
               </div>
 
               <CatalogPreview file={catalogFile} onUseFile={setCatalogFile}/>

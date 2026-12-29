@@ -1,3 +1,4 @@
+import {putPrivateObject,deletePrivateObject} from "@/lib/server-r2";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
@@ -75,19 +76,25 @@ export async function POST(request: Request) {
     const bytes = new Uint8Array(await file.arrayBuffer()),
       extracted = await extractPdfKnowledge(bytes);
     const ref = adminDb.ref("aioKnowledgeDocuments").push();
+    if (!ref.key) throw new Error("Unable to create a document reference.");
+    const storageKey = `knowledge-documents/${ref.key}/source.pdf`;
+    await putPrivateObject(storageKey, Buffer.from(bytes), "application/pdf");
     const document = {
       title: String(form.get("title") || file.name)
         .trim()
         .slice(0, 180),
       fileName: file.name.slice(0, 180),
-      pdf: Buffer.from(bytes).toString("base64"),
+      storageKey,
       ...extracted,
       visibility: "authenticated",
       status: "pending",
       createdAt: Date.now(),
       uploadedBy: admin.uid,
     };
-    await ref.set(document);
+    try { await ref.set(document); } catch (error) {
+      await deletePrivateObject(storageKey).catch(() => console.error("Private PDF cleanup failed."));
+      throw error;
+    }
     return NextResponse.json(
       { document: summary(ref.key!, document) },
       { status: 201 },
