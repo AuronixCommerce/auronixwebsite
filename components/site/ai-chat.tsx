@@ -177,6 +177,8 @@ export function AIChat({
   const [transcriptBusy, setTranscriptBusy] = useState(false);
   const [transcriptNotice, setTranscriptNotice] = useState("");
   const [transcriptSent, setTranscriptSent] = useState(false);
+  // Draft fields belong only to the live conversation. Never persist them in chat history.
+  const actionDrafts=useRef(new Map<string, Record<string,string>>());
   const [customerAction,setCustomerAction]=useState<CustomerActionSelection|null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -384,7 +386,7 @@ export function AIChat({
       const owner=user?.uid || 'guest';
       if(historyOwnerRef.current===owner){setLocalMemoryReady(true);return;}
       const changed=historyOwnerRef.current!==null;
-      if(changed){requestVersion.current++;abortRef.current?.abort();abortRef.current=null;setLoading(false);setVisibleAnswer('');currentAnswerRef.current='';setInput('');setError('');setCustomerAction(null);setActiveSources([]);setSelectedContext('');setTicketStep('idle');setTicketDraft(EMPTY_TICKET);setTranscriptOpen(false);setTranscriptEmail('');setTranscriptChallenge('');setTranscriptCode('');}
+      if(changed){actionDrafts.current.clear();requestVersion.current++;abortRef.current?.abort();abortRef.current=null;setLoading(false);setVisibleAnswer('');currentAnswerRef.current='';setInput('');setError('');setCustomerAction(null);setActiveSources([]);setSelectedContext('');setTicketStep('idle');setTicketDraft(EMPTY_TICKET);setTranscriptOpen(false);setTranscriptEmail('');setTranscriptChallenge('');setTranscriptCode('');}
       historyOwnerRef.current=owner;setHistoryOwner(owner);
       let settings=DEFAULT_CHAT_PREFERENCES;
       try{settings=normalizeChatPreferences(JSON.parse(window.localStorage.getItem(CHAT_PREFERENCES_KEY)||'null'));if(settings.rememberHistory&&!changed)migrateLegacyBrowserConversations(window.localStorage,owner);}catch{}
@@ -471,6 +473,7 @@ export function AIChat({
   };
 
   const selectSavedConversation=useCallback((chat:SavedConversationSelection)=>{
+    actionDrafts.current.clear();
     setCustomerAction(null);
     requestVersion.current += 1;
     abortRef.current?.abort();
@@ -776,6 +779,7 @@ export function AIChat({
     let streamedFile:AioGeneratedFile|undefined;
     let streamedFileRequest:AioFileFormat|undefined;
     let streamedCustomerAction:CustomerActionKind|undefined;
+    let streamedDraft:Record<string,string>|undefined;
     let streamedAnswer = "";
     let streamedSources: AioSource[] = [];
     let streamedActions: AioAction[] = [];
@@ -910,9 +914,11 @@ export function AIChat({
           conversationTitleRef.current=event.title;titleSourceRef.current=event.source || 'ai';titleTurnsRef.current=Math.max(event.turns || 0,nextMessages.filter(m=>m.role==='user').length);return;
         }
         if(event.type==='customer_action') {
-          streamedCustomerAction=event.kind;
-          setCustomerAction({kind:event.kind,seed:event.seed,key:makeId()});
-          setSettingsOpen(false);setTranscriptOpen(false);
+          // The stream may offer an action, but only a user click can open it.
+          if(isCustomerActionKind(event.kind)){
+            streamedCustomerAction=event.kind;
+            streamedDraft=event.seed;
+          }
           return;
         }
         if (event.type === "error") {
@@ -943,6 +949,7 @@ export function AIChat({
       if(preferences.sounds&&notificationAudio.current?.state==='running'){
         try{const audio=notificationAudio.current,t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.setValueAtTime(660,t);osc.frequency.setValueAtTime(880,t+.07);gain.gain.setValueAtTime(.025,t);gain.gain.exponentialRampToValueAtTime(.001,t+.18);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.18);osc.onended=()=>{osc.disconnect();gain.disconnect();};}catch{}
       }
+      if(streamedCustomerAction && streamedDraft) actionDrafts.current.set(streamedRequestId,streamedDraft);
       setMessages((existing) => [
         ...existing,
         {
@@ -1034,6 +1041,7 @@ export function AIChat({
 
   const startNewChat = () => {
     setPendingFileFormat(undefined);
+    actionDrafts.current.clear();
     setCustomerAction(null);
     if (loading) return;
     requestVersion.current++;
@@ -1590,7 +1598,7 @@ export function AIChat({
                                   actions={message.actions || []}
                                   onNavigate={(href) => router.push(href)}
                                 />
-                                {message.customerAction && isCustomerActionKind(message.customerAction) && <button className="aio-customer-action-link" type="button" onClick={()=>setCustomerAction({kind:message.customerAction!,key:makeId()})}>{CUSTOMER_ACTIONS[message.customerAction].title}<ArrowRight size={14}/></button>}
+                                {message.customerAction && isCustomerActionKind(message.customerAction) && <button className="aio-customer-action-link" type="button" onClick={()=>setCustomerAction({kind:message.customerAction!,seed:actionDrafts.current.get(message.id),key:makeId()})}>{CUSTOMER_ACTIONS[message.customerAction].title}<ArrowRight size={14}/></button>}
                                 <div className="aio-message-tools">
                                   <MessageUtilityButton
                                     label={

@@ -751,3 +751,45 @@ test('every writable AIO action can request an OTP with the shared chat defaults
     assert.equal(Object.hasOwn(payload, 'unrelatedSeed'), false);
   }
 });
+
+test("questions, incidental mentions, multiple intents and negations remain ordinary chat", () => {
+  const c=setup().load("lib/aio/customer-actions.ts");
+  for(const question of [
+    "How do I become a supplier?", "How do I submit my supplier application",
+    "Can I apply for a seller account?", "What is the status of my application?",
+    "Where are my tickets", "Tell me how to unsubscribe", "Where can I change my email preferences?",
+    "I already submitted a supplier application", "I do not want to apply as a supplier",
+    "please don't close my ticket", "Close my ticket if it is approved", "Reopen my ticket?",
+    "show me how to add a product draft", "My products are not showing", "My notifications",
+    "How do I upload a catalog", "Why did you send me an email?", "Help me understand how to contact support",
+    "Email me your answer or explain it here", "Why was my seller application rejected",
+    "The word ‘unsubscribe’ is in my email", "My profile picture is blurry",
+    "Mujhe supplier application ka process batao", "seller account kaise apply karun",
+    "What happens if I say 'close my ticket'?", "I need to know how to add a product",
+    "Should I sign up for the newsletter", "subscribe me to the newsletter؟",
+    "I want to apply for a seller account but what are the requirements",
+  ]) assert.equal(c.suggestCustomerAction(question),null,question);
+});
+test("an explicit request can offer every workflow while the panel stays closed",()=>{
+  const c=setup().load("lib/aio/customer-actions.ts");
+  const examples={
+    seller_apply:"Please apply for a seller account",supplier_apply:"I would like to become a supplier",
+    application_track:"Track my supplier application",my_application:"View my seller application",
+    newsletter_subscribe:"Subscribe me to the newsletter",newsletter_unsubscribe:"Unsubscribe me",
+    newsletter_preferences:"Manage my email preferences",email_me:"Email me a copy",
+    support_create:"Contact support",support_reply:"Reply to my ticket",
+    support_close:"Please close my support ticket",support_reopen:"Reopen my ticket",
+    profile_update:"Update my profile",product_draft:"Create a product draft",catalog_add:"Add a catalog",
+    my_tickets:"Show me my tickets",my_products:"View my product drafts",my_profile:"Show my profile",
+    my_catalogs:"View my catalogs",my_notifications:"List my notifications"
+  };
+  for(const kind of c.CUSTOMER_ACTION_KINDS){
+    assert.ok(examples[kind],kind);
+    assert.equal(c.suggestCustomerAction(examples[kind]),kind,kind)
+  }
+  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../components/site/ai-chat.tsx'),'utf8');
+  const action=source.slice(source.indexOf("if(event.type==='customer_action')"),source.indexOf('if (event.type === "error")',source.indexOf("if(event.type==='customer_action')")));
+  assert.match(action,/streamedCustomerAction/);
+  assert.doesNotMatch(action,/setCustomerAction\(/);
+  assert.match(source,/onClick=\{\(\)=>setCustomerAction\(\{kind:message.customerAction/);
+});

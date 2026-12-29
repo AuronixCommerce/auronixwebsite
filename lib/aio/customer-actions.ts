@@ -484,91 +484,51 @@ export function customerActionSteps(
 ): readonly CustomerStep[] {
   return CUSTOMER_ACTIONS[kind].steps as unknown as readonly CustomerStep[];
 }
+/**
+ * A mention is not consent. Only offer a workflow for an unambiguous
+ * request. Explanations, questions, quoted commands and mixed intent
+ * continue through the regular chat path.
+ */
 export function suggestCustomerAction(text: string): CustomerActionKind | null {
-  const s = text.trim().toLowerCase();
-  // Informational overviews should use knowledge retrieval, not open a submission form.
-  if (/\b(?:overview|compare|comparison|explain|tell me about|information about)\b/.test(s) &&
-      !/\b(?:apply for me|submit|sign me up|subscribe me|unsubscribe me|send me|email me|open my|show my)\b/.test(s)) return null;
-  if (
-    /\b(unsubscribe|unsubcribe|stop (?:the )?(?:newsletter|marketing|updates))\b/.test(
-      s,
-    )
-  )
-    return "newsletter_unsubscribe";
-  if (
-    /\b(newsletter|email (?:preferences|frequency)|subscription)\b/.test(s) &&
-    /\b(change|manage|preferences|topics|frequency)\b/.test(s)
-  )
-    return "newsletter_preferences";
-  if (
-    /\b(subscribe|subcribe|sign me up)\b/.test(s) &&
-    /\b(newsletter|updates|email)\b/.test(s)
-  )
-    return "newsletter_subscribe";
-  if (
-    /\bmy (?:seller )?application\b/.test(s) &&
-    /\b(show|view|open|look up)\b/.test(s)
-  )
-    return "my_application";
-  if (
-    /\b(supplier|vendor)\b/.test(s) &&
-    /\b(apply|application|register|sign (?:me )?up|signup|become|start)\b/.test(s)
-  )
-    return "supplier_apply";
-  if (
-    /\b(track|check|status)\b/.test(s) &&
-    /\b(application|tracking)\b/.test(s)
-  )
-    return "application_track";
-  if (
-    /\bseller\b/.test(s) &&
-    /\b(apply|application|register|sign (?:me )?up|signup|become)\b/.test(s)
-  )
-    return "seller_apply";
-  if (
-    /\b(email|send|mail)\b/.test(s) &&
-    /\b(me|myself|my inbox|my email)\b/.test(s)
-  )
-    return "email_me";
-  if (
-    /\b(close|resolve)\b/.test(s) &&
-    /\b(my )?(ticket|support request)\b/.test(s)
-  )
-    return "support_close";
-  if (/\breopen\b/.test(s) && /\bticket\b/.test(s)) return "support_reopen";
-  if (/\b(reply|respond|add a message)\b/.test(s) && /\bticket\b/.test(s))
-    return "support_reply";
-  if (
-    /\b(contact|email|message|create|open)\b/.test(s) &&
-    /\b(support|team|ticket)\b/.test(s)
-  )
-    return "support_create";
-  if (
-    /\b(update|change|edit)\b/.test(s) &&
-    /\b(my profile|my phone|my business name|display name)\b/.test(s)
-  )
-    return "profile_update";
-  if (/\b(add|create|save|new)\b/.test(s) && /\b(product|listing)\b/.test(s))
-    return "product_draft";
-  if (
-    /\b(add|connect|upload|new)\b/.test(s) &&
-    /\b(catalog|catalogue)\b/.test(s)
-  )
-    return "catalog_add";
-  if (
-    /\bmy\b/.test(s) &&
-    /\b(tickets|support requests|support conversations)\b/.test(s)
-  )
-    return "my_tickets";
-  if (/\bmy\b/.test(s) && /\b(products|drafts|listings)\b/.test(s))
-    return "my_products";
-  if (/\bmy\b/.test(s) && /\b(catalogs|catalogues)\b/.test(s))
-    return "my_catalogs";
-  if (/\bmy\b/.test(s) && /\bnotifications\b/.test(s))
-    return "my_notifications";
-  if (/\bmy\b/.test(s) && /\b(profile|account details)\b/.test(s))
-    return "my_profile";
-  return null;
+  const input=text.normalize("NFKC").replace(/’/g,"'").trim().toLowerCase();
+  if (!input || input.length>360 || /[?؟\n\r;"“”\x60]/.test(input)) return null;
+  const command=input.replace(/\s+/g," ")
+    .replace(/^(?:hi|hey|hello|aio|bro)[,!: ]+/, "")
+    .replace(/^(?:please|pls|kindly)[, ]+/, "")
+    .replace(/^(?:i (?:want|need|would like|am ready) to|i'd like to|i'm ready to|let's) /, "")
+    .replace(/^(?:please|pls|kindly) /, "")
+    .replace(/[.!]+$/,"").replace(/,? (?:please|pls|thanks|now)$/,"").trim();
+  if (/\b(?:how|why|what|when|where|which|whether|who|explain|steps?|instructions?|tutorial|example|meaning|requirements?|difference|information|guide|about|if|unless|before|after|instead|but|or|not|never|don't|dont|can't|cannot|won't|without|failed|broken|error|problem|policy|kya|kaise|kyun|kaisay)\b/.test(command)) return null;
+  // Optional contact detail is used only after a deliberate click on the action.
+  const s=command.replace(/(?: (?:at|for|using|to|with))? [^\s@]+@[^\s@]+\.[^\s@]+$/,"");
+  if (/^(?:unsubscribe|unsubcribe)(?: me)?(?: from (?:the |your |auronix )?(?:newsletter|updates|emails|marketing emails))?$/.test(s) ||
+      /^stop (?:the |my )?(?:newsletter|marketing emails|updates)$/.test(s)) return "newsletter_unsubscribe";
+  if (/^(?:subscribe|subcribe|sign)(?: me)?(?: up)? (?:to|for) (?:your |the |auronix )?(?:email )?(?:newsletter|updates)$/.test(s) || s==="subscribe me") return "newsletter_subscribe";
+  if (/^(?:change|update|manage|edit|open) (?:my )?(?:newsletter|email|subscription) (?:preferences|topics|frequency|settings)$/.test(s)) return "newsletter_preferences";
+  if (/^(?:track|check|look up|show me) (?:the )?(?:status of )?(?:my |a |the )?(?:seller |supplier )?application(?: status)?(?: [a-z0-9-]*\d[a-z0-9-]*)?$/.test(s)) return "application_track";
+  if (/^(?:show|open|view|look up|see)(?: me)? my (?:seller |account )?application$/.test(s)) return "my_application";
+  const apply=s.match(/^(?:(?:apply|register|sign up|sign me up|apply for me)(?: as| for| to become| to be)?|become|be|(?:start|submit|open|fill out|begin)(?: my| the)?)\s+(?:an? )?(supplier|vendor|seller)(?: account| application| registration| application form| form)?(?: with auronix| on auronix| for me)?$/);
+  if (apply) return apply[1]==="seller"?"seller_apply":"supplier_apply";
+  if (/^(?:close|resolve|reopen|reply to|respond to|add a message to) (?:my |the )?(?:support )?(?:ticket|request)(?: #?[\w-]*\d[\w-]*)?$/.test(s)) {
+    if(s.startsWith("reopen"))return "support_reopen";
+    return /^(?:close|resolve)/.test(s)?"support_close":"support_reply";
+  }
+  if (/^(?:contact|email|message|reach) (?:the |your |auronix )?(?:support|support team|team|customer support)$/.test(s) ||
+    /^(?:open|start|create|file|raise|submit) (?:a |an |new |a new )?(?:(?:support )?ticket|support request)$/.test(s)) return "support_create";
+  if (/^(?:email|mail|send) (?:me|myself)(?: (?:a |the |this |your |my |that |last )?(?:copy|answer|reply|response|transcript|conversation|chat|it|this|that|summary)(?: of (?:this|the|our) (?:chat|answer|conversation))?)?$/.test(s)) return "email_me";
+  if (/^(?:change|edit|update) my (?:profile|phone(?: number)?|business name|display name)$/.test(s)) return "profile_update";
+  if (/^(?:add|create|save|start) (?:a |my )?(?:new )?(?:product|listing)(?: draft)?$/.test(s)) return "product_draft";
+  if (/^(?:add|connect|upload) (?:a |my |the )?(?:new )?catalog(?:ue)?$/.test(s)) return "catalog_add";
+  const read=s.match(/^(?:show|see|list|check|view|open|display)(?: me)? my (.+)$/);
+  if(!read) return null;
+  switch(read[1]){
+    case "tickets": case "support tickets": case "support requests": case "support conversations": return "my_tickets";
+    case "products": case "drafts": case "product drafts": case "listings": return "my_products";
+    case "catalogs": case "catalogues": return "my_catalogs";
+    case "notifications": return "my_notifications";
+    case "profile": case "account details": return "my_profile";
+    default:return null;
+  }
 }
 
 /** Serialize only fields defined for this action; UI defaults may include other forms' values. */

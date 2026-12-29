@@ -422,7 +422,9 @@ export async function POST(request: Request) {
     if(email && ['email_me','supplier_apply','newsletter_subscribe','newsletter_unsubscribe','newsletter_preferences','support_create','application_track'].includes(customerKind))seed.email=email;
     if(customerKind==='email_me'){seed.subject='Your requested Auronix information';seed.message=([...messages].reverse().find(m=>m.role==='assistant')?.content || latestUserMessage).slice(0,6000);}
     if(customerKind==='support_create'){seed.subject='Support request from AIO chat';seed.message=latestUserMessage;}
-    const reply=`Let’s ${action.title.toLowerCase()}. ${action.mode==='read'?'Your account access will be checked before showing any records.':'Complete the details, verify your email in the code box, and review the action before confirming.'}`;
+    const reply=action.mode==='read'
+      ? `Choose “${action.title}” below to check your account and view your records.`
+      : `Choose “${action.title}” below to get started. You’ll review the details before anything is submitted.`;
     return streamResponse(async(send)=>{
       send({type:'message_start',requestId});send({type:'token',token:reply});
       send({type:'customer_action',kind:customerKind,seed});
