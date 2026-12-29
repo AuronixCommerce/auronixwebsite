@@ -5,6 +5,12 @@ const project='prj_v4fJiaXv2BNlMMBwaotfpeREzYAi'
 if(process.env.VERCEL_ENV==='production' && process.env.VERCEL_PROJECT_ID===project) {
  const token=process.env.VERCEL_OIDC_TOKEN_FILE?readFileSync(process.env.VERCEL_OIDC_TOKEN_FILE,'utf8').trim():process.env.VERCEL_OIDC_TOKEN
  if(!token) throw Error('Missing Vercel workload identity at build time')
+ // Report only failed policy fields, never log a token, ID or claim value.
+ const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString())
+ const expected={project_id:project,owner_id:'team_0Zs45oOFywCPdBQeNZrdif7g',aud:'https://vercel.com/auronix-commerce-team',sub:'owner:auronix-commerce-team:project:auronixwebsite:environment:production',environment:'production'}
+ const mismatch=Object.keys(expected).filter(k=>claims[k]!==expected[k])
+ if(!['https://oidc.vercel.com','https://oidc.vercel.com/auronix-commerce-team'].includes(claims.iss))mismatch.push('issuer')
+ if(mismatch.length)throw Error('Workload identity mismatch in fields '+mismatch.join(','))
  const key='storage-checks/build/'+randomUUID()+'.txt'
  const payload='Auronix storage check '+randomUUID()
  async function request(method,expected){

@@ -9,16 +9,16 @@ function decode(s){
  return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
 }
 async function getJSON(url){
- const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(4000)})
+ const r=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(4000)})
  if(!r.ok)throw Error('issuer')
  return r.json()
 }
 async function findKey(iss,kid){
  let record=cache.get(iss)
  if(!record||record.until<Date.now()){
-  const config=await getJSON(iss+'/.well-known/openid-configuration')
+  const config=await getJSON(iss+'/.well-known/openid-configuration').catch(()=>{throw Error('issuer')})
   if(config.issuer!==iss||new URL(config.jwks_uri).origin!==base)throw Error('issuer')
-  const {keys}=await getJSON(config.jwks_uri)
+  const {keys}=await getJSON(config.jwks_uri).catch(()=>{throw Error('issuer')})
   record={keys,until:Date.now()+300000}
   cache.set(iss,record)
  }
@@ -45,7 +45,7 @@ const empty=status=>new Response(null,{status,headers})
 const directories=new Set(['seller-documents','seller-catalogs','seller-product-images','supplier-submissions','partner-deal-rooms','knowledge-documents','storage-checks'])
 export default {
  async fetch(req,env){
-  if(!(await authorized(req.headers.get('authorization')).catch(()=>false)))return empty(401)
+  try { if(!await authorized(req.headers.get('authorization')))return empty(401) } catch(error){return empty(error.message==='issuer'?503:401)}
   const url=new URL(req.url)
   if(url.pathname!=='/v1/object'||url.search)return empty(404)
   const key=req.headers.get('x-object-key')||'', segments=key.split('/')
