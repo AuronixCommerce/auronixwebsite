@@ -67,7 +67,7 @@ export function publicAioSearchRequired(question:string,options:{
 }){
  const text=question.trim().replace(/\s+/g,' ').replace(/’/g,"'");
  if(options.mode!=='aio-3'||options.enabled===false||!text||privateSearchTurn(text)||suppressesWebSearch(text))return false;
- if(/\b(?:don['’]?t|do not|never|no need to)\s+(?:use|check|look up|go)\b.{0,32}\b(?:online|internet|sources|snuze[i]+|web)\b|\b(?:search mat|search na|bina search)\b/i.test(text))return false;
+ if(/\b(?:don['’]?t|do not|never|no need to)\s+(?:use|check|look up|go)\b.{0,32}\b(?:online|internet|sources|(?:snuze[i]+|scout)|web)\b|\b(?:search mat|search na|bina search)\b/i.test(text))return false;
  const focused=options.focusedQuery?.trim();
  if(smallTalk(text))return false;
  if(focused)return !privateSearchTurn(focused);

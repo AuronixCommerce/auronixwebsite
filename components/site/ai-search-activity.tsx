@@ -39,10 +39,10 @@ export const AIOWebSearchActivity = memo(function AIOWebSearchActivity({
   if(!event && !results.length)return null;
   const loading=phase==="searching";
   const failed=phase==="failed";
-  const label=loading?"Searching with Snuzeiiii":failed?"Snuzeiiii unavailable":
-    results.length?"Snuzeiiii":"No web results";
+  const label=loading?"Searching with Scout":failed?"Scout unavailable":
+    results.length?"Scout":"No web results";
   const hosts=Array.from(new Set(results.map(item=>item.host)));
-  return <section className="snz-search" data-phase={phase} aria-label="Snuzeiiii web search">
+  return <section className="snz-search" data-phase={phase} aria-label="Scout web search">
     <div className="snz-title" role="status" aria-atomic="true">
       <span className="snz-orbit" aria-hidden="true">
         <Image unoptimized src="/snuzeiiii/mark.svg" width={26} height={26} alt=""/>

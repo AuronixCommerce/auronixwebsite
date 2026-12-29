@@ -2,7 +2,7 @@ import {createAioProvider} from './provider';
 import {webSearchQuery} from './web-search';
 import type {AioChatMessage} from './types';
 export function fallbackWebQuery(question:string){
- question=question.replace(/\b(?:search|research|browse)\s+(?:(?:with|using|on|via)\s+)?snuze[i]+\s*(?:for\s+)?/gi,'');
+ question=question.replace(/\b(?:search|research|browse)\s+(?:(?:with|using|on|via)\s+)?(?:snuze[i]+|scout)\s*(?:for\s+)?/gi,'');
  const filler=/^(?:a|an|the|and|or|of|to|in|on|for|from|with|by|is|are|was|were|be|as|at|it|its|this|that|these|those|my|your|me|i|you|please|using|use|explain|describe|give|tell|show|write|find|research|compare|sources?|links?|supporting|search|results?|short|paragraph|detailed|detail|brief|briefly|distinguish|establish|assumptions?|what|which|any|only|include|provide|answer|question|about|whether|confirmed|facts?)$/i;
  const words=question.match(/[\p{L}\p{N}][\p{L}\p{N}:'./_-]*/gu)||[];
  return webSearchQuery(words.map(word=>word.replace(/[.,:;]+$/g,'')).filter(word=>!filler.test(word)).slice(0,18).join(' ')||question);
@@ -19,7 +19,7 @@ export async function planWebQuery(messages:AioChatMessage[],signal:AbortSignal,
   if ((value.match(/\b(?:19|20)\d{2}\b/g) || []).some(year => !supplied.includes(year))) return fallback;
   const domains=value.match(/(?:[a-z0-9-]+\.)+[a-z]{2,}/gi)||[];
   if(domains.some(domain=>!supplied.includes(domain.toLowerCase())))return fallback;
-  if(/snuze[i]+/i.test(value)&&/\b(?:search|research|browse)\s+(?:(?:with|using|on|via)\s+)?snuze[i]+/i.test(latest))return fallback;
+  if(/(?:snuze[i]+|scout)/i.test(value)&&/\b(?:search|research|browse)\s+(?:(?:with|using|on|via)\s+)?(?:snuze[i]+|scout)/i.test(latest))return fallback;
   return value.length>=3&&value.length<=240&&!/[\r\n{}<>]|\S+@\S+/.test(value)?webSearchQuery(value):fallback;
  }catch{return fallback;}finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
 }

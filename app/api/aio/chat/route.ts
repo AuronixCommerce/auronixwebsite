@@ -594,7 +594,7 @@ export async function POST(request: Request) {
     (decision.intent==='navigation' && /^(?:find|show me)\b/i.test(latestUserMessage) &&
       !/\b(?:your|our|my|page|portal|login|dashboard|application|contact|support)\b/i.test(latestUserMessage));
   const internalTopic = (decision.requiresRetrieval && !externalIntent) ||
-    /\b(?:auronix(?:direct)?|aio|snuze[i]+|your store|your products)\b/i.test(latestUserMessage);
+    /\b(?:auronix(?:direct)?|aio|(?:snuze[i]+|scout)|your store|your products)\b/i.test(latestUserMessage);
   const useWebSearch = mode==='aio-3'
     ? publicAioSearchRequired(latestUserMessage,{
         mode, enabled:adminPreview ? Boolean(webPreview) : parsed.data.preferences?.webSearch,
@@ -629,7 +629,7 @@ export async function POST(request: Request) {
         providerMessages[0].content+='\nNo web results were retrieved. Do not claim to have browsed.';
       } else {
       send({type:'web_search',phase:'searching',query,sources:[]});
-      send({type:'status',label:'Searching the web with Snuzeiiii…'});
+      send({type:'status',label:'Searching the web with Scout…'});
       try{
         const webSources=await searchSnuzeiiii(query,signal);
         if(signal.aborted)return;

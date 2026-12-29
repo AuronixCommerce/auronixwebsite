@@ -49,7 +49,7 @@ const groups = [
   [
     "AIO & search",
     [
-      ["/snuzeiiii", "Snuzeiiii search"],
+      ["/snuzeiiii", "Scout search"],
       ["/aio", "Meet AIO"],
       ["/aio/chat", "AIO chat"],
       ["/aio/3", "Hello, AIO 3"],

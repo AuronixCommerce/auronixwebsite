@@ -1814,7 +1814,7 @@ export function AIChat({
                       <DropdownMenuTrigger asChild><button type="button" className="aio-composer-tool" aria-label="Open chat tools" disabled={loading}><Plus size={21}/></button></DropdownMenuTrigger>
                       <DropdownMenuContent side="top" align="start" sideOffset={12} className={`aio-chat-menu ${presentation === 'popup' ? 'aio-chat-menu-dark' : ''}`}>
                         {normalizeAioModelId(preferences.model,launched) === 'aio-3' && <>
-                          <DropdownMenuCheckboxItem checked={preferences.webSearch} onCheckedChange={value=>preference("webSearch",value===true)}>Search automatically with Snuzeiiii</DropdownMenuCheckboxItem>
+                          <DropdownMenuCheckboxItem checked={preferences.webSearch} onCheckedChange={value=>preference("webSearch",value===true)}>Search automatically with Scout</DropdownMenuCheckboxItem>
                           <DropdownMenuSeparator/>
                           <DropdownMenuLabel>Create a file</DropdownMenuLabel>
                           <DropdownMenuRadioGroup value={pendingFileFormat || 'auto'} onValueChange={value => setPendingFileFormat(value === 'auto' ? undefined : value as AioFileFormat)}>

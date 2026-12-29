@@ -136,7 +136,7 @@ const cover: Record<string, [string, string]> = {
     "Explore the model, try a conversation and see what’s changed.",
   ],
   "/snuzeiiii": [
-    "Snuzeiiii",
+    "Scout",
     "Search the web, compare sources and explore AIO overviews.",
   ],
   "/careers": [

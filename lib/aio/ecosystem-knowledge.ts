@@ -1,5 +1,5 @@
 import type { AioKnowledgeRecord } from './types';
-export function isSnuzeiiiiTopic(value:string){return /\bsnuze[i]*\b/i.test(value);}
+export function isSnuzeiiiiTopic(value:string){return /\b(?:snuze[i]*|scout)\b/i.test(value);}
 export function isPartnerTopic(value:string){return /\b(?:chohan\s*space|partners|partnerships|partner directory|technology partner|(?:your|our|auronix) partner)\b/i.test(value);}
 export function isEcosystemTopic(value:string){return isSnuzeiiiiTopic(value)||isPartnerTopic(value);}
 function publicText(value:unknown,max:number){return typeof value==='string'?value.trim().slice(0,max):'';}
