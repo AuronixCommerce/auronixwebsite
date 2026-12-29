@@ -170,8 +170,8 @@ export function mountGlass(
         const lift = focus[i];
         const entering =
           1 - Math.pow(1 - Math.min(1, Math.max(0, t * 1.45 - i * 0.225)), 3);
-        const bend = (0.165 + 0.1 * x - 0.09 * day) * (1 - lift);
-        const cross = 0.1 * y * (1 - lift);
+        const bend = (0.055 + 0.06 * x - 0.04 * day) * (1 - lift);
+        const cross = 0.05 * y * (1 - lift);
         gl.uniform2f(angles, bend, cross);
         gl.uniform4f(rect, cx + lift * 6, cy + lift * 3, w, h);
         gl.uniform1f(hover, lift);

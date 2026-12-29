@@ -6,6 +6,9 @@ import type { mountGlass } from "./glass";
 
 import { openSearch } from "@/components/design/search-trigger";
 import { destinationFor, images, type Destination } from "./destinations";
+import type { FilmFrame } from "./horizon";
+import { OrbitField } from "./orbit-field";
+import { Freight } from "./freight";
 import { ArrowDown } from "lucide-react";
 
 function Action({ item }: { item: Destination }) {
@@ -61,18 +64,146 @@ function Action({ item }: { item: Destination }) {
   );
 }
 
-export function Daylight({ path = "/" }: { path?: string }) {
-  const page = destinationFor(path);
-  if (!page) return null;
-  return <Scene key={path} page={page} home={path === "/"} />;
+type Layout = "film" | "field" | "spread" | "studio" | "guide" | "utility";
+function direction(path: string, compact: boolean, scene: string): Layout {
+  if (path === "/") return "film";
+  if (compact) return "utility";
+  if (path.startsWith("/aio")) return "studio";
+  if (
+    [
+      "/solutions",
+      "/our-process",
+      "/about",
+      "/seller",
+      "/marketplace-expertise",
+      "/amazon-store",
+      "/partners",
+    ].includes(path)
+  )
+    return "spread";
+  if (
+    scene === "desk" ||
+    ["/guides", "/whats-new", "/blog", "/faq", "/status", "/help"].includes(
+      path,
+    )
+  )
+    return "guide";
+  return "field";
+}
+const cover: Record<string, [string, string]> = {
+  "/solutions": [
+    "Our capabilities",
+    "From supplier review and procurement to inventory and fulfillment.",
+  ],
+  "/marketplace-expertise": [
+    "Amazon US",
+    "See how product information, pricing and availability come together on the shelf.",
+  ],
+  "/about": [
+    "Florida, United States",
+    "Meet the company behind AuronixDirect, AIO and our growing family of businesses.",
+  ],
+  "/our-process": [
+    "Working together",
+    "Follow the decisions behind a product launch, from a first conversation to a live listing.",
+  ],
+  "/partners": [
+    "Partnerships",
+    "Find a partner by category or start a conversation with our team.",
+  ],
+  "/why-work-with-us": [
+    "Supplier relationships",
+    "See what we review and how we work with brands and distributors.",
+  ],
+  "/seller": [
+    "Seller program",
+    "Check the requirements, apply or pick up an existing application.",
+  ],
+  "/amazon-store": [
+    "Amazon US",
+    "Browse the products we source for our US storefront.",
+  ],
+  "/aio": [
+    "Auronix Intelligence",
+    "Ask about our business, get help with an application or build with the API.",
+  ],
+  "/aio/developers": [
+    "Developer platform",
+    "Compare models, review the API and manage your access.",
+  ],
+  "/aio/3": [
+    "Auronix Intelligence",
+    "Explore the model, try a conversation and see what’s changed.",
+  ],
+  "/snuzeiiii": [
+    "Snuzeiiii",
+    "Search the web, compare sources and explore AIO overviews.",
+  ],
+  "/careers": [
+    "Working at Auronix",
+    "Learn about the company and check current opportunities.",
+  ],
+};
+export function Daylight({
+  path = "/",
+  frame,
+  controls,
+}: {
+  path?: string;
+  frame?: FilmFrame;
+  controls?: React.ReactNode;
+}) {
+  const base = destinationFor(path);
+  if (!base) return null;
+  const page = frame
+    ? {
+        ...base,
+        scene: frame.scene,
+        target: frame.target,
+        cta: frame.cta,
+        title: frame.title.join(" "),
+        links: [frame.link as Destination],
+      }
+    : base;
+  const layout = direction(path, page.compact, page.scene);
+  return (
+    <Scene
+      key={path}
+      path={path}
+      page={page}
+      home={path === "/"}
+      layout={layout}
+      slide={frame}
+      controls={controls}
+    />
+  );
 }
 function Scene({
   page,
   home,
+  layout,
+  slide,
+  controls,
+  path,
 }: {
   page: NonNullable<ReturnType<typeof destinationFor>>;
   home: boolean;
+  layout: Layout;
+  slide?: FilmFrame;
+  controls?: React.ReactNode;
+  path: string;
 }) {
+  const [label, summary] = cover[path] || [];
+  const lines = slide?.title ?? [page.title];
+  const plain = layout === "utility" || layout === "guide";
+  const art =
+    layout === "studio"
+      ? "digital"
+      : path === "/about"
+        ? "goods"
+        : path === "/partners"
+          ? "sea"
+          : page.scene;
   const Head = home ? "h1" : "p";
   const headline = page.title;
   const local = page.target.startsWith("#");
@@ -83,7 +214,7 @@ function Scene({
     const el = root.current,
       surface = canvas.current,
       img = photo.current;
-    if (!el || !surface || !img) return;
+    if (!el || !surface || !img || plain) return;
     const frame = el.firstElementChild as HTMLElement;
     const cards = Array.from(
       frame.querySelectorAll<HTMLElement>(".plate-link"),
@@ -122,6 +253,10 @@ function Scene({
         ? 0.38
         : Math.min(1, Math.max(0, (scrollY - offset) / travel));
       frame.style.setProperty("--day", day.toFixed(4));
+      frame.style.setProperty(
+        "--pan",
+        quiet ? "0px" : (x * 9).toFixed(2) + "px",
+      );
       x = quiet ? 0 : x + (tx - x) * 0.15;
       y = quiet ? 0 : y + (ty - y) * 0.15;
       const t = quiet || !glass ? 1 : Math.min(1, (now - start) / 1050);
@@ -212,6 +347,7 @@ function Scene({
     resize();
     return () => {
       closed = true;
+      frame.removeAttribute("data-glass");
       for (const card of cards)
         for (const key of events) card.removeEventListener(key, hover);
       cancelAnimationFrame(pending);
@@ -227,35 +363,66 @@ function Scene({
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerleave", reset);
     };
-  }, []);
+  }, [art, plain, slide]);
   return (
     <section
       ref={root}
-      className="dawn"
+      className="dawn edition"
+      data-layout={layout}
       data-mode={home ? "home" : page.compact ? "utility" : "inside"}
-      data-scene={page.scene}
+      data-scene={art}
       aria-label={home ? "Auronix Commerce" : headline}
     >
       <div className="dawn-stage">
-        <img
-          className="dawn-photo"
-          ref={photo}
-          src={images[page.scene]}
-          loading="eager"
-          alt=""
-        />
+        {!plain && (
+          <img
+            key={art}
+            className="dawn-photo"
+            ref={photo}
+            src={images[art]}
+            loading="eager"
+            alt=""
+          />
+        )}
+        {layout === "studio" && <OrbitField />}
+        {(slide?.scene === "product" || path === "/our-process") && (
+          <div className="edition-freight" aria-hidden="true">
+            <Freight focus={2} />
+          </div>
+        )}
         <div className="dawn-sky" aria-hidden="true" />
         <div className="dawn-grid">
-          <div className="dawn-text">
-            <Head className="dawn-headline" aria-label={headline}>
-              <span aria-hidden="true">
-                {Array.from(headline, (ch, i) => (
-                  <span key={i} style={{ animationDelay: i * 28 + "ms" }}>
-                    {ch === " " ? "\u00a0" : ch}
-                  </span>
-                ))}
-              </span>
+          <div className="dawn-text" aria-live={home ? "polite" : undefined}>
+            {(slide || label) && (
+              <div className="edition-label" key={headline + "tag"}>
+                <i aria-hidden="true" />
+                {slide?.tag || label}
+              </div>
+            )}
+            <Head
+              className="dawn-headline"
+              key={headline}
+              aria-label={headline}
+            >
+              {lines.map((line, j) => (
+                <span aria-hidden="true" key={line}>
+                  {Array.from(line, (ch, i) => (
+                    <span
+                      key={i}
+                      className={ch === " " ? "word-gap" : undefined}
+                      style={{ animationDelay: i * 22 + j * 190 + "ms" }}
+                    >
+                      {ch === " " ? "\u00a0" : ch}
+                    </span>
+                  ))}
+                </span>
+              ))}
             </Head>
+            {(slide || summary) && (
+              <p key={headline + "desc"} className="edition-copy">
+                {slide?.body || summary}
+              </p>
+            )}
             <Link
               href={
                 page.target.endsWith("-form") ? "#route-content" : page.target
@@ -319,8 +486,9 @@ function Scene({
               {local ? <ArrowDown size={19} /> : <ArrowUpRight size={19} />}
             </Link>
           </div>
+          {controls}
           <nav className="plate-deck" aria-label="Quick actions">
-            <canvas ref={canvas} aria-hidden="true" />
+            {!plain && <canvas ref={canvas} aria-hidden="true" />}
             {page.links.map((item) => (
               <Action key={item[0]} item={item} />
             ))}
