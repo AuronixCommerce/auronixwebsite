@@ -1,9 +1,13 @@
-﻿import type { Metadata } from 'next';
+import type { Metadata } from 'next';
 
 import { SiteLayout } from '@/components/site/site-layout';
 import { PageHeader } from '@/components/site/page-header';
 import { Section } from '@/components/site/section';
 import { BlogContent } from '@/components/site/blog-content';
+
+import { publishedArticles } from '@/lib/insights';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Insights',
@@ -14,7 +18,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const posts = await publishedArticles();
   return (
     <SiteLayout>
       <PageHeader
@@ -31,7 +36,7 @@ export default function BlogPage() {
       />
 
       <Section className="border-t border-border">
-        <BlogContent />
+        <BlogContent posts={posts} />
       </Section>
     </SiteLayout>
   );

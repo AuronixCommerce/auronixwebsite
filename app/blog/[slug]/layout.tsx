@@ -5,9 +5,7 @@ import {
   SEO_SITE_NAME,
 } from '@/lib/seo';
 
-import {
-  adminDb,
-} from '@/lib/firebase-admin';
+import { readArticle } from '@/lib/insights';
 
 function cleanText(
   value: unknown
@@ -37,39 +35,13 @@ export async function generateMetadata({
     `/blog/${(await params).slug}`;
 
   try {
-    const snapshot =
-      await adminDb
-        .ref(
-          `blogPosts/${(await params).slug}`
-        )
-        .get();
-
-    if (
-      !snapshot.exists()
-    ) {
+    const post = await readArticle((await params).slug);
+    if (!post) {
       return buildSeo({
-        title:
-          'Article Not Found | Auronix Commerce',
-        description:
-          'The requested Auronix Commerce article could not be found.',
+        title: 'Article Not Found | Auronix Commerce',
+        description: 'The requested Auronix Commerce article could not be found.',
         path,
-      });
-    }
-
-    const post =
-      snapshot.val();
-
-    if (
-      post?.published !== true
-    ) {
-      return buildSeo({
-        title:
-          'Article | Auronix Commerce',
-        description:
-          'Auronix Commerce insights and business information.',
-        path,
-        noIndex:
-          true,
+        noIndex: true,
       });
     }
 

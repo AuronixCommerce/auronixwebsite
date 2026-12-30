@@ -1,45 +1,17 @@
-'use client';
-import {RouteArtwork} from '@/components/site/route-artwork';
-import { useParams } from "next/navigation";
-
-import { useEffect, useState } from 'react';
+import { RouteArtwork } from '@/components/site/route-artwork';
 import { SiteLayout } from '@/components/site/site-layout';
 import { Section } from '@/components/site/section';
 import { Reveal } from '@/components/site/reveal';
-import { LoadingState, ErrorState, EmptyState } from '@/components/site/states';
-import { getData } from '@/lib/firebase-db';
-import type { BlogPost } from '@/lib/types';
+import { readArticle } from '@/lib/insights';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Clock, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Calendar, ArrowRight } from 'lucide-react';
 import { notFound } from 'next/navigation';
 
-export default function BlogPostPage() {
-  const params = useParams<{ slug: string }>();
-  const [post, setPost] = useState<BlogPost | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [related, setRelated] = useState<(BlogPost & { id: string })[]>([]);
+export const dynamic = 'force-dynamic';
 
-  useEffect(() => {
-    getData<BlogPost>(`blogPosts/${params.slug}`)
-      .then((data) => {
-        if (!data || !data.published) {
-          setPost(null);
-          setLoading(false);
-          return;
-        }
-        setPost(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setError(true);
-        setLoading(false);
-      });
-  }, [params.slug]);
-
-  if (loading) return <SiteLayout><Section className="pt-32"><LoadingState /></Section></SiteLayout>;
-  if (error) return <SiteLayout><Section className="pt-32"><ErrorState /></Section></SiteLayout>;
-  if (!post) return notFound();
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const post = await readArticle((await params).slug);
+  if (!post) notFound();
 
   return (
     <SiteLayout>
@@ -50,9 +22,9 @@ export default function BlogPostPage() {
             <Reveal>
               <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm text-foreground-muted hover:text-foreground transition-colors mb-6">
                 <ArrowLeft className="w-4 h-4" />
-                Back to blog
+                All insights
               </Link>
-              <div className="flex items-center gap-3 mb-5">
+              <div className="flex flex-wrap items-center gap-3 mb-5">
                 <span className="text-[11px] font-semibold tracking-[0.12em] uppercase text-accent">{post.category}</span>
                 <span className="text-foreground-muted">·</span>
                 <span className="text-xs text-foreground-muted flex items-center gap-1">
@@ -62,7 +34,8 @@ export default function BlogPostPage() {
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.1] text-balance">
                 {post.title}
-              </h1><RouteArtwork/>
+              </h1>
+              {!post.image && <RouteArtwork />}
               <p className="mt-5 text-lg text-foreground-muted leading-relaxed">{post.summary}</p>
               <div className="mt-6 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -71,7 +44,7 @@ export default function BlogPostPage() {
                 <div>
                   <div className="text-sm font-medium">{post.author}</div>
                   <div className="text-xs text-foreground-muted">
-                    {Math.ceil(post.content.length / 1000) || 1} min read
+                    {Math.ceil(post.content.trim().split(/\s+/).length / 220) || 1} min read
                   </div>
                 </div>
               </div>
@@ -83,8 +56,8 @@ export default function BlogPostPage() {
         {post.image && (
           <div className="max-w-5xl mx-auto px-5 sm:px-6 lg:px-8 mb-16">
             <Reveal>
-              <div className="aspect-[21/9] rounded-2xl overflow-hidden bg-secondary">
-                <img src={post.image} alt={post.title} className="w-full h-full object-cover" />
+              <div className="aspect-[40/21] rounded-2xl overflow-hidden bg-secondary">
+                <img src={post.image} alt={post.imageAlt || post.title} className="w-full h-full object-cover" />
               </div>
             </Reveal>
           </div>
@@ -96,7 +69,9 @@ export default function BlogPostPage() {
             <Reveal>
               <div className="prose prose-lg max-w-none">
                 {post.content.split('\n').map((paragraph, i) => (
-                  paragraph.trim() ? <p key={i} className="text-base lg:text-lg text-foreground-muted leading-relaxed mb-6">{paragraph}</p> : null
+                  paragraph.startsWith('## ') ? (
+                    <h2 key={i} className="mt-10 mb-4 text-2xl font-semibold tracking-tight text-foreground">{paragraph.slice(3)}</h2>
+                  ) : paragraph.trim() ? <p key={i} className="text-base lg:text-lg text-foreground-muted leading-relaxed mb-6">{paragraph}</p> : null
                 ))}
               </div>
             </Reveal>

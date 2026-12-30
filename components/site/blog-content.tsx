@@ -1,66 +1,12 @@
-﻿'use client';
-import { Spinner } from '@/components/design/primitives';
+'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { FileText, Loader2, Search } from 'lucide-react';
-
-import { getList } from '@/lib/firebase-db';
+import { FileText, Search } from 'lucide-react';
 import type { BlogPost } from '@/lib/types';
 
-type BlogRecord = BlogPost & {
-  id: string;
-};
-
-export function BlogContent() {
-  const [posts, setPosts] = useState<BlogRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+export function BlogContent({ posts }: { posts: BlogPost[] }) {
   const [search, setSearch] = useState('');
-
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadPosts() {
-      try {
-        const result = await getList<BlogPost>('blogPosts');
-
-        if (cancelled) return;
-
-        const publishedPosts = result
-          .filter((post) => post.published === true)
-          .sort((a, b) => {
-            const aDate = Number(
-              a.publishedAt ?? a.createdAt ?? 0
-            );
-
-            const bDate = Number(
-              b.publishedAt ?? b.createdAt ?? 0
-            );
-
-            return bDate - aDate;
-          });
-
-        setPosts(publishedPosts);
-      } catch (error) {
-        console.error('Failed to load blog posts:', error);
-
-        if (!cancelled) {
-          setPosts([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadPosts();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -101,15 +47,7 @@ export function BlogContent() {
         />
       </div>
 
-      {loading ? (
-        <div className="ac-content-panel p-14 flex flex-col items-center justify-center">
-          <Spinner className="w-7 h-7 text-foreground-muted" />
-
-          <p className="mt-4 text-sm text-foreground-muted">
-            Loading articles...
-          </p>
-        </div>
-      ) : filteredPosts.length === 0 ? (
+      {filteredPosts.length === 0 ? (
         <div className="ac-content-panel p-14 text-center">
           <div className="mx-auto w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center">
             <FileText className="w-6 h-6 text-foreground-muted" />
@@ -139,15 +77,16 @@ export function BlogContent() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredPosts.map((post) => (
             <article
-              key={post.id}
-              className="group ac-content-panel overflow-hidden"
+              key={post.slug}
+              className="group ac-content-panel overflow-hidden flex flex-col"
             >
               {post.image ? (
                 <Link
-                  href={`/blog/${post.slug}`}
-                  className="block aspect-[16/9] bg-secondary overflow-hidden"
+                  prefetch={false} href={`/blog/${post.slug}`}
+                  className="block aspect-[40/21] bg-secondary overflow-hidden"
                 >
                   <img
+                    loading="lazy"
                     src={post.image}
                     alt={post.title}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -155,21 +94,21 @@ export function BlogContent() {
                 </Link>
               ) : (
                 <Link
-                  href={`/blog/${post.slug}`}
-                  className="block aspect-[16/9] bg-secondary flex items-center justify-center"
+                  prefetch={false} href={`/blog/${post.slug}`}
+                  className="block aspect-[40/21] bg-secondary flex items-center justify-center"
                 >
                   <FileText className="w-10 h-10 text-foreground-muted" />
                 </Link>
               )}
 
-              <div className="p-6">
+              <div className="p-6 flex flex-col flex-1">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
                   {post.category || 'General'}
                 </div>
 
                 <h2 className="mt-3 text-xl font-semibold tracking-tight">
                   <Link
-                    href={`/blog/${post.slug}`}
+                    prefetch={false} href={`/blog/${post.slug}`}
                     className="hover:text-accent transition-colors"
                   >
                     {post.title}
@@ -177,18 +116,18 @@ export function BlogContent() {
                 </h2>
 
                 {post.summary && (
-                  <p className="mt-3 text-sm text-foreground-muted leading-relaxed line-clamp-3">
+                  <p className="mt-3 text-sm text-foreground-muted leading-relaxed mb-5">
                     {post.summary}
                   </p>
                 )}
 
-                <div className="mt-5 pt-4 border-t border-border flex items-center justify-between gap-3">
+                <div className="mt-auto pt-4 border-t border-border flex items-center justify-between gap-3">
                   <span className="text-xs text-foreground-muted truncate">
                     {post.author || 'Auronix Commerce LLC'}
                   </span>
 
                   <Link
-                    href={`/blog/${post.slug}`}
+                    prefetch={false} href={`/blog/${post.slug}`}
                     className="shrink-0 text-xs font-medium text-foreground hover:text-accent transition-colors"
                   >
                     Read article →

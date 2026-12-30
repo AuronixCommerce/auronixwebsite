@@ -9,6 +9,9 @@ import {
 } from '@/lib/seo';
 import { TROUBLESHOOTING_ARTICLES } from '@/lib/help-content';
 
+// The Published insights footer also reads this index after CMS changes.
+export const revalidate = 60;
+
 type Frequency =
   | 'always'
   | 'hourly'
