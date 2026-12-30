@@ -13,7 +13,7 @@ const descriptions:Record<string,string>={
  '/partnership-call':'Schedule or book a supplier partnership meeting and choose an appointment time.',
  '/supplier/track':'Track supplier application status, upload requested documents and resume onboarding.',
  '/status':'Check service availability, incidents, outages, downtime and maintenance.',
- '/snuzeiiii':'Scout is our free search engine with AIO Overviews, website, image, news and video searches, source links, filters and saved finds.',
+ '/scout':'Scout is our free search engine with AIO Overviews, website, image, news and video searches, source links, filters and saved finds.',
  '/':'Florida-based wholesale sourcing, supplier partnerships and U.S. marketplace operations.',
  '/aio/developers':'AIO developer accounts, model pricing, API keys, credits and integration documentation.',
  '/aio/developers/console':'Manage your API access, keys, wallet and usage in the developer console.',

@@ -200,7 +200,7 @@ function buildNewsletter(
   // The delivery service adds the masthead and personalized opt-out links once.
   return [
     '<h1>' + escapeHtml(page.headline) + '</h1>',
-    '<p style="font:italic 22px/1.45 Georgia,serif;margin:0 0 26px">' + escapeHtml(page.subheadline) + '</p>',
+    '<p style="font:500 21px/1.45 Arial,Helvetica,sans-serif;margin:0 0 26px">' + escapeHtml(page.subheadline) + '</p>',
     markdownToHtml(content),
     emailButton(page.primaryCtaText, campaignUrl),
     '<p class="email-muted" style="font-size:14px">Regards,<br>Auronix Commerce LLC<br>eCommerce · Procurement · Marketplace Operations</p>',

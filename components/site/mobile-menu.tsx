@@ -45,7 +45,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
           <div id={`mobile-group-${index}`} hidden={!active}>{group.paths.map(path=>{const page=pageFor(path);return page?<Link key={path} href={path} onClick={onClose} aria-current={pathname===path?"page":undefined}>{page.title}</Link>:null;})}</div>
         </section>;})}</div>
         <Link href="/aio/developers" className="mobile-menu-developer" onClick={onClose} aria-current={pathname?.startsWith('/aio/developers')?"page":undefined}><DeveloperLogo/><span><Code2 size={15}/> Explore the developer platform</span></Link>
-        <Link href="/snuzeiiii" className="mobile-menu-snuzeiiii" onClick={onClose} aria-current={pathname==='/snuzeiiii'?"page":undefined}><span className="sn-mobile-brand-row"><SnuzeiiiiBrand/><span className="sn-free-tag">FREE</span></span><span className="sn-mobile-caption"><Search size={15}/> Smart search. AIO Overviews.</span></Link>
+        <Link href="/scout" className="mobile-menu-snuzeiiii" onClick={onClose} aria-current={pathname==='/scout'?"page":undefined}><span className="sn-mobile-brand-row"><SnuzeiiiiBrand/><span className="sn-free-tag">FREE</span></span><span className="sn-mobile-caption"><Search size={15}/> Smart search. AIO Overviews.</span></Link>
         <AmazonLink destination="page" compact onClick={onClose} className="mobile-menu-amazon"/>
       </nav>
       <div className="mobile-menu-footer">

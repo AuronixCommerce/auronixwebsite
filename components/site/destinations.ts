@@ -248,7 +248,7 @@ const cards = {
     "Review developer obligations",
     FileText,
   ],
-  snuze: ["/snuzeiiii", "Scout", "Explore web search with AIO", Search],
+  snuze: ["/scout", "Scout", "Explore web search with AIO", Search],
   web: [
     "https://snuzeiiii.auronixcommerce.com/",
     "Search the web",
@@ -256,13 +256,13 @@ const cards = {
     Search,
   ],
   summaries: [
-    "/snuzeiiii#aio-overview",
+    "/scout#aio-overview",
     "AIO overviews",
     "See how search summaries work",
     MessagesSquare,
   ],
   searchTools: [
-    "/snuzeiiii#search-tools",
+    "/scout#search-tools",
     "Search tools",
     "Explore saved finds and more",
     FolderOpen,
@@ -510,7 +510,7 @@ const routes: Record<string, ReturnType<typeof route>> = {
     "#route-content",
     true,
   ),
-  "/snuzeiiii": route(
+  "/scout": route(
     "Discover the web.",
     "Explore Scout",
     "digital",

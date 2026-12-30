@@ -264,7 +264,7 @@ export function ensureNewsletterHtml(html: string, unsubscribeUrl: string, prefe
     preheader: subject, title: subject, category: "AURONIX JOURNAL",
     body: `${styles}${/<h1\b/i.test(content) ? "" : `<h1>${emailEscape(subject)}</h1>`}${content}`,
     footerNote: "You are receiving this email because you subscribed to Auronix Commerce updates.",
-    footerHtml: `<p style="margin:0 0 14px"><a href="${emailEscape(preferencesUrl)}" style="color:#10584c;font-weight:700;text-decoration:underline">Manage preferences</a> &nbsp;&middot;&nbsp; <a href="${emailEscape(unsubscribeUrl)}" style="color:#10584c;font-weight:700;text-decoration:underline">Unsubscribe</a></p>`,
+    footerHtml: `<p style="margin:0 0 14px"><a href="${emailEscape(preferencesUrl)}" style="color:#2348bc;font-weight:700;text-decoration:underline">Manage preferences</a> &nbsp;&middot;&nbsp; <a href="${emailEscape(unsubscribeUrl)}" style="color:#2348bc;font-weight:700;text-decoration:underline">Unsubscribe</a></p>`,
   });
 }
 
@@ -581,7 +581,7 @@ export async function notifyNewsletterSubscribersOfSiteUpdate(
       {{name}}, we’ve updated an Auronix Commerce page that may be relevant to you.
     </p>
 
-    <div style="padding:18px;background:#f5f5f7;border-radius:16px;margin:20px 0;">
+    <div style="padding:18px;background:#eff4ff;border-radius:16px;margin:20px 0;">
       <div style="font-weight:700;font-size:17px;">
         ${escapeHtml(title)}
       </div>
@@ -593,7 +593,7 @@ export async function notifyNewsletterSubscribersOfSiteUpdate(
 
     <a
       href="${url}"
-      style="display:inline-block;padding:12px 18px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:600;"
+      style="display:inline-block;padding:12px 18px;border-radius:999px;background:#3156d9;color:#fff;text-decoration:none;font-weight:600;"
     >
       Review the Update
     </a>

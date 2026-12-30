@@ -91,7 +91,7 @@ export function Horizon() {
         frame={film[active]}
         controls={
           <div
-            className="editor-controls"
+            className="cine-controls"
             role="group"
             aria-label="Choose a chapter"
           >
@@ -109,7 +109,7 @@ export function Horizon() {
             >
               <ArrowRight />
             </button>
-            <div className="editor-rail">
+            <div className="cine-rail">
               {film.map((slide, i) => (
                 <button
                   key={slide.name}

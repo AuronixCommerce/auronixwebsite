@@ -63,7 +63,9 @@ test('every application email path includes the original embedded O and company 
   await mail.sendProfessionalEmail({to:base.email,subject:'Admin authored message',html:'<!doctype html><html><head><style>.note{font-weight:700}</style></head><body><p class="note">Admin content</p></body></html>'});
   await mail.sendBusinessMail({to:base.email,subject:'Legacy direct email',html:'<p>Legacy body</p>'});
   for(const message of h.sent){
-    assert.match(message.html,/data-auronix-email="v2"/);
+    assert.match(message.html,/data-auronix-email="v3"/);
+    assert.match(message.html,/\/cinema\/mail\.jpg/);
+    assert.doesNotMatch(message.html,/Georgia|#062e30/i);
     assert.match(message.html,/cid:auronix-brand-o/);
     assert.match(message.html,/AURONIX/);assert.match(message.html,/COMMERCE LLC/);
     assert.equal((message.html.match(/<!doctype html>/gi)||[]).length,1);
@@ -100,7 +102,7 @@ test('branding is idempotent and untrusted message text stays escaped',()=>{
 
 test('automatic activity mail persists its job and uses the server background lifetime',async()=>{
  const old=process.env.VERCEL;process.env.VERCEL='1';const h=mailHarness();
- try{const mail=h.load('@/lib/server-mail');const result=await mail.sendProfessionalEmail({to:'recipient@example.test',subject:'Profile updated',body:'Your profile was saved.',deferDelivery:true});assert.equal(result.queued,true);assert.equal(result.queueId,'1');assert.equal(h.pending.length,1);await Promise.all(h.pending);assert.equal(h.sent.length,1);assert.match(h.sent[0].html,/data-auronix-email="v2"/);}finally{if(old===undefined)delete process.env.VERCEL;else process.env.VERCEL=old;}
+ try{const mail=h.load('@/lib/server-mail');const result=await mail.sendProfessionalEmail({to:'recipient@example.test',subject:'Profile updated',body:'Your profile was saved.',deferDelivery:true});assert.equal(result.queued,true);assert.equal(result.queueId,'1');assert.equal(h.pending.length,1);await Promise.all(h.pending);assert.equal(h.sent.length,1);assert.match(h.sent[0].html,/data-auronix-email="v3"/);}finally{if(old===undefined)delete process.env.VERCEL;else process.env.VERCEL=old;}
 });
 
 test('refreshed email design keeps primary actions safe and provides a readable text fallback',()=>{
@@ -110,7 +112,7 @@ test('refreshed email design keeps primary actions safe and provides a readable 
  const html=design.emailShell({title:'An update',preheader:'Auronix update',body:'<h1>Application received</h1><p><strong>Next step</strong>: review your details.</p>'+design.emailButton('Open workspace','https://auronixcommerce.com/supplier/track')});
  const text=design.emailPlainText(html);
  assert.match(text,/Next step.*review your details/);assert.match(text,/https:\/\/auronixcommerce.com\/supplier\/track/);assert.doesNotMatch(text,/font-size|<style|<strong/);
- assert.match(html,/prefers-color-scheme:dark/);assert.match(html,/email-design-2026/);
+ assert.match(html,/prefers-color-scheme:dark/);assert.match(html,/class="auronix-orbit"/);
 });
 
 

@@ -1,35 +1,34 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { Orbital } from "./orbital";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import type { mountGlass } from "./glass";
 
 import { openSearch } from "@/components/design/search-trigger";
-import { destinationFor, images, type Destination } from "./destinations";
+import { destinationFor, type Destination } from "./destinations";
 import type { FilmFrame } from "./horizon";
-import { OrbitField } from "./orbit-field";
-import { Freight } from "./freight";
-import { ArrowDown } from "lucide-react";
+
+import { SNUZEIIII_SEARCH_URL } from "@/lib/snuzeiiii";
+import { ArrowRight, ArrowDown } from "lucide-react";
 
 function Action({ item }: { item: Destination }) {
   const [href, title, note, Icon] = item;
   const content = (
     <>
-      <span className="plate-icon">
+      <span className="cine-icon">
         <Icon aria-hidden size={24} strokeWidth={1.6} />
       </span>
-      <span className="plate-copy">
+      <span className="cine-detail">
         <strong>{title}</strong>
         <small>{note}</small>
       </span>
-      <ArrowUpRight className="plate-arrow" size={21} aria-hidden />
+      <ArrowUpRight className="cine-arrow" size={21} aria-hidden />
     </>
   );
   if (href === "#site-search" || href === "#cookie-settings")
     return (
       <button
         type="button"
-        className="plate-link"
+        className="cine-link"
         onClick={() =>
           href === "#site-search"
             ? openSearch()
@@ -43,7 +42,7 @@ function Action({ item }: { item: Destination }) {
     return (
       <a
         href={href}
-        className="plate-link"
+        className="cine-link"
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -53,12 +52,12 @@ function Action({ item }: { item: Destination }) {
     );
   if (href.startsWith("#"))
     return (
-      <a href={href} className="plate-link">
+      <a href={href} className="cine-link">
         {content}
       </a>
     );
   return (
-    <Link prefetch={false} href={href} className="plate-link">
+    <Link prefetch={false} href={href} className="cine-link">
       {content}
     </Link>
   );
@@ -135,7 +134,7 @@ const cover: Record<string, [string, string]> = {
     "Auronix Intelligence",
     "Explore the model, try a conversation and see what’s changed.",
   ],
-  "/snuzeiiii": [
+  "/scout": [
     "Scout",
     "Search the web, compare sources and explore AIO overviews.",
   ],
@@ -194,235 +193,84 @@ function Scene({
   path: string;
 }) {
   const [label, summary] = cover[path] || [];
-  const lines = slide?.title ?? [page.title];
-  const plain = layout === "utility" || layout === "guide";
-  const art =
-    layout === "studio"
-      ? "digital"
-      : path === "/about"
-        ? "goods"
-        : path === "/partners"
-          ? "sea"
-          : page.scene;
   const Head = home ? "h1" : "p";
   const headline = page.title;
   const local = page.target.startsWith("#");
-  const root = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const photo = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    const el = root.current,
-      surface = canvas.current,
-      img = photo.current;
-    if (!el || !surface || !img || plain) return;
-    const frame = el.firstElementChild as HTMLElement;
-    const cards = Array.from(
-      frame.querySelectorAll<HTMLElement>(".plate-link"),
-    );
-    let active = -1;
-    const lift = cards.map(() => 0);
-    function hover(ev: Event) {
-      const next = cards.indexOf(ev.currentTarget as HTMLElement);
-      if (ev.type === "focus" || ev.type === "pointerenter") active = next;
-      else if (next === active) active = -1;
-      invalidate();
-    }
-    const events = ["focus", "blur", "pointerenter", "pointerleave"];
-    for (const card of cards)
-      for (const key of events) card.addEventListener(key, hover);
-    let glass: ReturnType<typeof mountGlass> = null;
-    let pending = 0,
-      closed = false,
-      visible = true,
-      start = 0,
-      x = 0,
-      y = 0,
-      tx = 0,
-      ty = 0,
-      offset = 0,
-      travel = 1;
-    const query = matchMedia("(prefers-reduced-motion: reduce)");
-    const reduced = () =>
-      query.matches ||
-      document.documentElement.dataset.acReduceMotion === "true";
-    function draw(now: number) {
-      pending = 0;
-      if (closed || !visible || !el) return;
-      const quiet = reduced();
-      const day = quiet
-        ? 0.38
-        : Math.min(1, Math.max(0, (scrollY - offset) / travel));
-      frame.style.setProperty("--day", day.toFixed(4));
-      frame.style.setProperty(
-        "--pan",
-        quiet ? "0px" : (x * 9).toFixed(2) + "px",
-      );
-      x = quiet ? 0 : x + (tx - x) * 0.15;
-      y = quiet ? 0 : y + (ty - y) * 0.15;
-      const t = quiet || !glass ? 1 : Math.min(1, (now - start) / 1050);
-      let settling = false;
-      lift.forEach((v, i) => {
-        const target = active === i ? 1 : 0;
-        lift[i] = quiet ? 0 : v + (target - v) * 0.2;
-        if (!quiet && Math.abs(lift[i] - target) > 0.002) settling = true;
-      });
-      if (glass) glass.render(x, y, day, t, lift);
-      else {
-        frame.style.setProperty("--yaw", -7 + x * 5 + day * 5 + "deg");
-        frame.style.setProperty("--pitch", y * 5 + "deg");
-      }
-      if (
-        settling ||
-        t < 1 ||
-        (!quiet && Math.abs(x - tx) + Math.abs(y - ty) > 0.002)
-      )
-        invalidate();
-    }
-    function invalidate() {
-      if (!pending && visible && !closed) pending = requestAnimationFrame(draw);
-    }
-    function resize() {
-      if (!el) return;
-      offset = el.getBoundingClientRect().top + scrollY;
-      travel = Math.max(
-        1,
-        el.offsetHeight - frame.offsetHeight || frame.offsetHeight * 0.48,
-      );
-      glass?.resize();
-      invalidate();
-    }
-    function move(e: PointerEvent) {
-      if (e.pointerType !== "mouse" || reduced() || !visible) return;
-      tx = (e.clientX / innerWidth) * 2 - 1;
-      ty = (e.clientY / innerHeight) * 2 - 1;
-      invalidate();
-    }
-    function reset() {
-      tx = ty = 0;
-      invalidate();
-    }
-    function lost(e: Event) {
-      e.preventDefault();
-      frame.removeAttribute("data-glass");
-      glass?.dispose();
-      glass = null;
-    }
-    async function load() {
-      if (!surface || !img || !img.naturalWidth || closed || glass) return;
-      try {
-        const { mountGlass } = await import("./glass");
-        if (closed) return;
-        glass = mountGlass(surface, img, cards);
-        if (!glass) return;
-        start = performance.now();
-        resize();
-        frame.dataset.glass = "ready";
-      } catch {
-        frame.removeAttribute("data-glass");
-      }
-    }
-    if (img.complete) void load();
-    else img.addEventListener("load", load);
-    surface.addEventListener("webglcontextlost", lost);
-    surface.addEventListener("webglcontextrestored", load);
-    const size = new ResizeObserver(resize);
-    size.observe(el);
-    size.observe(frame);
-    size.observe(surface);
-    cards.forEach((card) => size.observe(card));
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      invalidate();
-    });
-    io.observe(el);
-    const options = new MutationObserver(resize);
-    options.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-ac-reduce-motion"],
-    });
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerleave", reset);
-    window.addEventListener("scroll", invalidate, { passive: true });
-    query.addEventListener("change", resize);
-    resize();
-    return () => {
-      closed = true;
-      frame.removeAttribute("data-glass");
-      for (const card of cards)
-        for (const key of events) card.removeEventListener(key, hover);
-      cancelAnimationFrame(pending);
-      io.disconnect();
-      size.disconnect();
-      options.disconnect();
-      glass?.dispose();
-      img.removeEventListener("load", load);
-      surface.removeEventListener("webglcontextlost", lost);
-      surface.removeEventListener("webglcontextrestored", load);
-      window.removeEventListener("scroll", invalidate);
-      query.removeEventListener("change", resize);
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerleave", reset);
-    };
-  }, [art, plain, slide]);
+  const compact = layout === "utility" || layout === "guide";
+  const scene = layout === "studio" ? "digital" : page.scene;
+  const angle = {
+    sea: 1.47,
+    goods: -0.38,
+    product: -1.69,
+    digital: 0.07,
+    summit: 1.16,
+    desk: 2.32,
+  }[scene];
+  let letter = 0;
   return (
     <section
-      ref={root}
-      className="dawn edition"
+      className="cine"
       data-layout={layout}
-      data-mode={home ? "home" : page.compact ? "utility" : "inside"}
-      data-scene={art}
+      data-mode={home ? "home" : compact ? "short" : "feature"}
+      data-scene={scene}
       aria-label={home ? "Auronix Commerce" : headline}
     >
-      <div className="dawn-stage">
-        {!plain && (
-          <img
-            key={art}
-            className="dawn-photo"
-            ref={photo}
-            src={images[art]}
-            loading="eager"
-            alt=""
-          />
-        )}
-        {layout === "studio" && <OrbitField />}
-        {(slide?.scene === "product" || path === "/our-process") && (
-          <div className="edition-freight" aria-hidden="true">
-            <Freight focus={2} />
-          </div>
-        )}
-        <div className="dawn-sky" aria-hidden="true" />
-        <div className="dawn-grid">
-          <div className="dawn-text" aria-live={home ? "polite" : undefined}>
-            {(slide || label) && (
-              <div className="edition-label" key={headline + "tag"}>
-                <i aria-hidden="true" />
-                {slide?.tag || label}
-              </div>
-            )}
-            <Head
-              className="dawn-headline"
-              key={headline}
-              aria-label={headline}
-            >
-              {lines.map((line, j) => (
-                <span aria-hidden="true" key={line}>
-                  {Array.from(line, (ch, i) => (
+      {!compact && (
+        <Orbital wide={home} angle={angle} digital={scene === "digital"} />
+      )}
+      <div className="cine-frame">
+        <div
+          className="cine-copy"
+          aria-live={home ? "polite" : undefined}
+          key={headline}
+        >
+          {(slide || label) && (
+            <div className="cine-label">{slide?.tag || label}</div>
+          )}
+          <Head className="cine-title" aria-label={headline}>
+            {headline.split(" ").map((word, j) => (
+              <span key={j} aria-hidden="true">
+                {j > 0 ? " " : ""}
+                <span className="cine-word">
+                  {Array.from(word, (ch) => (
                     <span
-                      key={i}
-                      className={ch === " " ? "word-gap" : undefined}
-                      style={{ animationDelay: i * 22 + j * 190 + "ms" }}
+                      key={letter}
+                      style={{
+                        animationDelay: Math.min(650, 18 * letter++) + "ms",
+                      }}
                     >
-                      {ch === " " ? "\u00a0" : ch}
+                      {ch}
                     </span>
                   ))}
                 </span>
-              ))}
-            </Head>
-            {(slide || summary) && (
-              <p key={headline + "desc"} className="edition-copy">
-                {slide?.body || summary}
-              </p>
-            )}
+              </span>
+            ))}
+          </Head>
+          {(slide || summary) && (
+            <p className="cine-description">{slide?.body || summary}</p>
+          )}
+          {path === "/scout" ? (
+            <form
+              className="sc-launch"
+              role="search"
+              action={SNUZEIIII_SEARCH_URL + "search"}
+              method="get"
+              target="_top"
+            >
+              <img src="/scout/mark.svg" alt="" width="25" height="25" />
+              <input
+                name="q"
+                type="search"
+                maxLength={400}
+                required
+                aria-label="Search with Scout"
+                placeholder="Search the web"
+              />
+              <button type="submit" aria-label="Search">
+                <ArrowRight size={20} />
+              </button>
+            </form>
+          ) : (
             <Link
               href={
                 page.target.endsWith("-form") ? "#route-content" : page.target
@@ -464,7 +312,7 @@ function Scene({
                       : "smooth",
                 });
               }}
-              className="dawn-button"
+              className="cine-button"
               onPointerMove={(e) => {
                 if (e.pointerType !== "mouse") return;
                 const r = e.currentTarget.getBoundingClientRect();
@@ -485,10 +333,11 @@ function Scene({
               {page.cta}{" "}
               {local ? <ArrowDown size={19} /> : <ArrowUpRight size={19} />}
             </Link>
-          </div>
+          )}
+        </div>
+        <div className="cine-bottom">
           {controls}
-          <nav className="plate-deck" aria-label="Quick actions">
-            {!plain && <canvas ref={canvas} aria-hidden="true" />}
+          <nav className="cine-links" aria-label="Quick actions">
             {page.links.map((item) => (
               <Action key={item[0]} item={item} />
             ))}

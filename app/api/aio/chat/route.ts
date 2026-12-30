@@ -291,7 +291,7 @@ export async function POST(request: Request) {
 
   const activeMode=previewMode||(farewell?'aio-one':normalizeAioModelId(parsed.data.preferences?.model,launched));
   const fileFormat=activeMode==='aio-3'?requestedFileFormat(latestUserMessage,parsed.data.preferences?.fileFormat):undefined;
-  const channel=pathname==="/snuzeiiii" || pathname.startsWith("/snuzeiiii/") ? "snuzeiiii" as const : "aio" as const;
+  const channel=pathname==="/scout" || pathname.startsWith("/scout/") || pathname==="/snuzeiiii" || pathname.startsWith("/snuzeiiii/") ? "snuzeiiii" as const : "aio" as const;
   const attempts:AioAttempt[]=[];
   const allowContent=!adminPreview && !farewell && parsed.data.preferences?.shareDiagnostics===true && parsed.data.preferences?.saveHistory!==false;
   const diagnostic=(response:string)=>({channel,requestedModel:adminPreview?previewMode+"-preview":parsed.data.preferences?.model || "default",attempts,...(allowContent?{question:latestUserMessage,response}:{})});

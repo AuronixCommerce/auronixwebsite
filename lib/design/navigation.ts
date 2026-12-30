@@ -26,7 +26,7 @@ export const NAV_GROUPS = [
     title: "Resources",
     note: "Answers, guidance, and company policies.",
     paths: [
-      "/snuzeiiii",
+      "/scout",
       "/guides",
       "/supplier/track",
       "/partnership-call",
