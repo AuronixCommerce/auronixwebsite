@@ -172,7 +172,7 @@ const cards = {
     "Send a business inquiry",
     MessagesSquare,
   ],
-  help: ["/help", "Troubleshooting", "Find step-by-step solutions", LifeBuoy],
+  help: ["/help", "Help center", "Find step-by-step solutions", LifeBuoy],
   faq: [
     "/faq",
     "Common questions",
