@@ -1,0 +1,46 @@
+.insight-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 0;
+  border-top: 1px solid var(--dc-line);
+}
+.insight-row:last-child { margin-bottom: 14px; }
+.dc-extras details p button { min-height: 44px; color: var(--dc-blue); text-decoration: underline; }
+a.insight-pdf, .site-footer .dc-directory nav a.insight-pdf {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--dc-blue);
+  border: 1px solid var(--dc-line);
+  background: var(--dc-paper);
+  border-radius: 99px;
+  white-space: nowrap;
+  transition: border-color .18s ease, transform .18s ease;
+}
+a.insight-pdf.compact, .site-footer .dc-directory nav a.insight-pdf.compact {
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 12px;
+}
+a.insight-pdf:is(:hover,:focus-visible), .site-footer .dc-directory nav a.insight-pdf:is(:hover,:focus-visible) {
+  border-color: currentColor;
+}
+a.insight-pdf:active { transform: scale(.97); }
+.insight-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; justify-content: space-between; margin-top: 24px; }
+.insight-byline > div { min-width: 0; overflow-wrap: anywhere; }
+.insight-action-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
+.insight-action-row > a { display:inline-flex; min-height:44px; align-items:center; }
+body main #route-content .insight-search input[type="search"] {
+  padding-inline: 48px 18px !important;
+}
+@media (max-width: 374px) {
+  .insight-action-row > a { width: 100%; justify-content: center; }
+}

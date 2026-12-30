@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/dev.cjs",
-    "build": "node scripts/check-production-storage.mjs && next build && node scripts/publish-insights.mjs",
+    "build": "node scripts/check-production-storage.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",

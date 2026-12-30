@@ -15,7 +15,7 @@ import {
 import {
   PublicSiteChrome,
 } from '@/components/site/public-site-chrome';
-import { ThemeToggle } from '@/components/site/theme-toggle';
+import { DesktopPointer } from './desktop-pointer';
 
 export function PublicRuntime({
   children,
@@ -56,6 +56,7 @@ export function PublicRuntime({
     return (
       <>
         {children}
+        <DesktopPointer />
         {pathname === '/aio/chat' && <WebsiteFeedback />}
       </>
     );
@@ -63,6 +64,7 @@ export function PublicRuntime({
 
   return (
     <>
+      <DesktopPointer />
       <PublicSiteChrome>
         {children}
       </PublicSiteChrome>

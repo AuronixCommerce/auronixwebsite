@@ -1,0 +1,23 @@
+{
+  "/insights/what-buyers-need-in-a-wholesale-catalog.svg": {"kind":"units","stat":"72","label":"mugs in the first order","caption":"6 cases × 12 mugs","values":[["6"],["12"]]},
+  "/insights/compare-quotes-with-different-case-sizes.svg": {"kind":"bars","stat":"$4.92","label":"per unit on quote B","caption":"Delivered unit cost","values":[["Quote A","5.50"],["Quote B","4.92"]]},
+  "/insights/when-to-reorder-a-fast-selling-product.svg": {"kind":"segments","stat":"96","label":"units at the reorder point","caption":"Example stock requirement","values":[["Lead time","80"],["Buffer","16"]]},
+  "/insights/what-a-two-pack-should-show-on-a-product-page.svg": {"kind":"units","stat":"2","label":"bottles in one purchase","caption":"1 order × 2 bottles","values":[["1"],["2"]]},
+  "/insights/plan-a-first-sample-order.svg": {"kind":"units","stat":"6","label":"samples across three finishes","caption":"3 finishes × 2 samples","values":[["3"],["2"]]},
+  "/insights/choose-fulfillment-for-each-product.svg": {"kind":"bars","stat":"$0.60","label":"difference per order","caption":"Illustrative handling and shipping","values":[["Route A","6.80"],["Route B","7.40"]]},
+  "/insights/read-sell-through-without-missing-stockouts.svg": {"kind":"bars","stat":"4 per day","label":"sales while blue was available","caption":"Units sold per available day","values":[["Blue","4"],["Sand","2"]]},
+  "/insights/what-a-minimum-order-really-costs.svg": {"kind":"bars","stat":"$540","label":"extra opening commitment","caption":"Order value before freight","values":[["120 units","960"],["200 units","1500"]]},
+  "/insights/turn-return-notes-into-a-product-page-fix.svg": {"kind":"segments","stat":"12","label":"returns reviewed","caption":"Illustrative return reasons","values":[["Interior fit","7"],["Wrong size","3"],["Unknown","2"]]},
+  "/insights/check-a-delivery-of-mixed-cartons.svg": {"kind":"segments","stat":"144","label":"units received","caption":"Actual color mix","values":[["Black","60"],["White","48"],["Blue","36"]]},
+  "/insights/map-supplier-codes-to-store-skus.svg": {"kind":"units","stat":"6","label":"distinct retail variants","caption":"3 colors × 2 sizes","values":[["3"],["2"]]},
+  "/insights/calculate-cost-per-sellable-unit.svg": {"kind":"segments","stat":"200","label":"lamps inspected","caption":"Condition at receiving","values":[["Ready","192"],["Damaged","8"]]},
+  "/insights/a-clear-handoff-for-a-packaging-change.svg": {"kind":"bars","stat":"25%","label":"fewer units per carton","caption":"Retail units in one case","values":[["Old pack","24"],["New pack","18"]]},
+  "/insights/count-stock-while-orders-keep-moving.svg": {"kind":"steps","stat":"53","label":"units expected at the second count","caption":"Stock movement","values":[["Opening","50"],["Picked","-4"],["Received","+7"],["Closing","53"]]},
+  "/insights/photograph-a-product-for-size-and-fit.svg": {"kind":"bars","stat":"3 cm","label":"space lost to the frame","caption":"Illustrative width in centimeters","values":[["Outside","30"],["Opening","27"]]},
+  "/insights/write-a-useful-shipping-delay-update.svg": {"kind":"steps","stat":"24 hours","label":"between promised updates","caption":"Example follow-up schedule","values":[["Review","Mon"],["Update","Tue"],["Check","Wed"]]},
+  "/insights/introduce-a-product-line-to-a-retail-buyer.svg": {"kind":"units","stat":"24","label":"units in a proposed trial","caption":"3 styles × 8 units","values":[["3"],["8"]]},
+  "/insights/how-many-bundles-can-you-actually-sell.svg": {"kind":"bars","stat":"16","label":"complete kits available","caption":"Kits supported by each component","values":[["Tins","24"],["Cloths","16"],["Brushes","21"]]},
+  "/insights/read-a-freight-quote-before-approving-it.svg": {"kind":"segments","stat":"$365","label":"illustrative delivery total","caption":"How the quote adds up","values":[["Transport","280"],["Liftgate","55"],["Appointment","30"]]},
+  "/insights/measure-a-promotion-after-discounts.svg": {"kind":"bars","stat":"120","label":"orders needed to break even with last week","caption":"Contribution by week","values":[["Regular","480"],["Promotion","440"]]},
+  "/insights/work-backward-from-a-shipping-cutoff.svg": {"kind":"steps","stat":"2:40 p.m.","label":"example release deadline","caption":"Working toward a 4 p.m. pickup","values":[["Release","2:40"],["Packed","3:25"],["Staged","3:45"],["Pickup","4:00"]]}
+}

@@ -33,6 +33,7 @@ import './voyage.css';
 import './actions.css';
 import './editorial.css';
 import './cinematic.css';
+import './insight-links.css';
 import { MotionRuntime } from '@/components/site/motion-runtime';
 import { SpatialWorld } from '@/components/site/spatial-world';
 

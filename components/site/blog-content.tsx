@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { InsightDownload } from './insight-download';
 import Link from 'next/link';
 import { FileText, Search } from 'lucide-react';
 import type { BlogPost } from '@/lib/types';
@@ -34,7 +35,7 @@ export function BlogContent({ posts }: { posts: BlogPost[] }) {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="relative mb-10">
+      <div className="relative mb-10 insight-search">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted pointer-events-none" />
 
         <input
@@ -121,17 +122,20 @@ export function BlogContent({ posts }: { posts: BlogPost[] }) {
                   </p>
                 )}
 
-                <div className="mt-auto pt-4 border-t border-border flex items-center justify-between gap-3">
-                  <span className="text-xs text-foreground-muted truncate">
+                <div className="mt-auto pt-4 border-t border-border">
+                  <span className="text-xs text-foreground-muted mb-2 block">
                     {post.author || 'Auronix Commerce LLC'}
                   </span>
 
-                  <Link
-                    prefetch={false} href={`/blog/${post.slug}`}
-                    className="shrink-0 text-xs font-medium text-foreground hover:text-accent transition-colors"
-                  >
-                    Read article →
-                  </Link>
+                  <div className="insight-action-row">
+                    <Link
+                      prefetch={false} href={`/blog/${post.slug}`}
+                      className="text-sm font-medium text-foreground hover:text-accent transition-colors"
+                    >
+                      Read article →
+                    </Link>
+                    <InsightDownload slug={post.slug} title={post.title} />
+                  </div>
                 </div>
               </div>
             </article>

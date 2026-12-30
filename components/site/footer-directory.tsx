@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { InsightDownload } from "./insight-download";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { TROUBLESHOOTING_ARTICLES } from "@/lib/help-content";
 
@@ -131,63 +132,70 @@ function DirectoryLinks({
   );
 }
 
-// Use the existing public sitemap to list published posts only. Read it on
-// demand so the directory does not start a database request on every page.
+// Fetch the public title index from the same source as /blog. Sitemap
+// regeneration and browser XML caches must never decide which posts exist.
+type Insight = { slug: string; title: string };
 function PublishedInsights() {
-  const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [entries, setEntries] = useState<Insight[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
   async function load() {
+    pending.current?.abort();
+    const request = new AbortController();
+    pending.current = request;
     setFailed(false);
+    const timer = setTimeout(() => request.abort(), 14000);
     try {
-      const response = await fetch("/sitemap.xml");
+      const response = await fetch("/api/public/insights", {
+        cache: "no-store",
+        signal: request.signal,
+      });
       if (!response.ok) throw new Error();
-      const xml = new DOMParser().parseFromString(
-        await response.text(),
-        "application/xml",
-      );
-      if (xml.documentElement.localName !== "urlset") throw new Error();
-      const posts = new Map<string, string>();
-      for (const loc of Array.from(xml.getElementsByTagName("loc"))) {
-        try {
-          const { pathname } = new URL(loc.textContent || "");
-          if (!/^\/blog\/[^/]+\/?$/.test(pathname)) continue;
-          const label = decodeURIComponent(pathname.split("/")[2]).replace(
-            /[-_]+/g,
-            " ",
-          );
-          posts.set(pathname, label.charAt(0).toUpperCase() + label.slice(1));
-        } catch {
-          continue;
-        }
-      }
-      setEntries(Array.from(posts.entries()));
+      const rows: Insight[] = await response.json();
+      if (!Array.isArray(rows) || rows.some((row) =>
+        !row || typeof row.title !== "string" || !/^[a-z0-9_-]+$/i.test(row.slug)
+      )) throw new Error();
+      if (pending.current === request) setEntries(rows);
     } catch {
-      setFailed(true);
+      if (pending.current === request) setFailed(true);
+    } finally {
+      clearTimeout(timer);
     }
   }
+
   return (
-    <details
-      onToggle={(event) => {
-        if (event.currentTarget.open && !entries) void load();
-      }}
-    >
+    <details onToggle={(event) => {
+      if (event.currentTarget.open) void load();
+      else {
+        pending.current?.abort();
+        pending.current = null;
+        setEntries(null);
+        setFailed(false);
+      }
+    }}>
       <summary>
-        Published insights <ChevronDown size={17} />
+        Published insights <ChevronDown size={17} aria-hidden="true" />
       </summary>
       {entries?.length ? (
-        <DirectoryLinks title="Published insights" entries={entries} />
+        <nav aria-label="Published insights">
+          {entries.map(({ slug, title }) => (
+            <div key={slug} className="insight-row">
+              <Link href={`/blog/${slug}`} prefetch={false} data-feedback-label={title}>
+                {title}
+              </Link>
+              <InsightDownload slug={slug} title={title} compact />
+            </div>
+          ))}
+        </nav>
       ) : (
         <p role="status">
-          {failed
-            ? "Article links are unavailable. "
-            : entries
-              ? "No published articles yet. "
-              : "Loading articles… "}
-          <Link href="/blog" prefetch={false}>
-            Browse insights
-          </Link>
+          {failed ? "Article links are unavailable. " : entries ? "No articles published yet. " : "Loading articles… "}
+          {(failed || entries) && <button onClick={load} type="button">Retry</button>}
         </p>
       )}
+      <p><Link href="/blog" prefetch={false}>Browse insights</Link></p>
     </details>
   );
 }

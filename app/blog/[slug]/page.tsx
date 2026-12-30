@@ -1,3 +1,4 @@
+import { InsightDownload } from '@/components/site/insight-download';
 import { RouteArtwork } from '@/components/site/route-artwork';
 import { SiteLayout } from '@/components/site/site-layout';
 import { Section } from '@/components/site/section';
@@ -37,16 +38,19 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               </h1>
               {!post.image && <RouteArtwork />}
               <p className="mt-5 text-lg text-foreground-muted leading-relaxed">{post.summary}</p>
-              <div className="mt-6 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <span className="text-sm font-semibold text-primary">{post.author?.[0] || 'A'}</span>
-                </div>
-                <div>
-                  <div className="text-sm font-medium">{post.author}</div>
-                  <div className="text-xs text-foreground-muted">
-                    {Math.ceil(post.content.trim().split(/\s+/).length / 220) || 1} min read
+              <div className="insight-byline">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <span className="text-sm font-semibold text-primary">{post.author?.[0] || 'A'}</span>
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium">{post.author}</div>
+                    <div className="text-xs text-foreground-muted">
+                      {Math.ceil(post.content.trim().split(/\s+/).length / 220) || 1} min read
+                    </div>
                   </div>
                 </div>
+                <InsightDownload slug={post.slug} title={post.title} />
               </div>
             </Reveal>
           </div>
