@@ -25,7 +25,7 @@ export async function executeCompletion(
 ) {
   const started = Date.now();
   let selectedModel = "unknown";
-  let actualModel="", success=false, errorCode="";
+  let actualProvider="groq", actualModel="", success=false, errorCode="";
   const attempts:AioAttempt[]=[];
   const diagnosticId=randomBytes(20).toString("hex");
   let hadReservation = false;
@@ -78,7 +78,9 @@ export async function executeCompletion(
     hadReservation = true;
     let answer;
     try {
-      answer = await complete(input, model, attempt=>attempts.push(attempt));
+      answer = await complete(input, model, attempt=>attempts.push(attempt),request.signal);
+      actualProvider=answer.provider;
+      actualModel=answer.model;
     } catch {
       throw new DeveloperError(
         "The model provider could not complete this request. The credit hold will be released.",
@@ -168,6 +170,6 @@ export async function executeCompletion(
     } catch {}
     return fail(e);
   } finally {
-    await writeAioLog({requestId:diagnosticId,intent:"developer-completion",sourceIds:[],channel:"developer",requestedModel:selectedModel,model:actualModel,provider:"groq",attempts,latencyMs:Date.now()-started,success,errorCode:errorCode||undefined,authenticated:true,createdAt:Date.now()});
+    await writeAioLog({requestId:diagnosticId,intent:"developer-completion",sourceIds:[],channel:"developer",requestedModel:selectedModel,model:actualModel,provider:actualProvider,usedFallback:actualProvider==="cloudflare",attempts,latencyMs:Date.now()-started,success,errorCode:errorCode||undefined,authenticated:true,createdAt:Date.now()});
   }
 }

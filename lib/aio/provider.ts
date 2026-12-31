@@ -1,3 +1,4 @@
+import {CF_MODEL,cloudflareChat,cloudflareReady,canFailOver} from "./cloudflare";
 import { withGroqGatewayRecovery } from "@/lib/groq-gateway-recovery";
 import {createHash} from "node:crypto";
 import type { AioProviderInfo, AioProviderRequest } from "@/lib/aio/types";
@@ -238,6 +239,11 @@ class GroqAioProvider implements AIProvider {
   }
   private failed(model:string,error:unknown){
     const normalized=normalizeProviderError(error);
+    if(cloudflareReady() && !canFailOver(error)){
+      if(normalized.code==="context_too_long"||normalized.code==="request_too_large")return normalized;
+      return new AioProviderError("AIO cannot complete this request.","unknown");
+    }
+    if(canFailOver(error)&&normalized.code==="unknown")return new AioProviderError("AIO temporarily unavailable.","unavailable");
     if(normalized.code==='rate_limited'){
       if(modelCooldowns.size>128)modelCooldowns.forEach((until,key)=>{if(until<=Date.now())modelCooldowns.delete(key);});
       if(modelCooldowns.size<256)modelCooldowns.set(this.quotaScope+':'+model,Date.now()+(normalized.retryAfterMs ?? retryDelay(error)*1000));
@@ -284,6 +290,8 @@ class GroqAioProvider implements AIProvider {
           attempt=>request.onAttempt?.({...attempt,model}),
         ));
         if ("choices" in completion) {
+          const choice=completion.choices?.[0];
+          if(String(choice?.finish_reason)==="content_filter" || (choice?.message && "refusal" in choice.message && choice.message.refusal))throw Error("Content filter");
           const text = completion.choices?.[0]?.message?.content?.trim() || "";
           if (text) {
             return {
@@ -341,6 +349,9 @@ class GroqAioProvider implements AIProvider {
         for await (const chunk of timedChunks(stream, budget)) {
           const token = chunk.choices?.[0]?.delta?.content || "";
           const finishReason = chunk.choices?.[0]?.finish_reason;
+          const delta=chunk.choices?.[0]?.delta;
+          if(String(finishReason)==="content_filter" || (delta && "refusal" in delta && delta.refusal))throw Error("Content filter");
+          if(!emitted && !token.trim())continue;
           if (!token && !finishReason) continue;
           if (token) emitted = true;
           yield {
@@ -386,10 +397,83 @@ export function createAioProvider(overrides?: {
     );
   }
 
-  return new GroqAioProvider(config);
+  if (!cloudflareReady()) return new GroqAioProvider(config);
+  return new FailoverProvider(new GroqAioProvider({...config,fallbackModel:undefined}));
 }
 
 export function isAioConfigured() {
   const config = getAioProviderConfig();
   return config.provider === "groq" && Boolean(config.apiKey);
+}
+
+// Reserve time for Cloudflare only until the first visible Groq token.
+// Keep the caller's original deadline and abort signal throughout.
+function primaryWindow(request:AioProviderRequest,budget:ReturnType<typeof providerBudget>){
+ const controller=new AbortController();
+ const cancel=()=>controller.abort(budget.signal.reason);
+ const remaining=budget.remaining();
+ budget.signal.addEventListener("abort",cancel,{once:true});
+ const timer=setTimeout(()=>controller.abort(new AioProviderError("Primary timed out.","timeout")),Math.min(12000,remaining*0.6));
+ return {request:{...request,signal:controller.signal,fallbackModel:undefined},
+  started(){clearTimeout(timer);},
+  dispose(){clearTimeout(timer);budget.signal.removeEventListener("abort",cancel);controller.abort();}};
+}
+const fallbackInfo={provider:"cloudflare",model:CF_MODEL,fallbackModel:CF_MODEL,usedFallback:true};
+function fallbackInput(request:AioProviderRequest){
+ return {...request,maxTokens:Math.min(4000,Math.max(120,request.maxTokens)),temperature:Math.min(1,Math.max(0,request.temperature??0.2))};
+}
+class FailoverProvider implements AIProvider{
+ readonly name="groq";
+ readonly supportsTools=false;
+ readonly supportsVision=false;
+ constructor(private primary:AIProvider){}
+ async generate(request:AioProviderRequest){
+  const budget=providerBudget(request);
+  try{
+   const window=primaryWindow(request,budget);
+   try{return await this.primary.generate(window.request);}
+   catch(error){budget.check();if(!canFailOver(error))throw error;}
+   finally{window.dispose();}
+   try{
+    const response=await budget.run(cloudflareChat(fallbackInput(request),false,budget.signal));
+    const text=response.choices?.[0]?.message?.content?.trim();
+    if(!text)throw Error("Empty response");
+    return {text,info:fallbackInfo};
+   }catch(error){budget.check();throw normalizeProviderError(error);}
+  }finally{budget.dispose();}
+ }
+ async *stream(request:AioProviderRequest){
+  const budget=providerBudget(request);
+  try{
+   const window=primaryWindow(request,budget);
+   let emitted=false;
+   try{
+    for await(const part of this.primary.stream(window.request)){
+     window.started();emitted=true;yield part;
+    }
+    return;
+   }catch(error){budget.check();if(emitted||!canFailOver(error))throw error;}
+   finally{window.dispose();}
+   try{
+    const stream=await budget.run(cloudflareChat(fallbackInput(request),true,budget.signal));
+    let finished=false;
+    for await(const chunk of timedChunks(stream,budget)){
+     const choice=chunk.choices?.[0];
+     const token=choice?.delta?.content||"";
+     const finishReason=choice?.finish_reason;
+     if(finishReason)finished=true;
+     if(!emitted&&!token.trim())continue;
+     if(!token&&!finishReason)continue;
+     emitted=true;
+     yield {token,finishReason,info:fallbackInfo};
+    }
+    if(!emitted)throw Error("Empty stream");
+    if(!finished)throw Error("Interrupted stream");
+   }catch(error){
+    budget.check();
+    if(emitted)throw new AioProviderError("Reply interrupted. Please retry.","stream_interrupted");
+    throw normalizeProviderError(error);
+   }
+  }finally{budget.dispose();}
+ }
 }
