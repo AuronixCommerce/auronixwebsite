@@ -188,7 +188,7 @@ function IntelligencePanel({ profile, pathname, featured }: { profile: PageProfi
           {[12,20,28,16,24,12,18].map((height,i)=><i key={i} style={{height,animationDelay:i*90+'ms'}}/>)}
         </span>Auronix Intelligence</span>
         <h2>{featured?'Ask AIO.':profile.headline}</h2>
-        {featured && <p>Explore Auronix, prepare a supplier checklist or get help with a marketplace question.</p>}
+        {featured && <p>Our AI assistant, developed by Auronix Commerce LLC. Explore Auronix, prepare a supplier checklist or get help with a marketplace question.</p>}
       </div>
       <div className="ai-site-shell v-query">
         <form className="ai-site-input" onSubmit={event => { event.preventDefault(); void ask(input); }}>

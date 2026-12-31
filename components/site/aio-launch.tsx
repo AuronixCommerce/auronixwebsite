@@ -92,13 +92,13 @@ export function AioLaunchExperience({kind}:{kind:'farewell'|'welcome'}){
       <div className="aio-launch-eyebrow"><span className="aio-launch-live-dot"/>{farewell?(launched?'THE CHAPTER IS CLOSED':'THE FINAL CHAPTER'):(launched?'THE NEXT CHAPTER BEGINS':'COUNTDOWN TO THE NEXT CHAPTER')}</div>
       <h1>{farewell?<>Goodbye,<br/><em>AIO One.</em></>:<>Hello,<br/><em>AIO 3.</em></>}</h1>
       <p className="aio-launch-subline">{farewell?'Some endings are the beginning of something more.':'Intelligence, with a little more thought.'}</p>
-      <p className="aio-launch-lead">{farewell?'To every person who brought a question, a little curiosity, or an idea to AIO One: thank you. This chapter is ending, but yours is still being written.':'A new expression of Auronix Intelligence. Designed for more considered answers, thoughtful reasoning, and a focus on what matters.'}</p>
+      <p className="aio-launch-lead">{farewell?'To every person who brought a question, a little curiosity, or an idea to AIO One: thank you. This chapter is ending, but yours is still being written.':'A new expression of Auronix Intelligence, developed by Auronix Commerce LLC. Designed for more considered answers, thoughtful reasoning, and a focus on what matters.'}</p>
       <div className="aio-launch-ctas"><Link className="aio-launch-primary" onClick={()=>{if(!farewell&&!launched)window.dispatchEvent(new Event('aio3:open-access'));}} href={farewell?(launched?'/aio/3':'#last-questions'):launched?'#aio-three-chat':'#aio-three-early-access'}>{farewell?(launched?'Meet AIO 3':'Ask one last question'):launched?'Chat with AIO 3':'Access with password'} {launched?<ArrowRight size={18}/>:<ArrowDown size={18}/>}</Link><Link className="aio-launch-secondary" href={farewell?'/aio/3':'/aio/one/goodbye'}>{farewell?'Discover AIO 3':'Remember AIO One'} <ArrowUpRight size={16}/></Link></div>
      </div>
      <LaunchArtwork farewell={farewell}/>
     </div>
     <LaunchTimer farewell={farewell}/>
-    <div className="aio-launch-stage-footer"><span>DESIGNED BY AURONIX COMMERCE</span><span>{farewell?'01 — THE ORIGINAL':'03 — THE NEXT CHAPTER'}</span></div>
+    <div className="aio-launch-stage-footer"><span>DEVELOPED BY AURONIX COMMERCE LLC</span><span>{farewell?'01 — THE ORIGINAL':'03 — THE NEXT CHAPTER'}</span></div>
    </div>
   </section>
   {!farewell&&<AioThreeEarlyAccess launched={launched}/>}
@@ -115,7 +115,7 @@ export function AioLaunchExperience({kind}:{kind:'farewell'|'welcome'}){
    <div className="aio-launch-editorial-head"><span className="aio-launch-section-index">{farewell?'01 / THE LEGACY':'03 / THE EXPERIENCE'}</span><div><h2>{farewell?'What we carry forward.':'More room for better answers.'}</h2><p>{farewell?'A farewell to a product, not to the things you discovered with it.':'An evolution of the Auronix assistant experience, focused on clarity and useful reasoning.'}</p></div></div>
    <div className="aio-launch-feature-grid">{cards.map(({icon:Icon,title,text},i)=><article key={title}><div className="aio-feature-top"><Icon size={25} strokeWidth={1.5}/><span>0{i+1}</span></div><h3>{title}</h3><p>{text}</p></article>)}</div>
    <div className="aio-launch-transition"><div className="aio-transition-model"><AuronixMark/><span><small>CHAPTER 01</small><strong>AIO One</strong></span></div><div className="aio-transition-line"><span/><ArrowRight size={19}/><span/></div><div className="aio-transition-model next"><AuronixMark/><span><small>CHAPTER 03</small><strong>AIO 3</strong></span></div><Link href={farewell?'/aio/3':'/aio/one/goodbye'}>{farewell?'Meet the next chapter':'Visit the farewell'} <ArrowUpRight size={15}/></Link></div>
-   <p className="aio-launch-disclosure">{farewell?'Existing developer API contracts are not changed by the website chat transition.':'Designed by Auronix Commerce using third-party foundation models. Availability and response quality depend on provider capacity and configuration. Developer API availability is separate.'} <Link href="/aio/developers#technical-specs">Technical details</Link></p>
+   <p className="aio-launch-disclosure">{farewell?'Existing developer API contracts are not changed by the website chat transition.':'Developed by Auronix Commerce LLC using third-party foundation models. Availability and response quality depend on provider capacity and configuration. Developer API availability is separate.'} <Link href="/aio/developers#technical-specs">Technical details</Link></p>
   </section>}
  </div>;
 }

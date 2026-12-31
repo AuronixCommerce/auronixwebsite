@@ -16,7 +16,7 @@ import {
 export const metadata = buildSeo({
   title: "Introducing AIO 2",
   description:
-    "Meet AIO 2, the Auronix assistant experience with selectable modes, conversation context, and reply preferences.",
+    "Meet Auronix Intelligence (AIO), the AI assistant developed by Auronix Commerce LLC, with selectable modes, conversation context, and reply preferences.",
   path: "/aio",
 });
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export default function AioPage() {
           <br />A better next step.
         </h1>
         <p>
-          Meet Auronix Intelligence, our AI product family built for thoughtful answers, connected knowledge, and practical workflows. Explore our distinct AIO experiences, designed and developed by Auronix Commerce.
+          Meet Auronix Intelligence, our AI assistant developed by Auronix Commerce LLC. Explore our distinct AIO experiences for thoughtful answers, connected knowledge, and practical workflows.
         </p>
         <div>
           <Link href="/aio/chat" className="ax-btn">Open full-page chat <ArrowRight size={16}/></Link>
@@ -43,7 +43,7 @@ export default function AioPage() {
           </a>
         </div>
         <span className="aio-model-disclosure">
-          Designed and developed by Auronix Commerce. AIO combines Auronix knowledge, reasoning configurations, and integrations with third-party foundation models. <Link href="/aio/developers#technical-specs" className="underline">Technical details</Link>.
+          Developed by Auronix Commerce LLC. AIO combines Auronix knowledge, reasoning configurations, and integrations with third-party foundation models. <Link href="/aio/developers#technical-specs" className="underline">Technical details</Link>.
         </span>
       </section>
       <div className="ax-wrap"><SpatialStage kind="intelligence" className="spatial-aio-hero"/><AioNextPreview /></div>
@@ -61,7 +61,7 @@ export default function AioPage() {
               <span className="ax-kicker">{model.label}</span>
               <AuronixMark />
               <h3>{model.name}</h3>
-              <span className="text-xs font-medium text-foreground-muted">Auronix Intelligence · Developed by Auronix</span>
+              <span className="text-xs font-medium text-foreground-muted">Auronix Intelligence · Developed by Auronix Commerce LLC</span>
               <p>{model.description}</p>
               <AioTryButton model={model.id}>Try {model.name}</AioTryButton>
             </article>
