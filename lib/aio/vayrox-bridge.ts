@@ -1,11 +1,13 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-export type VayroxAioInput = {prompt:string;context:string;memory:string;experience?:'video-drafts'};
+export type VayroxAioInput = {prompt:string;context:string;memory:string;experience?:'video-drafts';webSearch?:boolean};
+export type VayroxSource={title:string;url:string};
+export type VayroxAnswer={text:string;sources?:VayroxSource[]};
 export type BridgeDeps = {
   secret?:string;
   enabled:()=>Promise<boolean>;
   reserve:()=>Promise<boolean>;
-  generate:(input:VayroxAioInput,signal:AbortSignal)=>Promise<string>;
+  generate:(input:VayroxAioInput,signal:AbortSignal)=>Promise<string|VayroxAnswer>;
 };
 export class VayroxBridgeError extends Error {
   status:number;retryAfter?:number;
@@ -19,10 +21,11 @@ export function trustedVayroxService(authorization:string|null,secret:string|und
 }
 export function parseVayroxInput(body:unknown):VayroxAioInput {
  if(!body||typeof body!=='object'||Array.isArray(body))throw new VayroxBridgeError(400,'Invalid request.');
- const {prompt,context='',memory='',experience}=body as Partial<VayroxAioInput>;
+ const {prompt,context='',memory='',experience,webSearch}=body as Partial<VayroxAioInput>;
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||typeof context!=='string'||context.length>300||typeof memory!=='string'||memory.length>12000)throw new VayroxBridgeError(400,'Invalid AI input.');
  if(experience!==undefined&&experience!=='video-drafts')throw new VayroxBridgeError(400,'Invalid experience.');
- return {prompt:prompt.trim(),context,memory,...(experience?{experience}:{})};
+ if(webSearch!==undefined&&typeof webSearch!=='boolean')throw new VayroxBridgeError(400,'Invalid search preference.');
+ return {prompt:prompt.trim(),context,memory,...(experience?{experience}:{}),...(webSearch===undefined?{}:{webSearch})};
 }
 // Keep prompts out of diagnostics and never accept client-provided system instructions.
 export async function handleVayroxBridge(req:Request,deps:BridgeDeps):Promise<Response>{
@@ -35,8 +38,8 @@ export async function handleVayroxBridge(req:Request,deps:BridgeDeps):Promise<Re
   const input=parseVayroxInput(body);
   if(!(await deps.enabled()))throw new VayroxBridgeError(503,'Auronix Intelligence is temporarily unavailable.');
   if(!(await deps.reserve()))throw new VayroxBridgeError(429,'VAYROX AI is busy. Please try again after the daily usage window resets.');
-  const answer=(await deps.generate(input,req.signal)).trim();if(!answer)throw new VayroxBridgeError(502,'Auronix Intelligence returned no answer.');
-  return json({text:answer,engine:'Auronix Intelligence'},200);
+  const generated=await deps.generate(input,req.signal);const answer=(typeof generated==='string'?generated:generated.text).trim();if(!answer)throw new VayroxBridgeError(502,'Auronix Intelligence returned no answer.');
+  const sources=typeof generated==='string'?[]:generated.sources||[];return json({text:answer,engine:'Auronix Intelligence',...(sources.length?{sources}:{})},200);
  }catch(error){
   if(error instanceof VayroxBridgeError)return json({error:error.message},error.status,error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});
   return json({error:'Auronix Intelligence is temporarily unavailable.'},503);
