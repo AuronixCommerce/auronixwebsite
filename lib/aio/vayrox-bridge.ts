@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-export type VayroxAioInput = {prompt:string;context:string;memory:string};
+export type VayroxAioInput = {prompt:string;context:string;memory:string;experience?:'video-drafts'};
 export type BridgeDeps = {
   secret?:string;
   enabled:()=>Promise<boolean>;
@@ -19,9 +19,10 @@ export function trustedVayroxService(authorization:string|null,secret:string|und
 }
 export function parseVayroxInput(body:unknown):VayroxAioInput {
  if(!body||typeof body!=='object'||Array.isArray(body))throw new VayroxBridgeError(400,'Invalid request.');
- const {prompt,context='',memory=''}=body as Partial<VayroxAioInput>;
+ const {prompt,context='',memory='',experience}=body as Partial<VayroxAioInput>;
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||typeof context!=='string'||context.length>300||typeof memory!=='string'||memory.length>12000)throw new VayroxBridgeError(400,'Invalid AI input.');
- return {prompt:prompt.trim(),context,memory};
+ if(experience!==undefined&&experience!=='video-drafts')throw new VayroxBridgeError(400,'Invalid experience.');
+ return {prompt:prompt.trim(),context,memory,...(experience?{experience}:{})};
 }
 // Keep prompts out of diagnostics and never accept client-provided system instructions.
 export async function handleVayroxBridge(req:Request,deps:BridgeDeps):Promise<Response>{
