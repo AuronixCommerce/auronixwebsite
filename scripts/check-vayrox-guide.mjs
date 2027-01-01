@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {VAYROX_GUIDE,VAYROX_LEGACY_PATHS,vayroxGuideFor} from '../lib/aio/vayrox-product-guide.ts';
+const paths=VAYROX_GUIDE.map(x=>x.path);assert.equal(new Set(paths).size,paths.length);
+assert.equal(VAYROX_GUIDE.length+VAYROX_LEGACY_PATHS.length,51);
+for(const path of ['/home','/explore','/compose/post','/compose/video','/messages/ai','/settings/profile','/settings/account','/settings/verification','/more','/legal/[document]'])assert.ok(paths.includes(path),path);
+assert.match(vayroxGuideFor('how to upload a reel video'),/35 seconds and 20 MB/);
+assert.match(vayroxGuideFor('how can i change my profile username'),/Display|display name/);
+assert.match(vayroxGuideFor('how to publish an AI post'),/Approve & publish/);
+assert.match(vayroxGuideFor('settings dark mode'),/Light\/Dark\/System/);
+assert.doesNotMatch(vayroxGuideFor('admin dashboard'),/Owner admin \(/);
+assert.match(vayroxGuideFor('admin dashboard',true),/Owner admin \(\/admin\)/);
+console.log('Product guide: route coverage, control tips, publisher gate, verified owner scope and known paths checked.');

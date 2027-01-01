@@ -1,0 +1,7 @@
+{
+  "tickets": {
+    ".read": false,
+    ".write": false,
+    ".indexOn": ["email", "sellerUid", "uid"]
+  }
+}

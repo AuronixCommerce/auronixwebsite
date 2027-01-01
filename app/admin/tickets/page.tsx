@@ -5,13 +5,13 @@ import { userFacingError } from "@/lib/user-facing-error";
 import { Spinner } from "@/components/design/primitives";
 
 import { useEffect, useMemo, useState } from "react";
-import { ref, onValue } from "firebase/database";
 
-import { db, auth } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { useAdminTickets } from "@/lib/admin/tickets-client";
 import { AdminLayout } from "@/components/admin/admin-layout";
 import { confirmAction, notifyAction } from "@/components/ui/confirm-action";
 
-import type { SupportTicket } from "@/lib/types";
+import type { TicketMessageView as TicketMessage } from "@/lib/support/ticket-access";
 
 import {
   Search,
@@ -27,29 +27,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-type TicketMessage = {
-  role: "customer" | "admin" | "ai";
-  content: string;
-  createdAt: number;
-  automated?: boolean;
-  createdBy?: string;
-  source?: string;
-  autoReplyAllowed?: boolean;
-  attachmentNames?: string[];
-};
-
-type TicketRecord = SupportTicket & {
-  id: string;
-  automatedResponse?: boolean;
-  lastResponse?: string;
-  respondedAt?: number;
-  messages?: Record<string, TicketMessage>;
-  handoff?: {summary:string;messages:Array<{role:string;content:string}>;consentedAt:number};
-};
-
 export default function AdminTicketsPage() {
-  const [tickets, setTickets] = useState<TicketRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {data:tickets,loading,error:loadError,refresh:refreshTickets}=useAdminTickets();
 
   const [search, setSearch] = useState("");
 
@@ -57,7 +36,8 @@ export default function AdminTicketsPage() {
     "all" | "open" | "in-progress" | "resolved" | "closed"
   >("all");
 
-  const notificationItem = useSearchParams().get("item");
+  const params=useSearchParams();
+  const notificationItem=params.get("item")||params.get("ticket");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   useEffect(() => { if(notificationItem) setSelectedId(notificationItem); }, [notificationItem]);
 
@@ -68,42 +48,6 @@ export default function AdminTicketsPage() {
   const [deleting, setDeleting] = useState(false);
 
   const [adminOnline, setAdminOnline] = useState(true);
-
-  useEffect(() => {
-    if (!db) {
-      setLoading(false);
-      return;
-    }
-
-    return onValue(
-      ref(db, "tickets"),
-      (snapshot) => {
-        const value = snapshot.val() || {};
-
-        const list: TicketRecord[] = Object.entries(value).map(
-          ([id, item]) => ({
-            id,
-            ...(item as SupportTicket),
-          }),
-        );
-
-        list.sort(
-          (a, b) =>
-            Number(b.updatedAt || b.createdAt || 0) -
-            Number(a.updatedAt || a.createdAt || 0),
-        );
-
-        setTickets(list);
-        setLoading(false);
-      },
-      (error) => {
-        console.error("Failed to load support tickets:", error);
-
-        setTickets([]);
-        setLoading(false);
-      },
-    );
-  }, []);
 
   useEffect(() => {
     if (!auth.currentUser) return;
@@ -265,6 +209,7 @@ export default function AdminTicketsPage() {
 
       setDraft("");
       notifyAction("Response sent successfully.");
+      await refreshTickets();
     } catch (error) {
       notifyAction(
         error instanceof Error
@@ -319,6 +264,7 @@ export default function AdminTicketsPage() {
         setSelectedId(null);
         setDraft("");
       }
+      await refreshTickets();
     } catch (error) {
       notifyAction(
         error instanceof Error
@@ -359,6 +305,7 @@ export default function AdminTicketsPage() {
           ? "Automated support response sent."
           : "Automatic support was not used.",
       );
+      await refreshTickets();
     } catch (error) {
       notifyAction(
         error instanceof Error
@@ -434,6 +381,8 @@ export default function AdminTicketsPage() {
               <div className="p-12 flex justify-center">
                 <Spinner className="w-6 h-6" />
               </div>
+            ) : loadError ? (
+              <div role="alert" className="p-6 space-y-3 text-sm"><p>{loadError}</p><button onClick={()=>void refreshTickets()} className="rounded-xl border px-3 py-2">Retry</button></div>
             ) : filtered.length === 0 ? (
               <div className="p-12 text-center text-sm text-foreground-muted">
                 No tickets found.

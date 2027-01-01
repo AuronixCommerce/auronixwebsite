@@ -1,6 +1,7 @@
 'use client';
 import { onAuthStateChanged } from 'firebase/auth';
 import { OperationsOverview } from '@/components/admin/operations-overview';
+import { useAdminTicketCount } from '@/lib/admin/tickets-client';
 import { userFacingError } from '@/lib/user-facing-error';
 import { Spinner } from '@/components/design/primitives';
 
@@ -67,6 +68,7 @@ const INITIAL_COUNTS: Counts = {
 };
 
 export default function AdminDashboardPage() {
+  const {data:ticketCount,error:ticketError,refresh:refreshTicketCount}=useAdminTicketCount();
   const [
     counts,
     setCounts,
@@ -172,24 +174,6 @@ export default function AdminDashboardPage() {
       ) => ({
         ...current,
         contacts:
-          value &&
-          typeof value ===
-            'object'
-            ? Object.keys(
-                value as object
-              ).length
-            : 0,
-      })
-    );
-
-    subscribeToCount(
-      'tickets',
-      (
-        current,
-        value
-      ) => ({
-        ...current,
-        tickets:
           value &&
           typeof value ===
             'object'
@@ -515,5 +499,5 @@ export default function AdminDashboardPage() {
       }
     };
 
-  return <AdminLayout><div className="p-4"><Link href="/admin/aio/model/usage" className="inline-flex items-center gap-2 rounded-xl border px-4 py-3 font-medium"><Activity size={18}/> AIO model usage <ArrowRight size={16}/></Link> <Link href="/admin/snuzeiiii/model/usage" className="inline-flex items-center gap-2 rounded-xl border px-4 py-3 font-medium"><Globe size={18}/> Scout model usage <ArrowRight size={16}/></Link></div><OperationsOverview counts={counts} loading={loading} availability={availabilityLoaded ? availability : null} updatingAvailability={updatingAvailability} onToggleAvailability={toggleAvailability} /></AdminLayout>;
+  return <AdminLayout><div className="p-4"><Link href="/admin/aio/model/usage" className="inline-flex items-center gap-2 rounded-xl border px-4 py-3 font-medium"><Activity size={18}/> AIO model usage <ArrowRight size={16}/></Link> <Link href="/admin/snuzeiiii/model/usage" className="inline-flex items-center gap-2 rounded-xl border px-4 py-3 font-medium"><Globe size={18}/> Scout model usage <ArrowRight size={16}/></Link></div><>{ticketError&&<div role="alert" className="p-4 text-sm">Support ticket count unavailable. <button onClick={()=>void refreshTicketCount()} className="underline">Retry</button></div>}</><OperationsOverview counts={{...counts,tickets:ticketCount}} loading={loading} availability={availabilityLoaded ? availability : null} updatingAvailability={updatingAvailability} onToggleAvailability={toggleAvailability} /></AdminLayout>;
 }

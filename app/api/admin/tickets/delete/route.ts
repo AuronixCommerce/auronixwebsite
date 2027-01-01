@@ -1,3 +1,4 @@
+import { validTicketId } from '@/lib/support/ticket-access';
 import { userFacingError } from '@/lib/user-facing-error';
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const ticketId = String(body.ticketId || '').trim();
 
-    if (!ticketId) {
+    if (!validTicketId(ticketId)) {
       return NextResponse.json(
         { error: 'Ticket ID is required.' },
         { status: 400 }

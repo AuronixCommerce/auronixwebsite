@@ -3,6 +3,7 @@ import { userFacingError } from '@/lib/user-facing-error';
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { requireSeller } from '@/lib/server-auth';
+import { projectSellerTicket } from '@/lib/support/ticket-access';
 
 const clean = (value: unknown, max = 2000) => String(value || '').trim().slice(0, max);
 const errorResponse = (message: string, code: string, status: number) => NextResponse.json({ error: message, code }, { status });
@@ -30,8 +31,8 @@ export async function GET(request: Request) {
       application: applicationSnapshot?.exists() ? applicationSnapshot.val() : null,
       products: list(data.products),
       catalogs: list(data.catalogs),
-      tickets: list(ticketsSnapshot.val()).filter((ticket: any) => ticket.sellerUid === uid).sort((a: any, b: any) => Number(b.createdAt || 0) - Number(a.createdAt || 0)),
-    });
+      tickets:Object.entries(ticketsSnapshot.val()||{}).flatMap(([id,value])=>{const ticket=projectSellerTicket(id,value,uid);return ticket?[ticket]:[]}).sort((a,b)=>b.createdAt-a.createdAt),
+    },{headers:{'Cache-Control':'private, no-store','Vary':'Authorization'}});
   } catch (error) {
     console.error('Seller workspace load failed:', error instanceof Error ? userFacingError(error) : 'Unknown error');
     return errorResponse('Unable to load the seller workspace.', 'WORKSPACE_LOAD_FAILED', 401);

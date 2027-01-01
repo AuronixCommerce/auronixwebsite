@@ -1,5 +1,5 @@
 import { notify } from '@/lib/partner/server';
-import { validId } from '@/lib/partner/model';
+import { validTicketId } from '@/lib/support/ticket-access';
 import { userFacingError } from '@/lib/user-facing-error';
 import { NextResponse } from 'next/server';
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const response = text(body?.response);
     const aiGenerated = body?.aiGenerated === true;
 
-    if (!validId(ticketId) || !response || response.length>10000) {
+    if (!validTicketId(ticketId) || !response || response.length>10000) {
       return NextResponse.json({ error: 'Ticket ID and response are required.' }, { status: 400 });
     }
 

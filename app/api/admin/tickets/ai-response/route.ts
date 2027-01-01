@@ -1,3 +1,4 @@
+import { validTicketId } from '@/lib/support/ticket-access';
 import { userFacingError } from '@/lib/user-facing-error';
 import { NextResponse } from 'next/server';
 
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const ticketId = text(body.ticketId).trim();
 
-    if (!ticketId) {
+    if (!validTicketId(ticketId)) {
       return NextResponse.json(
         { error: 'Ticket ID is required.' },
         { status: 400 }
