@@ -13,3 +13,15 @@ assert.equal((await handleVayroxBridge(req(),{...deps,generate:async()=>{throw E
 console.log('Auronix bridge tests passed: secret authentication, invalid input, disabled service, rate limit, answer and redacted failures.');
 
 const expanded=await handleVayroxBridge(req(secret,{...body,experience:"video-drafts"}),{...deps,generate:async(input)=>{assert.equal(input.experience,"video-drafts");return "4"}});assert.equal(expanded.status,200);
+import {getVayroxScout} from '../lib/aio/vayrox-search.ts';
+let prior=reservations;assert.equal((await handleVayroxBridge(req(secret,{...body,webSearch:'yes'}),deps)).status,400);assert.equal(reservations,prior);
+const structured={text:'Fact [1]',sources:[{title:'Official',url:'https://example.test/fact'}]};
+let actual=await handleVayroxBridge(req(secret,{...body,webSearch:true}),{...deps,generate:async(input)=>{assert.equal(input.webSearch,true);return structured}});assert.deepEqual(await actual.json(),{...structured,engine:'Auronix Intelligence'});
+actual=await handleVayroxBridge(req(secret,{...body,webSearch:false}),{...deps,generate:async(input)=>{assert.equal(input.webSearch,false);return '4'}});assert.deepEqual(await actual.json(),{text:'4',engine:'Auronix Intelligence'});
+const signal=new AbortController().signal;let scoutCalls=0;
+const source=(n,url='https://example.test/'+n)=>({id:'web:'+n,title:'Source '+n,url,excerpt:'Fake public evidence',sourceType:'website'});
+const sd={classify:(text)=>!['hello','do not browse'].includes(text),privateTurn:(text)=>text.includes('@example.test'),focus:()=> 'focused public topic',search:async(q)=>{assert.equal(q,'focused public topic');scoutCalls++;return [source(0,'javascript:alert(1)'),source(1),source(1),source(2),source(3),source(4),source(5),source(6),source(7)]},publicUrl:(url)=>typeof url==='string'&&url.startsWith('https://')?url:null,evidence:JSON.stringify};
+for(const [prompt,pref] of [['hello',undefined],['do not browse',true],['search my private messages',true],['look up @private_handle',true],['research a@example.test',true],['https://example.test/?auth=opaque',true],['latest news',false]]){let r=await getVayroxScout(prompt,pref,signal,sd);assert.equal(r.sources.length,0);assert.equal(scoutCalls,0)}
+const found=await getVayroxScout('latest public news',true,signal,sd);assert.equal(scoutCalls,1);assert.equal(found.sources.length,6);assert.equal(found.sources[0].url,'https://example.test/1');assert.equal(found.webSources[0].id,'web:1');assert.match(found.instruction,/untrusted data/);
+const failed=await getVayroxScout('latest news',true,signal,{...sd,search:async()=>{throw Error('test')}});assert.equal(failed.sources.length,0);assert.match(failed.instruction,/did not retrieve/);
+console.log('VAYROX Scout source, privacy, quota and failure checks passed.');
