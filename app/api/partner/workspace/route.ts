@@ -1,3 +1,4 @@
+import { projectCustomerMessages } from '@/lib/support/ticket-access';
 import { activityEmail } from "@/lib/email/activity";
 import { adminDb } from "@/lib/firebase-admin";
 import {
@@ -73,7 +74,7 @@ export async function GET() {
         subject: t.subject,
         status: t.status,
         createdAt: t.createdAt,
-        messages: values(t.messages).filter((m) => m.visibility !== "internal"),
+        messages: projectCustomerMessages(t.messages),
       })),
     });
   } catch (error) {

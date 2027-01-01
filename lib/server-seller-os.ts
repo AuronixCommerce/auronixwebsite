@@ -1,5 +1,6 @@
 import { adminDb } from '@/lib/firebase-admin';
 import { requireSeller } from '@/lib/server-auth';
+import { projectSellerTicket } from '@/lib/support/ticket-access';
 
 export type SellerContext = {
   uid: string;
@@ -85,12 +86,10 @@ export async function sellerProducts(uid: string): Promise<SellerRecord[]> {
 
 export async function sellerTickets(uid: string): Promise<SellerRecord[]> {
   const snapshot = await adminDb.ref('tickets').get();
-  return listFromNode<Record<string, any>>(snapshot.val())
-    .filter(ticket => ticket.sellerUid === uid)
-    .map(ticket => ({
-      ...ticket,
-      messages: listFromNode<Record<string, any>>(ticket.messages).sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0)),
-    } as SellerRecord))
+  return Object.entries(snapshot.val() || {}).flatMap(([id,value])=>{
+    const ticket=projectSellerTicket(id,value,uid);
+    return ticket?[{...ticket,messages:listFromNode<Record<string, any>>(ticket.messages).sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0))} as SellerRecord]:[];
+  })
     .sort((a, b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0));
 }
 

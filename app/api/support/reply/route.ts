@@ -1,3 +1,4 @@
+import { projectCustomerMessages, validTicketId } from '@/lib/support/ticket-access';
 import { createHash } from "crypto";
 import { userFacingError } from "@/lib/user-facing-error";
 import { NextResponse } from "next/server";
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     });
     const id = String(body.ticketId || ""),
       message = String(body.message || "").trim();
-    if (!/^[\w-]{1,160}$/.test(id))
+    if (!validTicketId(id))
       return NextResponse.json(
         { error: "Review the ticket and message." },
         { status: 400 },
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
         createHash("sha256").update(token).digest("hex");
     if (!ticket || (!owned && !tokenValid))
       return NextResponse.json({ error: "Ticket not found." }, { status: 404 });
-    if (body.action === "read") return NextResponse.json({success:true,status:ticket.status,messages:Object.values(ticket.messages || {}).map((m: any)=>({role:m.role,content:m.content,createdAt:m.createdAt})).sort((a:any,b:any)=>Number(a.createdAt)-Number(b.createdAt))},{headers:{'Cache-Control':'private, no-store'}});
+    if (body.action === "read") return NextResponse.json({success:true,status:ticket.status,messages:projectCustomerMessages(ticket.messages).map(({role,content,createdAt})=>({role,content,createdAt}))},{headers:{'Cache-Control':'private, no-store'}});
     if (!message || message.length > 5000) return NextResponse.json({error:'Enter a message up to 5000 characters.'},{status:400});
     await ref
       .child("messages")

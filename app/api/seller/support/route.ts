@@ -1,3 +1,4 @@
+import { validTicketId } from '@/lib/support/ticket-access';
 import { scheduleOfflineSupport } from "@/lib/support/dispatch";
 export const maxDuration = 60;
 import { activityEmail } from "@/lib/email/activity";
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
     const id = cleanText(new URL(request.url).searchParams.get('id'), 160);
     const tickets = await sellerTickets(uid);
     if (id) {
+      if(!validTicketId(id))return NextResponse.json({error:'Invalid ticket ID.'},{status:400});
       const ticket = tickets.find(item => item.id === id);
       if (!ticket) return NextResponse.json({ error: 'Support ticket not found.' }, { status: 404 });
       return NextResponse.json({ ticket }, { headers: { 'Cache-Control': 'no-store' } });
@@ -70,7 +72,7 @@ export async function POST(request: Request) {
     }
 
     const id = cleanText(body.id, 160);
-    if (!id) return NextResponse.json({ error: 'Ticket ID is required.' }, { status: 400 });
+    if (!validTicketId(id)) return NextResponse.json({ error: 'A valid ticket ID is required.' }, { status: 400 });
     const owned = await ownedTicket(uid, id);
     if (!owned) return NextResponse.json({ error: 'Support ticket not found.' }, { status: 404 });
 
