@@ -13,7 +13,9 @@ assert.equal((await handleVayroxBridge(req(),{...deps,generate:async()=>{throw E
 console.log('Auronix bridge tests passed: secret authentication, invalid input, disabled service, rate limit, answer and redacted failures.');
 
 const expanded=await handleVayroxBridge(req(secret,{...body,experience:"video-drafts"}),{...deps,generate:async(input)=>{assert.equal(input.experience,"video-drafts");return "4"}});assert.equal(expanded.status,200);
-import {getVayroxScout} from '../lib/aio/vayrox-search.ts';
+import {getVayroxScout,focusScoutQuestion} from '../lib/aio/vayrox-search.ts';
+assert.equal(focusScoutQuestion('QA Scout test: Search Scout for NASA Artemis overview. Return a two-row Markdown table with official sources.'),'Search Scout for NASA Artemis overview');
+assert.equal(focusScoutQuestion('What is the latest news in Pakistan?'),'What is the latest news in Pakistan?');
 let prior=reservations;assert.equal((await handleVayroxBridge(req(secret,{...body,webSearch:'yes'}),deps)).status,400);assert.equal(reservations,prior);
 const structured={text:'Fact [1]',sources:[{title:'Official',url:'https://example.test/fact'}]};
 let actual=await handleVayroxBridge(req(secret,{...body,webSearch:true}),{...deps,generate:async(input)=>{assert.equal(input.webSearch,true);return structured}});assert.deepEqual(await actual.json(),{...structured,engine:'Auronix Intelligence'});
