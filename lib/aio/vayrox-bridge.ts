@@ -1,13 +1,13 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-export type VayroxAioInput = {prompt:string;context:string;memory:string;experience?:'video-drafts';webSearch?:boolean;stream?:boolean;newThread?:boolean};
+export type VayroxAioInput = {prompt:string;context:string;memory:string;experience?:'video-drafts';webSearch?:boolean;stream?:boolean;newThread?:boolean;ownerExempt?:boolean};
 export type VayroxProgress={stage:'searching'|'generating'}|{stage:'search_complete';count:number};
 export type VayroxSource={title:string;url:string};
 export type VayroxAnswer={text:string;sources?:VayroxSource[]};
 export type BridgeDeps = {
   secret?:string;
   enabled:()=>Promise<boolean>;
-  reserve:()=>Promise<boolean>;
+  reserve:(input:VayroxAioInput)=>Promise<boolean>;
   generate:(input:VayroxAioInput,signal:AbortSignal,progress?:(event:VayroxProgress)=>void)=>Promise<string|VayroxAnswer>;
 };
 export class VayroxBridgeError extends Error {
@@ -22,13 +22,14 @@ export function trustedVayroxService(authorization:string|null,secret:string|und
 }
 export function parseVayroxInput(body:unknown):VayroxAioInput {
  if(!body||typeof body!=='object'||Array.isArray(body))throw new VayroxBridgeError(400,'Invalid request.');
- const {prompt,context='',memory='',experience,webSearch,stream,newThread}=body as Partial<VayroxAioInput>;
+ const {prompt,context='',memory='',experience,webSearch,stream,newThread,ownerExempt}=body as Partial<VayroxAioInput>;
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||typeof context!=='string'||context.length>300||typeof memory!=='string'||memory.length>12000)throw new VayroxBridgeError(400,'Invalid AI input.');
  if(experience!==undefined&&experience!=='video-drafts')throw new VayroxBridgeError(400,'Invalid experience.');
  if(webSearch!==undefined&&typeof webSearch!=='boolean')throw new VayroxBridgeError(400,'Invalid search preference.');
  if(stream!==undefined&&typeof stream!=='boolean')throw new VayroxBridgeError(400,'Invalid streaming preference.');
  if(newThread!==undefined&&typeof newThread!=='boolean')throw new VayroxBridgeError(400,'Invalid new thread preference.');
- return {prompt:prompt.trim(),context,memory,...(experience?{experience}:{}),...(webSearch===undefined?{}:{webSearch}),...(stream===undefined?{}:{stream}),...(newThread===undefined?{}:{newThread})};
+ if(ownerExempt!==undefined&&typeof ownerExempt!=='boolean')throw new VayroxBridgeError(400,'Invalid owner preference.');
+ return {prompt:prompt.trim(),context,memory,...(experience?{experience}:{}),...(webSearch===undefined?{}:{webSearch}),...(stream===undefined?{}:{stream}),...(newThread===undefined?{}:{newThread}),...(ownerExempt===true?{ownerExempt:true}:{})};
 }
 export function splitThreadTitle(value:string,newThread:boolean|undefined){const trimmed=value.trim();if(!newThread)return {text:trimmed};const marker=/^CHAT_TITLE:[ \t]*([^\r\n]*)\r?\n?/i.exec(trimmed);if(!marker)return {text:trimmed};const raw=marker[1].trim(),text=trimmed.slice(marker[0].length).trim();const words=raw.split(/ +/).filter(Boolean);const valid=raw.length<=60&&words.length>=2&&words.length<=6&&/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ’'&–-]*$/u.test(raw);return {text,...(valid?{title:raw}:{})};}
 function resultOf(generated:string|VayroxAnswer,input:VayroxAioInput){const {text,title}=splitThreadTitle(typeof generated==='string'?generated:generated.text,input.newThread);if(!text)throw new VayroxBridgeError(502,'Auronix Intelligence returned no answer.');const sources=typeof generated==='string'?[]:generated.sources||[];return {text,engine:'Auronix Intelligence',...(title?{title}:{}),...(sources.length?{sources}:{})};}
@@ -43,7 +44,7 @@ export async function handleVayroxBridge(req:Request,deps:BridgeDeps):Promise<Re
   let body:unknown;try{body=JSON.parse(raw)}catch{throw new VayroxBridgeError(400,'Invalid JSON.');}
   const input=parseVayroxInput(body);
   if(!(await deps.enabled()))throw new VayroxBridgeError(503,'Auronix Intelligence is temporarily unavailable.');
-  if(!(await deps.reserve()))throw new VayroxBridgeError(429,'VAYROX AI is busy. Please try again after the daily usage window resets.');
+  if(!(await deps.reserve(input)))throw new VayroxBridgeError(429,'VAYROX AI is busy. Please try again after the daily usage window resets.');
   if(input.stream===true)return streamAnswer(req,input,deps);return json(resultOf(await deps.generate(input,req.signal),input),200);
  }catch(error){
   if(error instanceof VayroxBridgeError)return json({error:error.message},error.status,error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});

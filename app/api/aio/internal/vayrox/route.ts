@@ -21,11 +21,12 @@ export async function POST(request:Request){
    settings={...DEFAULT_AIO_SETTINGS,...(snapshot.exists()?snapshot.val():{})};
    return !maintenance?.global?.aiActive&&!maintenance?.page?.aiActive&&settings.enabled!==false&&settings.publicChatEnabled!==false;
   },
-  reserve:async()=>{
+  reserve:async(input)=>{
    const raw=Number(process.env.VAYROX_AIO_DAILY_LIMIT||100);const limit=Number.isInteger(raw)&&raw>=1&&raw<=5000?raw:100;
    const day=new Date().toISOString().slice(0,10);
-   const quota=adminDb.ref('aioInternalVayroxUsage/'+day);
-   const result=await quota.transaction(value=>{const count=Number.isSafeInteger(value)&&value>=0?value:0;return count>=limit?undefined:count+1});
+   // Only the authenticated VAYROX server can attest the verified owner exemption. Keep separate owner accounting.
+   const quota=adminDb.ref((input.ownerExempt?'aioInternalVayroxOwnerUsage/':'aioInternalVayroxUsage/')+day);
+   const result=await quota.transaction(value=>{const count=Number.isSafeInteger(value)&&value>=0?value:0;return !input.ownerExempt&&count>=limit?undefined:count+1});
    return result.committed;
   },
   generate:async(input,signal,progress)=>{
